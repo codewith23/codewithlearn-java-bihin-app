@@ -439,3 +439,61 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | `Cannot use join fetch with paging`／件数が合わない | `@Query` に `countQuery` が無い | `countQuery = "select count(i) from Item i where ..."` を足す |
 | `not-null property references a null or transient value: Item.category` | カテゴリを渡さずに `Item` を保存した | テストでも `Category` を先に保存して渡す |
 | 起動時に `categories` の一意制約違反 | 備品だけ消してカテゴリが残った DB | ローカルは H2 なので再起動。永続 DB なら `categories`・`users` も空にする |
+
+---
+
+## 第15回（j3-15）貸出と返却 — 状態の変化
+
+この回がこの教材の中心です。「備品の状態（利用可能 → 貸出中 → 利用可能）を Service で守る」形を作ります。
+
+### この回で変えた箇所
+- `domain/Loan.java`: 貸出の記録（`@Table(name = "loans")`）。`item`・`user`（どちらも `@ManyToOne(fetch = LAZY)`）、`loanedAt`、`dueDate`、`returnedAt`（null＝貸出中）。`isReturned()`、`isOverdue(LocalDate today)`
+- `repository/LoanRepository.java`: `findByItemIdOrderByLoanedAtDesc`（履歴）、`findByItemIdAndReturnedAtIsNull`（現在の貸出）、`findCurrentWithItemAndUser`（トップ用の `join fetch`）
+- `service/ItemNotAvailableException.java`・`LoanAlreadyReturnedException.java`: 業務ルール違反を表す例外
+- `service/LoanService.java`: `borrow`・`giveBack`・`defaultDueDate`・`currentLoans`・`historyOf`・`currentLoanOf`。`Clock` をコンストラクタで受け取る（テストで「今日」を固定するため）
+- `web/LoanForm.java`: `record`（`userId`・`dueDate`）
+- `web/LoanController.java`: `POST /items/{id}/loans`（借りる）と `POST /loans/{id}/return`（返す）。例外は `try / catch` でフラッシュの `error` にして詳細へ戻す
+- `web/ItemController.java`: 詳細に現在の貸出・履歴・利用者・既定の返却期限を渡す。`web/HomeController.java`: 貸出中の一覧と延滞件数
+- `templates/items/detail.html`: 「現在の貸出」（延滞なら赤いバッジ）、「借りる」フォーム（利用可能のときだけ）、「返却する」ボタン（貸出中のときだけ）、「貸出履歴」の表
+- `templates/index.html`: 貸出中の備品の一覧と「延滞 N 件」の注意
+- `LoanServiceTest`（7本）と `LoanControllerTest`（4本）
+
+### 借りる処理の順番（動画で説明する形。順番を変えない）
+```java
+public Loan borrow(Long itemId, Long userId, LocalDate dueDate) {
+    Item item = items.findById(itemId).orElseThrow();        // 1. 取り出す
+    if (item.getStatus() != ItemStatus.AVAILABLE) {           // 2. 状態を確かめる
+        throw new ItemNotAvailableException(item);
+    }
+    item.setStatus(ItemStatus.ON_LOAN);                       // 3. 状態を変える
+    AppUser user = users.findById(userId).orElseThrow();
+    LocalDate today = LocalDate.now(clock);
+    LocalDate due = (dueDate != null) ? dueDate : defaultDueDate();
+    return loans.save(new Loan(item, user, today, due));      // 4. 記録を残す
+}
+```
+「確かめてから変える」が原則です。先に変えてしまうと、例外で止めたときに状態だけが変わって残ります（`@Transactional` のおかげで巻き戻りはしますが、読む順番として崩さない）。
+
+### 設計上の決めごと
+- 延滞は状態として持たない。「返却期限が今日より前 かつ 未返却」で毎回計算する（`Loan.isOverdue(today)`）。状態にすると「いつ延滞に切り替えるか」という仕事が増える
+- 状態の変更は `Item.lend()` のようなメソッドを Entity に持たせず、この回は Service が守る。Entity に持たせる案は第21回（トランザクションと同時更新）で扱う
+- ログインがまだ無いので、借りる人はフォームの `select` で選ぶ。第17回でログインした本人に置き換える
+- 返却の `POST /loans/{id}/return` は hidden の `itemId` を一緒に送り、戻り先の詳細画面を決める
+
+### 確認手順
+1. 詳細で「借りる人」に佐藤、返却期限を今日より前の日にして「借りる」→「貸し出しました」。バッジが「貸出中」になり、「現在の貸出」に赤い「延滞」
+2. トップに「延滞 1 件があります」と貸出中の一覧
+3. もう一度借りようとする（別タブで詳細を開いて送信）→「この備品は貸出中のため借りられません」
+4. 「返却する」→「返却しました」。バッジが「利用可能」、履歴に返却日
+5. ブラウザの「戻る」で返却ボタンを再送信 →「この貸出はすでに返却されています」
+6. 編集で状態を「廃棄」にして「借りる」フォームが消えることを確認
+7. `mvnw.cmd test` が緑（テスト39件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `LazyInitializationException` が詳細やトップで出る | `Loan` の `user`／`item` を読まずに画面で使った | `@EntityGraph(attributePaths = "user")` か `join fetch` の付いた Repository メソッドを使う |
+| 返却期限が `null` で 400 エラー | `LoanForm.dueDate` に `@DateTimeFormat(iso = ISO.DATE)` が無い | 付ける。`<input type="date">` は `yyyy-MM-dd` で送る |
+| 「借りる」を押しても状態が変わらない | `LoanService` に `@Transactional` が無い | クラスに付ける。`item.setStatus` は保存を呼ばなくてもトランザクションの終わりに UPDATE される |
+| テストで今日の日付がずれる | `FixedClockConfig` を `@Import` していない | `@Import(FixedClockConfig.class)` を付ける。`@Primary` の `Clock` が優先される |
+| 備品を削除すると 500 | 貸出の記録（`loans`）がその備品を参照している | 貸出がある備品は「廃棄」にする。削除の扱いは第19回・第21回 |

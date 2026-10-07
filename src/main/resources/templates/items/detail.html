@@ -4,7 +4,8 @@
 <body>
 <header th:replace="~{layout :: header}"></header>
 <main>
-	<p th:if="${message}" th:text="${message}" class="flash">更新しました</p>
+	<p th:if="${message}" th:text="${message}" class="flash">貸し出しました</p>
+	<p th:if="${error}" th:text="${error}" class="flash flash-error">この備品は貸出中のため借りられません</p>
 	<h1>
 		<span th:text="${item.name}">プロジェクター</span>
 		<span class="badge" th:classappend="'status-' + ${item.status.name().toLowerCase()}"
@@ -26,8 +27,48 @@
 		<button type="submit">削除する</button>
 	</form>
 
+	<h2>現在の貸出</h2>
+	<!-- 貸出中なら「誰が・いつまで」と返却ボタン -->
+	<div th:if="${currentLoan != null}" class="panel">
+		<p>
+			<span th:text="${currentLoan.user.displayName}">佐藤</span> さんが借りています。
+			返却期限: <span th:text="${#temporals.format(currentLoan.dueDate, 'yyyy/MM/dd')}">2026/10/14</span>
+			<span class="badge overdue" th:if="${currentLoan.isOverdue(today)}">延滞</span>
+		</p>
+		<form th:action="@{/loans/{id}/return(id=${currentLoan.id})}" method="post">
+			<input type="hidden" name="itemId" th:value="${item.id}">
+			<button type="submit">返却する</button>
+		</form>
+	</div>
+	<!-- 利用可能なら「借りる」フォーム。借りる人は select で選ぶ（第17回でログインした本人に置き換える） -->
+	<form th:if="${item.status.name() == 'AVAILABLE'}" th:action="@{/items/{id}/loans(id=${item.id})}"
+			method="post" class="panel">
+		<p>
+			<label for="userId">借りる人</label><br>
+			<select id="userId" name="userId">
+				<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}">佐藤</option>
+			</select>
+		</p>
+		<p>
+			<label for="dueDate">返却期限</label><br>
+			<input type="date" id="dueDate" name="dueDate" th:value="${defaultDueDate}">
+			<small>（既定は7日後）</small>
+		</p>
+		<button type="submit">借りる</button>
+	</form>
+	<p th:if="${item.status.name() == 'RETIRED'}" class="empty">廃棄済みのため借りられません。</p>
+
 	<h2>貸出履歴</h2>
-	<p class="empty">（この回では空。第15回で貸出と返却を作る）</p>
+	<p th:if="${loans.isEmpty()}" class="empty">まだ貸出はありません。</p>
+	<table th:unless="${loans.isEmpty()}">
+		<tr><th>貸出日</th><th>返却期限</th><th>返却日</th><th>利用者</th></tr>
+		<tr th:each="loan : ${loans}">
+			<td th:text="${#temporals.format(loan.loanedAt, 'yyyy/MM/dd')}">2026/10/07</td>
+			<td th:text="${#temporals.format(loan.dueDate, 'yyyy/MM/dd')}">2026/10/14</td>
+			<td th:text="${loan.returnedAt != null} ? ${#temporals.format(loan.returnedAt, 'yyyy/MM/dd')} : '（貸出中）'">（貸出中）</td>
+			<td th:text="${loan.user.displayName}">佐藤</td>
+		</tr>
+	</table>
 
 	<p><a th:href="@{/items}">一覧へ戻る</a></p>
 </main>

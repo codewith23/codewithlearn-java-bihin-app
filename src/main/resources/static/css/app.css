@@ -99,3 +99,32 @@ label {
 	display: flex;
 	gap: 1rem;
 }
+
+.flash-error {
+	background: #fdecea;
+	border-color: #f5a3a3;
+	color: #b00020;
+}
+
+.alert {
+	background: #fdecea;
+	border: 1px solid #f5a3a3;
+	color: #b00020;
+	padding: 0.5rem 1rem;
+	font-weight: bold;
+}
+
+.badge.overdue {
+	background: #b00020;
+	color: #fff;
+}
+
+.overdue-row td {
+	background: #fff5f5;
+}
+
+.panel {
+	border: 1px solid #ddd;
+	padding: 0.75rem 1rem;
+	margin-bottom: 1rem;
+}

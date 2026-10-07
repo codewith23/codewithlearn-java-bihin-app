@@ -5,7 +5,22 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
 	<h1>備品アプリ</h1>
-	<p>今日は <span th:text="${today}">2026/10/07</span> です。</p>
+	<p>今日は <span th:text="${todayText}">2026/10/07</span> です。</p>
+
+	<p th:if="${overdueCount > 0}" class="alert" th:text="|延滞 ${overdueCount} 件があります。返却を確認してください。|">延滞 1 件</p>
+
+	<h2>貸出中の備品</h2>
+	<p th:if="${loans.isEmpty()}" class="empty">貸出中の備品はありません。</p>
+	<table th:unless="${loans.isEmpty()}">
+		<tr><th>備品</th><th>借りている人</th><th>返却期限</th><th></th></tr>
+		<tr th:each="loan : ${loans}" th:classappend="${loan.isOverdue(today)} ? 'overdue-row'">
+			<td><a th:href="@{/items/{id}(id=${loan.item.id})}" th:text="${loan.item.name}">プロジェクター</a></td>
+			<td th:text="${loan.user.displayName}">佐藤</td>
+			<td th:text="${#temporals.format(loan.dueDate, 'yyyy/MM/dd')}">2026/10/14</td>
+			<td><span class="badge overdue" th:if="${loan.isOverdue(today)}">延滞</span></td>
+		</tr>
+	</table>
+
 	<p><a th:href="@{/items}">備品一覧を見る</a></p>
 </main>
 </body>

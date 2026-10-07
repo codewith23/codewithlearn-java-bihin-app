@@ -1,0 +1,126 @@
+package com.example.bihin.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDate;
+
+import com.example.bihin.FixedClockConfig;
+import com.example.bihin.domain.AppUser;
+import com.example.bihin.domain.Category;
+import com.example.bihin.domain.Item;
+import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.domain.Loan;
+import com.example.bihin.repository.AppUserRepository;
+import com.example.bihin.repository.CategoryRepository;
+import com.example.bihin.repository.ItemRepository;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
+
+// 本物の Service と H2 で、貸出と返却のルールを確かめる。今日は 2026/10/07 に固定
+@SpringBootTest
+@Import(FixedClockConfig.class)
+@Transactional
+class LoanServiceTest {
+
+	static final LocalDate TODAY = LocalDate.of(2026, 10, 7);
+
+	@Autowired
+	LoanService loanService;
+
+	@Autowired
+	ItemRepository items;
+
+	@Autowired
+	CategoryRepository categories;
+
+	@Autowired
+	AppUserRepository users;
+
+	Item item;
+
+	AppUser sato;
+
+	@BeforeEach
+	void setUp() {
+		Category tool = categories.save(new Category("テスト用"));
+		item = items.save(new Item("テスト備品", "TEST-001", tool));
+		sato = users.findAll().get(1);
+	}
+
+	@Test
+	void 利用可能な備品を借りると貸出中になり貸出が作られる() {
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), TODAY.plusDays(3));
+
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.ON_LOAN);
+		assertThat(loan.getId()).isNotNull();
+		assertThat(loan.getLoanedAt()).isEqualTo(TODAY);
+		assertThat(loan.getDueDate()).isEqualTo(TODAY.plusDays(3));
+		assertThat(loan.isReturned()).isFalse();
+	}
+
+	@Test
+	void 貸出中の備品は借りられない() {
+		item.setStatus(ItemStatus.ON_LOAN);
+
+		assertThatThrownBy(() -> loanService.borrow(item.getId(), sato.getId(), null))
+			.isInstanceOf(ItemNotAvailableException.class)
+			.hasMessage("この備品は貸出中のため借りられません");
+	}
+
+	@Test
+	void 廃棄済みの備品は借りられない() {
+		item.setStatus(ItemStatus.RETIRED);
+
+		assertThatThrownBy(() -> loanService.borrow(item.getId(), sato.getId(), null))
+			.isInstanceOf(ItemNotAvailableException.class)
+			.hasMessage("廃棄済みの備品は借りられません");
+	}
+
+	@Test
+	void 返却すると利用可能に戻り返却日が入る() {
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), null);
+
+		loanService.giveBack(loan.getId());
+
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
+		assertThat(loan.getReturnedAt()).isEqualTo(TODAY);
+		assertThat(loan.isReturned()).isTrue();
+	}
+
+	@Test
+	void 二重に返却はできない() {
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), null);
+		loanService.giveBack(loan.getId());
+
+		assertThatThrownBy(() -> loanService.giveBack(loan.getId()))
+			.isInstanceOf(LoanAlreadyReturnedException.class)
+			.hasMessage("この貸出はすでに返却されています");
+	}
+
+	@Test
+	void 返却期限を省くと7日後になる() {
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), null);
+
+		assertThat(loan.getDueDate()).isEqualTo(LocalDate.of(2026, 10, 14));
+		assertThat(loanService.defaultDueDate()).isEqualTo(LocalDate.of(2026, 10, 14));
+	}
+
+	@Test
+	void 延滞は期限の翌日からで返却済みなら延滞ではない() {
+		Loan loan = new Loan(item, sato, TODAY, TODAY.plusDays(7));
+		LocalDate due = loan.getDueDate();
+
+		assertThat(loan.isOverdue(due)).isFalse();
+		assertThat(loan.isOverdue(due.plusDays(1))).isTrue();
+
+		loan.setReturnedAt(due.plusDays(1));
+		assertThat(loan.isOverdue(due.plusDays(1))).isFalse();
+	}
+
+}
