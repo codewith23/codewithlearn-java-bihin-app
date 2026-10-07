@@ -131,3 +131,31 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 | CSS が効かない | パスが `/static/css/app.css` になっている | `th:href="@{/css/app.css}"`（`static` は URL に含めない） |
 | `Error resolving fragment` | `layout :: head` の名前か引数の数が違う | `th:fragment="head(title)"` と呼び出し側の `head('備品一覧')` を揃える |
 | 見出しが二重に出る | `th:replace` ではなく `th:insert` を使った | `th:replace` は要素ごと置き換える。この教材は `th:replace` で統一 |
+
+---
+
+## 第5回（j3-05）フォームで受け取る
+
+### この回で変えた箇所
+- `ItemForm.java`: 画面の入力（名前・管理番号）を受け取るフォームクラス
+- `ItemStore.java`: `@Service`。備品をメモリ上の `ArrayList` に持つ（起動時に固定の4件）。`ItemController` の固定リストはこちらへ移動
+- `ItemController.java`: `GET /items/new`（空のフォームを渡す）、`POST /items`（`@ModelAttribute` で受け取り → 保存 → `redirect:/items`）。`RedirectAttributes.addFlashAttribute` で「登録しました」を次の画面に1回だけ渡す
+- `templates/items/new.html`: `th:object` と `th:field` のフォーム
+- `templates/items/list.html`: フラッシュメッセージと「新しい備品を登録する」リンク
+
+### PRG（POST → Redirect → GET）
+登録の POST に対して画面を直接返すと、ブラウザの再読み込みで同じ POST がもう一度送られて二重登録になります。
+POST の処理が終わったら一覧へリダイレクトし、ブラウザには GET の結果だけを見せます。
+
+### 確認手順
+1. http://localhost:8080/items/new で名前と管理番号を入れて登録 → 一覧に戻り「登録しました」が出て、件数が5件になる
+2. 一覧で再読み込みしても件数が増えない（PRG の効果）
+3. アプリを再起動すると4件に戻る（メモリ上なので消える。DB は第8回）
+4. `mvnw.cmd test` が緑（テスト9件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `Neither BindingResult nor plain target object for bean name 'form'` | `GET /items/new` で `model.addAttribute("form", …)` を忘れた／`th:object` の名前が違う | Controller の属性名と `th:object="${form}"` を揃える |
+| 登録後に 405 `Method Not Allowed` | `<form>` の `method="post"` が抜けている | `method="post"` を付ける |
+| メッセージが再読み込みでも消えない | `addAttribute` を使った（URL のパラメータになる） | `addFlashAttribute` にする |

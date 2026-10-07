@@ -3,7 +3,10 @@ package com.example.bihin;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,16 @@ class ItemControllerTest {
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("デジタルカメラ")))
 			.andExpect(content().string(not(containsString("三脚"))));
+	}
+
+	@Test
+	void 登録すると一覧へ戻り件数が増える() throws Exception {
+		mockMvc.perform(post("/items").param("name", "ホワイトボード").param("assetCode", "WB-001"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/items"))
+			.andExpect(flash().attribute("message", "登録しました"));
+		mockMvc.perform(get("/items"))
+			.andExpect(content().string(containsString("ホワイトボード")));
 	}
 
 	@Test

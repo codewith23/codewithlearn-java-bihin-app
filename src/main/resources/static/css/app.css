@@ -47,3 +47,17 @@ th, td {
 .empty {
 	color: #777;
 }
+
+.flash {
+	background: #e6f4ea;
+	border: 1px solid #8fcf9f;
+	padding: 0.5rem 1rem;
+}
+
+.error {
+	color: #b00020;
+}
+
+label {
+	font-weight: bold;
+}

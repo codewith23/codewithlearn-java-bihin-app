@@ -5,6 +5,8 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
 	<h1>備品一覧</h1>
+	<p th:if="${message}" th:text="${message}" class="flash">登録しました</p>
+	<p><a th:href="@{/items/new}">新しい備品を登録する</a></p>
 	<form th:action="@{/items}" method="get">
 		<input type="text" name="q" th:value="${q}" placeholder="名前で検索">
 		<button type="submit">検索</button>
