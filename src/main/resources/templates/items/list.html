@@ -1,21 +1,22 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head>
-<meta charset="UTF-8">
-<title>備品一覧 - 備品アプリ</title>
-</head>
+<head th:replace="~{layout :: head('備品一覧')}"></head>
 <body>
-<h1>備品一覧</h1>
-<form th:action="@{/items}" method="get">
-	<input type="text" name="q" th:value="${q}" placeholder="名前で検索">
-	<button type="submit">検索</button>
-</form>
-<table>
-	<tr><th>管理番号</th><th>名前</th></tr>
-	<tr th:each="item : ${items}">
-		<td th:text="${item.assetCode}">PJ-001</td>
-		<td><a th:href="@{/items/{id}(id=${item.id})}" th:text="${item.name}">プロジェクター</a></td>
-	</tr>
-</table>
+<header th:replace="~{layout :: header}"></header>
+<main>
+	<h1>備品一覧</h1>
+	<form th:action="@{/items}" method="get">
+		<input type="text" name="q" th:value="${q}" placeholder="名前で検索">
+		<button type="submit">検索</button>
+	</form>
+	<p th:if="${items.isEmpty()}" class="empty">該当する備品はありません。</p>
+	<table th:unless="${items.isEmpty()}">
+		<tr><th>管理番号</th><th>名前</th></tr>
+		<tr th:each="item : ${items}">
+			<td th:text="${item.assetCode}">PJ-001</td>
+			<td><a th:href="@{/items/{id}(id=${item.id})}" th:text="${item.name}">プロジェクター</a></td>
+		</tr>
+	</table>
+</main>
 </body>
 </html>

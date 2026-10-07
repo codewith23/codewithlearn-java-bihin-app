@@ -110,3 +110,24 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 | `/items/5` で 500 エラー | 無い id を `orElseThrow()` している | この回はそのまま（404 の出し分けは第19回）。id は 1〜4 で試す |
 | `TemplateInputException: Error resolving template [items/list]` | テンプレートの置き場所か戻り値の文字列が違う | `templates/items/list.html` と `return "items/list"` を突き合わせる |
 | 検索語が文字化けする | ファイルの文字コードが UTF-8 でない | VS Code 右下の文字コードを UTF-8 にして保存し直す |
+
+---
+
+## 第4回（j3-04）Thymeleaf — 画面を作る
+
+### この回で変えた箇所
+- `templates/layout.html`: 共通部品（fragment）。`head(title)` と `header`（「備品アプリ」のヘッダーとナビ）
+- `templates/index.html`・`items/list.html`・`items/detail.html`: `th:replace="~{layout :: head('…')}"` で共通部品を差し込む。一覧は `th:each` / `th:if` / `th:unless` / `th:href`
+- `static/css/app.css`: 最小限の見た目。`static/` 配下は URL `/css/app.css` でそのまま配られる
+
+### 確認手順
+1. どの画面にも青いヘッダー「備品アプリ」とナビが出る
+2. http://localhost:8080/items?q=存在しない で「該当する備品はありません。」と出る
+3. `mvnw.cmd test` が緑（テスト8件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| CSS が効かない | パスが `/static/css/app.css` になっている | `th:href="@{/css/app.css}"`（`static` は URL に含めない） |
+| `Error resolving fragment` | `layout :: head` の名前か引数の数が違う | `th:fragment="head(title)"` と呼び出し側の `head('備品一覧')` を揃える |
+| 見出しが二重に出る | `th:replace` ではなく `th:insert` を使った | `th:replace` は要素ごと置き換える。この教材は `th:replace` で統一 |

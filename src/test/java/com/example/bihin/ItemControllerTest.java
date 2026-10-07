@@ -24,7 +24,16 @@ class ItemControllerTest {
 		mockMvc.perform(get("/items"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("プロジェクター")))
+			.andExpect(content().string(containsString("デジタルカメラ")))
+			.andExpect(content().string(containsString("電動ドライバー")))
 			.andExpect(content().string(containsString("三脚")));
+	}
+
+	@Test
+	void 該当なしのときは案内文が出る() throws Exception {
+		mockMvc.perform(get("/items").param("q", "存在しない"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("該当する備品はありません")));
 	}
 
 	@Test

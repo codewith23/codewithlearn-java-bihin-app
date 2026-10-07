@@ -1,0 +1,49 @@
+body {
+	font-family: sans-serif;
+	margin: 0;
+	color: #222;
+}
+
+.site-header {
+	display: flex;
+	gap: 1.5rem;
+	align-items: center;
+	padding: 0.75rem 1.5rem;
+	background: #2b4c7e;
+	color: #fff;
+}
+
+.site-header a {
+	color: #fff;
+	text-decoration: none;
+}
+
+.site-header .brand {
+	font-weight: bold;
+	font-size: 1.2rem;
+}
+
+.site-header nav a {
+	margin-right: 1rem;
+}
+
+main {
+	max-width: 900px;
+	margin: 0 auto;
+	padding: 1.5rem;
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+th, td {
+	border-bottom: 1px solid #ddd;
+	padding: 0.5rem;
+	text-align: left;
+}
+
+.empty {
+	color: #777;
+}
