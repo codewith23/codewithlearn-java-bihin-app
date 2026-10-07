@@ -39,7 +39,8 @@ public class LoanService {
 	}
 
 	// 借りる: 状態を確かめてから変える。この順番を崩さない
-	public Loan borrow(Long itemId, Long userId, LocalDate dueDate) {
+	public Loan borrow(Long itemId, Long userId,
+			LocalDate dueDate) {
 		Item item = items.findById(itemId).orElseThrow();
 		if (item.getStatus() != ItemStatus.AVAILABLE) {
 			throw new ItemNotAvailableException(item);
@@ -47,18 +48,24 @@ public class LoanService {
 		item.setStatus(ItemStatus.ON_LOAN);
 		AppUser user = users.findById(userId).orElseThrow();
 		LocalDate today = LocalDate.now(clock);
-		LocalDate due = (dueDate != null) ? dueDate : defaultDueDate();
+		LocalDate due = dueOrDefault(dueDate);
 		return loans.save(new Loan(item, user, today, due));
 	}
 
-	// 返す: 二重返却を止めてから、返却日を入れ、備品を利用可能に戻す
+	// 返却期限の指定が無ければ、今日から7日
+	private LocalDate dueOrDefault(LocalDate dueDate) {
+		return (dueDate != null) ? dueDate : defaultDueDate();
+	}
+
+	// 返す: 二重返却を止めてから、利用可能に戻す
 	public Loan giveBack(Long loanId) {
 		Loan loan = loans.findById(loanId).orElseThrow();
 		if (loan.isReturned()) {
 			throw new LoanAlreadyReturnedException(loan);
 		}
 		loan.setReturnedAt(LocalDate.now(clock));
-		loan.getItem().setStatus(ItemStatus.AVAILABLE);
+		Item item = loan.getItem();
+		item.setStatus(ItemStatus.AVAILABLE);
 		return loan;
 	}
 

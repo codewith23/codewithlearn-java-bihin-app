@@ -53,7 +53,8 @@ public class Loan {
 
 	// 延滞は状態として持たず、「今日」との比較で求める
 	public boolean isOverdue(LocalDate today) {
-		return returnedAt == null && dueDate.isBefore(today);
+		return returnedAt == null
+				&& dueDate.isBefore(today);
 	}
 
 	public Long getId() {
