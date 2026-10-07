@@ -1,0 +1,23 @@
+# Render（無料）の Web サービス。データベースは Neon（無料）なので、ここでは定義しない。
+services:
+  - type: web
+    name: bihin-app-sample
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        value: ep-sparkling-recipe-b3odyvuq.c-4.ap-southeast-1.aws.neon.tech
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: neondb
+      - key: DB_USER
+        value: neondb_owner
+      - key: DB_PARAMS
+        value: "?sslmode=require"
+      - key: DB_PASSWORD
+        sync: false   # Render の画面で手入力する。ここには書かない
