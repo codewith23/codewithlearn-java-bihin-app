@@ -63,3 +63,28 @@ git checkout main       ← 最新
 | `Port 8080 was already in use` | 前回の起動が残っている | 端末で `Ctrl + C`、または `set PORT=8081` で別ポート |
 | 画面が真っ白／404 | `templates/index.html` の置き場所が違う | `src/main/resources/templates/` の直下にあるか確認 |
 | 動画と自分のコードが違う | AI の出力や手入力のずれ | `git checkout j3-01` でこの回の終了状態に戻せる |
+
+---
+
+## 第2回（j3-02）Spring Boot の構造と DI
+
+### この回で変えた箇所
+- `ClockConfig.java`: `@Configuration` で `Clock` を Bean にする（テストで「今日」を固定するため）
+- `TodayService.java`: `@Service`。`Clock` をコンストラクタで受け取り、今日の日付を返す
+- `HomeController.java`: `TodayService` をコンストラクタインジェクションで受け取り、トップに今日の日付を出す
+- `templates/index.html`: `th:text="${today}"`
+
+### new しない理由
+`HomeController` の中で `new TodayService(new Clock...)` と書くと、Controller が「TodayService の作り方」まで知ることになります。
+Spring に任せると、作り方を一か所（`ClockConfig`）に集められ、テストでは別の `Clock` に差し替えられます。
+「使う側は、使うものの作り方を知らない」のが DI の目的です。
+
+### 確認手順
+1. 起動して http://localhost:8080 に「今日は 2026/10/07 です。」のように今日の日付が出る
+2. `mvnw.cmd test` が緑（テスト4件。`TodayServiceTest` は Spring を起動しない単体テスト）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `Parameter 0 of constructor ... required a bean of type 'java.time.Clock'` | `ClockConfig` に `@Configuration` か `@Bean` が無い | 注釈を付ける。クラスが `com.example.bihin` 配下にあるか確認 |
+| 日付が1日ずれる | PC のタイムゾーン | `Clock.systemDefaultZone()` は PC の時刻帯を使う。本番の時刻帯は公開・運用編の第11回で扱う |
