@@ -1,4 +1,4 @@
-package com.example.bihin;
+package com.example.bihin.config;
 
 import java.time.Clock;
 

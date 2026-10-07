@@ -1,4 +1,4 @@
-package com.example.bihin;
+package com.example.bihin.domain;
 
 // 備品。この回はまだ DB が無いので、ただのクラス
 public class Item {

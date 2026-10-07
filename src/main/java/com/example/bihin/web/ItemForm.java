@@ -1,4 +1,4 @@
-package com.example.bihin;
+package com.example.bihin.web;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

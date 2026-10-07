@@ -184,3 +184,38 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | 空でも登録できてしまう | `@Valid` が無い／`spring-boot-starter-validation` が無い | 両方を確認。`pom.xml` を変えたら VS Code で再読み込み |
 | `BindingResult` を付けたのに 400 エラー | `BindingResult` の引数がフォームの直後にない | 引数の並びは「`@Valid` フォーム → `BindingResult`」の順。間に他の引数を挟まない |
 | エラー文言が英語の `must not be blank` | `message` を書いていない | `@NotBlank(message = "…")` を付ける |
+
+---
+
+## 第7回（j3-07）3層に分ける — Controller・Service・Repository
+
+### この回で変えた箇所
+パッケージを役割ごとに分けました。クラスの中身はほぼ同じで、置き場所と呼び出しの向きが変わっています。
+
+| パッケージ | 役割 | クラス |
+|---|---|---|
+| `web` | 画面と URL のこと | `HomeController`・`ItemController`・`ItemForm` |
+| `service` | 業務のルール | `ItemService`・`TodayService` |
+| `repository` | 保存と取り出し | `ItemRepository`（インターフェース）・`InMemoryItemRepository`（メモリ実装） |
+| `domain` | 業務の「もの」 | `Item` |
+| `config` | Spring の設定 | `ClockConfig` |
+
+- `ItemStore` は廃止。`ItemRepository`（約束）と `InMemoryItemRepository`（実装）に分けた。第8回で実装を DB に差し替える
+- `ItemController` は `ItemService` だけを呼ぶ。Controller が Repository を直接触らない
+- `ItemServiceTest`: Repository を Mockito の偽物にして、Service だけを試す（DB もメモリ実装も不要）
+
+### 責務の線
+- Controller: リクエストを受けて、Service を呼び、画面を返す。業務の判断を書かない
+- Service: 業務のルール（「借りられるのは利用可能なときだけ」など）。第15回で本格的に使う
+- Repository: 保存と取り出しだけ。ルールを書かない
+
+### 確認手順
+1. 画面の動きは第6回と同じ（一覧・検索・詳細・登録・入力チェック）
+2. `mvnw.cmd test` が緑（テスト13件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `package com.example.bihin.service does not exist` | ファイルを動かしたのに `package` 行が古い | 各ファイルの1行目をフォルダに合わせる。VS Code の「移動」機能を使うと自動で直る |
+| `No qualifying bean of type 'ItemRepository'` | `InMemoryItemRepository` に `@Repository` が無い | 注釈を付ける |
+| `Mockito cannot mock this class` | `ItemRepository` を `final` クラスにした | インターフェースのままにする |

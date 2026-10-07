@@ -1,4 +1,4 @@
-package com.example.bihin;
+package com.example.bihin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

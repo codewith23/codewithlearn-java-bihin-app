@@ -1,4 +1,6 @@
-package com.example.bihin;
+package com.example.bihin.web;
+
+import com.example.bihin.service.TodayService;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

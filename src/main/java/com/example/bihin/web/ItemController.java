@@ -1,4 +1,6 @@
-package com.example.bihin;
+package com.example.bihin.web;
+
+import com.example.bihin.service.ItemService;
 
 import jakarta.validation.Valid;
 
@@ -15,22 +17,22 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class ItemController {
 
-	private final ItemStore store;
+	private final ItemService itemService;
 
-	public ItemController(ItemStore store) {
-		this.store = store;
+	public ItemController(ItemService itemService) {
+		this.itemService = itemService;
 	}
 
 	@GetMapping("/items")
 	public String list(@RequestParam(defaultValue = "") String q, Model model) {
-		model.addAttribute("items", store.findByName(q));
+		model.addAttribute("items", itemService.search(q));
 		model.addAttribute("q", q);
 		return "items/list";
 	}
 
 	@GetMapping("/items/{id}")
 	public String detail(@PathVariable Long id, Model model) {
-		model.addAttribute("item", store.findById(id).orElseThrow());
+		model.addAttribute("item", itemService.get(id));
 		return "items/detail";
 	}
 
@@ -47,7 +49,7 @@ public class ItemController {
 		if (result.hasErrors()) {
 			return "items/new";
 		}
-		store.add(form.getName(), form.getAssetCode());
+		itemService.create(form.getName(), form.getAssetCode());
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
 	}

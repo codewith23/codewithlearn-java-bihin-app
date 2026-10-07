@@ -1,4 +1,4 @@
-package com.example.bihin;
+package com.example.bihin.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
