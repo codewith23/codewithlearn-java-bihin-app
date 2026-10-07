@@ -34,7 +34,7 @@ git checkout main       ← 最新
 | ファイル | 役割 |
 |---|---|
 | `Dockerfile` | Render で動かすための手順書。中身は公開・運用編の第3回で読む |
-| `render.yaml` | Render の設定（Blueprint）。公開・運用編の第4回で読む |
+| `render.yaml` | Render の設定（Blueprint）。公開・運用編の第4回で読む。**`DB_HOST`・`DB_NAME`・`DB_USER` の値は制作時のもの**なので、自分で公開するときは自分の Neon（公開・運用編 第1回）の値に書き換えてから push する。`DB_PASSWORD` は書かず、Render の画面で入力する |
 | `.env.example` | 本番で必要な環境変数の名前だけ。値は Render の画面で入れる |
 
 秘密情報（パスワード・接続文字列）はこのリポジトリに一切入れません。
