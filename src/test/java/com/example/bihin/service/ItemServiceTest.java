@@ -24,7 +24,7 @@ class ItemServiceTest {
 
 	@Test
 	void idで備品を取り出せる() {
-		when(repository.findById(1L)).thenReturn(Optional.of(new Item(1L, "プロジェクター", "PJ-001")));
+		when(repository.findById(1L)).thenReturn(Optional.of(new Item("プロジェクター", "PJ-001")));
 
 		Item item = service.get(1L);
 
@@ -40,11 +40,11 @@ class ItemServiceTest {
 
 	@Test
 	void 登録するとRepositoryに保存を頼む() {
-		when(repository.save(any())).thenReturn(new Item(5L, "ホワイトボード", "WB-001"));
+		when(repository.save(any())).thenReturn(new Item("ホワイトボード", "WB-001"));
 
 		Item saved = service.create("ホワイトボード", "WB-001");
 
-		assertThat(saved.getId()).isEqualTo(5L);
+		assertThat(saved.getName()).isEqualTo("ホワイトボード");
 		verify(repository).save(any(Item.class));
 	}
 

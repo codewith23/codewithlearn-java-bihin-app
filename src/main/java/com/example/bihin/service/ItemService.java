@@ -26,7 +26,7 @@ public class ItemService {
 	}
 
 	public Item create(String name, String assetCode) {
-		return repository.save(new Item(null, name, assetCode));
+		return repository.save(new Item(name, assetCode));
 	}
 
 }

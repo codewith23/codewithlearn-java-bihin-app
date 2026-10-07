@@ -219,3 +219,44 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | `package com.example.bihin.service does not exist` | ファイルを動かしたのに `package` 行が古い | 各ファイルの1行目をフォルダに合わせる。VS Code の「移動」機能を使うと自動で直る |
 | `No qualifying bean of type 'ItemRepository'` | `InMemoryItemRepository` に `@Repository` が無い | 注釈を付ける |
 | `Mockito cannot mock this class` | `ItemRepository` を `final` クラスにした | インターフェースのままにする |
+
+---
+
+## 第8回（j3-08）JPA と PostgreSQL につなぐ
+
+### この回で変えた箇所
+- `pom.xml`: `spring-boot-starter-data-jpa`、`h2`（ローカル用、runtime）、`postgresql`（本番用、runtime）、テスト用 `-data-jpa-test`
+- `domain/Item.java`: `@Entity @Table(name = "items")`。`id`（自動採番）・`name`・`assetCode`（一意）・`createdAt`。JPA 用の引数なしコンストラクタ
+- `repository/ItemRepository.java`: `extends JpaRepository<Item, Long>`。`InMemoryItemRepository` は削除（実装クラスは Spring Data が作る）
+- `config/DataInitializer.java`: `CommandLineRunner`。起動時にテーブルが空なら固定の4件を入れる
+- `application.properties`: `spring.jpa.hibernate.ddl-auto=update`（Entity からテーブルを作る）、`spring.jpa.open-in-view=false`
+- `application-prod.properties`: 本番（`prod` プロファイル）の接続先。`DB_HOST` などの環境変数から組み立てる
+- `ItemRepositoryTest`: `@DataJpaTest` で保存と検索を試す
+
+### テーブル名について
+テーブル名は Entity 名（`Item`）ではなく複数形の `items` を `@Table` で明示しています。DB の中では「備品の集まり」を表すので複数形にする、という慣習に合わせています（以降の `categories`・`users`・`loans` も同じ）。
+
+### プロファイル
+| プロファイル | DB | いつ使う |
+|---|---|---|
+| （指定なし） | H2 のメモリ DB。再起動で消える | ローカルの学習・テスト |
+| `prod` | PostgreSQL（Neon）。環境変数で接続先を渡す | Render で公開するとき |
+
+ローカルで Neon の開発ブランチにつなぐ練習は、`.env.example` の項目を環境変数に設定し `SPRING_PROFILES_ACTIVE=prod` で起動します（動画の手順どおり。パスワードはファイルに書かない）。
+
+### `ddl-auto` の意味と危うさ
+`update` は Entity に合わせてテーブルを作り、列を足します。列の削除や型の変更はしません。本番で `create` にすると起動のたびにデータが消えます。本番の扱いは公開・運用編の第5回・第10回で扱います。
+
+### 確認手順
+1. 起動して http://localhost:8080/items に4件出る（`DataInitializer` が入れた）
+2. 登録した備品は再起動すると消える（H2 のメモリ DB だから）
+3. 同じ管理番号で2回登録すると 500 エラー（`unique` 制約。画面での扱いは第19回）
+4. `mvnw.cmd test` が緑（テスト15件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `No identifier specified for entity` | `@Id` が無い | `id` に `@Id` と `@GeneratedValue` を付ける |
+| `No default constructor for entity` | 引数なしコンストラクタが無い | `protected Item() {}` を足す |
+| `Failed to configure a DataSource` | H2 が依存に無い／`prod` を指定したのに環境変数が無い | `pom.xml` の `h2` を確認。ローカルではプロファイルを指定しない |
+| `relation "items" does not exist`（本番） | `ddl-auto` が `none` になっている | この教材では `update` のまま |

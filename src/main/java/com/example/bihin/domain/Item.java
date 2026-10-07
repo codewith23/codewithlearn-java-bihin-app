@@ -1,18 +1,40 @@
 package com.example.bihin.domain;
 
-// 備品。この回はまだ DB が無いので、ただのクラス
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+// 備品。テーブル名は複数形の items（Entity 名と区別するため、明示する）
+@Entity
+@Table(name = "items")
 public class Item {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
+	@Column(nullable = false, length = 50)
 	private String name;
 
+	@Column(nullable = false, unique = true, length = 20)
 	private String assetCode;
 
-	public Item(Long id, String name, String assetCode) {
-		this.id = id;
+	@Column(nullable = false)
+	private LocalDateTime createdAt;
+
+	// JPA が使う（自分では呼ばない）
+	protected Item() {
+	}
+
+	public Item(String name, String assetCode) {
 		this.name = name;
 		this.assetCode = assetCode;
+		this.createdAt = LocalDateTime.now();
 	}
 
 	public Long getId() {
@@ -23,8 +45,20 @@ public class Item {
 		return name;
 	}
 
+	public void setName(String name) {
+		this.name = name;
+	}
+
 	public String getAssetCode() {
 		return assetCode;
+	}
+
+	public void setAssetCode(String assetCode) {
+		this.assetCode = assetCode;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
 	}
 
 }

@@ -1,17 +1,14 @@
 package com.example.bihin.repository;
 
 import java.util.List;
-import java.util.Optional;
 
 import com.example.bihin.domain.Item;
 
-// 「備品をどこに置くか」の約束だけを決める。中身（メモリか DB か）は実装クラスが決める
-public interface ItemRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
+
+// 実装クラスは書かない。Spring Data JPA がメソッド名から SQL を組み立てる
+public interface ItemRepository extends JpaRepository<Item, Long> {
 
 	List<Item> findByNameContaining(String q);
-
-	Optional<Item> findById(Long id);
-
-	Item save(Item item);
 
 }
