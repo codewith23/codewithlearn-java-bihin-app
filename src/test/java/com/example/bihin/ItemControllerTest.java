@@ -1,0 +1,45 @@
+package com.example.bihin;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ItemControllerTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Test
+	void 一覧に備品の名前が出る() throws Exception {
+		mockMvc.perform(get("/items"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("プロジェクター")))
+			.andExpect(content().string(containsString("三脚")));
+	}
+
+	@Test
+	void 検索語で絞り込める() throws Exception {
+		mockMvc.perform(get("/items").param("q", "カメラ"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("デジタルカメラ")))
+			.andExpect(content().string(not(containsString("三脚"))));
+	}
+
+	@Test
+	void 詳細に管理番号が出る() throws Exception {
+		mockMvc.perform(get("/items/1"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("PJ-001")));
+	}
+
+}

@@ -88,3 +88,25 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 |---|---|---|
 | `Parameter 0 of constructor ... required a bean of type 'java.time.Clock'` | `ClockConfig` に `@Configuration` か `@Bean` が無い | 注釈を付ける。クラスが `com.example.bihin` 配下にあるか確認 |
 | 日付が1日ずれる | PC のタイムゾーン | `Clock.systemDefaultZone()` は PC の時刻帯を使う。本番の時刻帯は公開・運用編の第11回で扱う |
+
+---
+
+## 第3回（j3-03）Controller — URL とメソッドをつなぐ
+
+### この回で変えた箇所
+- `Item.java`: 備品（id・名前・管理番号）。まだ DB は無く、ただのクラス
+- `ItemController.java`: 固定の4件を持ち、`GET /items`（`@RequestParam` の検索語 `q`）と `GET /items/{id}`（`@PathVariable`）
+- `templates/items/list.html`・`templates/items/detail.html`: 一覧と詳細の画面（この回は最小。見た目は第4回）
+
+### 確認手順
+1. http://localhost:8080/items に4件出る
+2. http://localhost:8080/items?q=カメラ で「デジタルカメラ」だけになる
+3. http://localhost:8080/items/1 でプロジェクターの詳細が出る
+4. `mvnw.cmd test` が緑（テスト7件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `/items/5` で 500 エラー | 無い id を `orElseThrow()` している | この回はそのまま（404 の出し分けは第19回）。id は 1〜4 で試す |
+| `TemplateInputException: Error resolving template [items/list]` | テンプレートの置き場所か戻り値の文字列が違う | `templates/items/list.html` と `return "items/list"` を突き合わせる |
+| 検索語が文字化けする | ファイルの文字コードが UTF-8 でない | VS Code 右下の文字コードを UTF-8 にして保存し直す |
