@@ -460,7 +460,8 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 
 ### 借りる処理の順番（動画で説明する形。順番を変えない）
 ```java
-public Loan borrow(Long itemId, Long userId, LocalDate dueDate) {
+public Loan borrow(Long itemId, Long userId,
+        LocalDate dueDate) {
     Item item = items.findById(itemId).orElseThrow();        // 1. 取り出す
     if (item.getStatus() != ItemStatus.AVAILABLE) {           // 2. 状態を確かめる
         throw new ItemNotAvailableException(item);
@@ -468,7 +469,7 @@ public Loan borrow(Long itemId, Long userId, LocalDate dueDate) {
     item.setStatus(ItemStatus.ON_LOAN);                       // 3. 状態を変える
     AppUser user = users.findById(userId).orElseThrow();
     LocalDate today = LocalDate.now(clock);
-    LocalDate due = (dueDate != null) ? dueDate : defaultDueDate();
+    LocalDate due = dueOrDefault(dueDate);                    // 指定が無ければ今日＋7日
     return loans.save(new Loan(item, user, today, due));      // 4. 記録を残す
 }
 ```
