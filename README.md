@@ -260,3 +260,37 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | `No default constructor for entity` | 引数なしコンストラクタが無い | `protected Item() {}` を足す |
 | `Failed to configure a DataSource` | H2 が依存に無い／`prod` を指定したのに環境変数が無い | `pom.xml` の `h2` を確認。ローカルではプロファイルを指定しない |
 | `relation "items" does not exist`（本番） | `ddl-auto` が `none` になっている | この教材では `update` のまま |
+
+---
+
+## 第9回（j3-09）CRUD を一周する
+
+### この回で変えた箇所
+- `service/ItemService.java`: `@Transactional` をクラスに付け、`update`（取り出した Entity を書き換えるだけで UPDATE される）と `delete` を追加
+- `web/ItemController.java`: `GET /items/{id}/edit`（既存の値をフォームに詰める）、`POST /items/{id}`（更新）、`POST /items/{id}/delete`（削除）
+- `templates/items/edit.html`: 編集画面（新規とほぼ同じ。1つにまとめるのは第12回）
+- `templates/items/detail.html`: 「編集する」リンク、「削除する」ボタン（`confirm` で確認）、フラッシュメッセージ
+- `ItemControllerTest`: 編集と削除。テスト内で `ItemRepository` に備品を保存してから操作する
+
+### 一周の URL
+| 操作 | URL | メソッド |
+|---|---|---|
+| 一覧（検索） | `/items?q=` | GET |
+| 詳細 | `/items/{id}` | GET |
+| 登録画面／登録 | `/items/new` ／ `/items` | GET ／ POST |
+| 編集画面／更新 | `/items/{id}/edit` ／ `/items/{id}` | GET ／ POST |
+| 削除 | `/items/{id}/delete` | POST |
+
+削除や更新を GET にしない理由: リンクを踏んだだけ・検索エンジンが巡回しただけで実行されてしまうため。変更を伴う操作は POST にします。
+
+### 確認手順
+1. 詳細 → 編集する → 名前を変えて更新 → 詳細に「更新しました」
+2. 詳細 → 削除する → 確認ダイアログ → 一覧に「削除しました」、件数が減る
+3. `mvnw.cmd test` が緑（テスト17件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 更新したのに DB が変わらない | `ItemService` に `@Transactional` が無い（変更が DB に流れない） | クラスに `@Transactional` を付ける |
+| 編集画面で入力チェックに引っかかると 500 | `BindingResult` でエラーのとき `id` を `Model` に入れ直していない | `model.addAttribute("id", id)` を足す |
+| 削除で 405 | `<form method="post">` ではなく `<a>` で呼んでいる | ボタン付きフォームにする |

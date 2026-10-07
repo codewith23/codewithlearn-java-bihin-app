@@ -1,5 +1,6 @@
 package com.example.bihin.web;
 
+import com.example.bihin.domain.Item;
 import com.example.bihin.service.ItemService;
 
 import jakarta.validation.Valid;
@@ -51,6 +52,36 @@ public class ItemController {
 		}
 		itemService.create(form.getName(), form.getAssetCode());
 		redirect.addFlashAttribute("message", "登録しました");
+		return "redirect:/items";
+	}
+
+	@GetMapping("/items/{id}/edit")
+	public String editForm(@PathVariable Long id, Model model) {
+		Item item = itemService.get(id);
+		ItemForm form = new ItemForm();
+		form.setName(item.getName());
+		form.setAssetCode(item.getAssetCode());
+		model.addAttribute("form", form);
+		model.addAttribute("id", id);
+		return "items/edit";
+	}
+
+	@PostMapping("/items/{id}")
+	public String update(@PathVariable Long id, @Valid @ModelAttribute("form") ItemForm form,
+			BindingResult result, Model model, RedirectAttributes redirect) {
+		if (result.hasErrors()) {
+			model.addAttribute("id", id);
+			return "items/edit";
+		}
+		itemService.update(id, form.getName(), form.getAssetCode());
+		redirect.addFlashAttribute("message", "更新しました");
+		return "redirect:/items/" + id;
+	}
+
+	@PostMapping("/items/{id}/delete")
+	public String delete(@PathVariable Long id, RedirectAttributes redirect) {
+		itemService.delete(id);
+		redirect.addFlashAttribute("message", "削除しました");
 		return "redirect:/items";
 	}
 
