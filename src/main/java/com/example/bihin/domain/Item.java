@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -23,6 +25,13 @@ public class Item {
 
 	@Column(nullable = false, unique = true, length = 20)
 	private String assetCode;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private ItemStatus status = ItemStatus.AVAILABLE;
+
+	@Column(length = 500)
+	private String note;
 
 	@Column(nullable = false)
 	private LocalDateTime createdAt;
@@ -55,6 +64,22 @@ public class Item {
 
 	public void setAssetCode(String assetCode) {
 		this.assetCode = assetCode;
+	}
+
+	public ItemStatus getStatus() {
+		return status;
+	}
+
+	public void setStatus(ItemStatus status) {
+		this.status = status;
+	}
+
+	public String getNote() {
+		return note;
+	}
+
+	public void setNote(String note) {
+		this.note = note;
 	}
 
 	public LocalDateTime getCreatedAt() {

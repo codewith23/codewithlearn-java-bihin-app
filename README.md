@@ -294,3 +294,28 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | 更新したのに DB が変わらない | `ItemService` に `@Transactional` が無い（変更が DB に流れない） | クラスに `@Transactional` を付ける |
 | 編集画面で入力チェックに引っかかると 500 | `BindingResult` でエラーのとき `id` を `Model` に入れ直していない | `model.addAttribute("id", id)` を足す |
 | 削除で 405 | `<form method="post">` ではなく `<a>` で呼んでいる | ボタン付きフォームにする |
+
+---
+
+## 第10回（j3-10）アプリを設計する
+
+この回はコードより設計図が主役です。`docs/design.md` に画面一覧・テーブル・権限・状態遷移・固定値をまとめました。以降の回はこの表に沿って作ります。
+
+### この回で変えた箇所
+- `docs/design.md`: 設計メモ（画面・テーブル・権限・状態遷移・固定値）
+- `domain/ItemStatus.java`: 備品の状態 `AVAILABLE`／`ON_LOAN`／`RETIRED` と日本語ラベル `label()`
+- `domain/Item.java`: `status`（`@Enumerated(EnumType.STRING)`、既定 `AVAILABLE`）と `note`（備考）の列を追加。画面にはまだ出さない（第11・12回）
+
+### `@Enumerated(EnumType.STRING)` にする理由
+既定の `ORDINAL` は enum の並び順（0, 1, 2）で保存します。あとで enum の順番を変えると DB の意味がずれるので、名前の文字列で保存します。
+
+### 確認手順
+1. `docs/design.md` を読み、自分の言葉で状態遷移図を描いてみる（記述演習）
+2. 起動して `/items` が今までどおり動く（`ddl-auto=update` が `status`・`note` 列を足す）
+3. `mvnw.cmd test` が緑（テスト17件。この回はテストを足していない）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 起動時に `NULL not allowed for column "STATUS"` | H2 ではなく永続 DB に古い行が残っている | ローカルは H2 のメモリ DB なので再起動で消える。Neon の開発ブランチなら `items` を空にしてから起動 |
+| `label()` が見つからない | enum にメソッドを書いていない | `ItemStatus` を見直す |
