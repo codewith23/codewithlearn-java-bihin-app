@@ -21,12 +21,14 @@
 		<tr>
 			<th><a th:href="@{/items(q=${q}, status=${status}, sort='assetCode,asc')}">管理番号</a></th>
 			<th><a th:href="@{/items(q=${q}, status=${status}, sort='name,asc')}">名前</a></th>
+			<th>カテゴリ</th>
 			<th>状態</th>
 			<th><a th:href="@{/items(q=${q}, status=${status}, sort='createdAt,desc')}">登録日</a></th>
 		</tr>
 		<tr th:each="item : ${page.content}">
 			<td th:text="${item.assetCode}">PJ-001</td>
 			<td><a th:href="@{/items/{id}(id=${item.id})}" th:text="${item.name}">プロジェクター</a></td>
+			<td th:text="${item.category.name}">映像機器</td>
 			<td>
 				<span class="badge" th:classappend="'status-' + ${item.status.name().toLowerCase()}"
 						th:text="${item.status.label()}">利用可能</span>

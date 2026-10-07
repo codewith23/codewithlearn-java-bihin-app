@@ -1,18 +1,30 @@
 package com.example.bihin.repository;
 
+import java.util.Optional;
+
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-// 実装クラスは書かない。Spring Data JPA がメソッド名から SQL を組み立てる
 public interface ItemRepository extends JpaRepository<Item, Long> {
 
-	// Pageable を受け取ると、LIMIT / OFFSET / ORDER BY も自動で付く
-	Page<Item> findByNameContaining(String q, Pageable pageable);
+	// 詳細画面もカテゴリ名を出すので、1件取得でも一緒に読む
+	@Query("select i from Item i join fetch i.category where i.id = :id")
+	Optional<Item> findByIdWithCategory(@Param("id") Long id);
 
-	Page<Item> findByNameContainingAndStatus(String q, ItemStatus status, Pageable pageable);
+	// join fetch: 一覧の1回の SQL でカテゴリも一緒に読む（N+1 を避ける）
+	// ページ送りと併用するときは、件数を数える countQuery を別に書く
+	@Query(value = "select i from Item i join fetch i.category where i.name like %:q%",
+			countQuery = "select count(i) from Item i where i.name like %:q%")
+	Page<Item> searchByName(@Param("q") String q, Pageable pageable);
+
+	@Query(value = "select i from Item i join fetch i.category where i.name like %:q% and i.status = :status",
+			countQuery = "select count(i) from Item i where i.name like %:q% and i.status = :status")
+	Page<Item> searchByNameAndStatus(@Param("q") String q, @Param("status") ItemStatus status, Pageable pageable);
 
 }

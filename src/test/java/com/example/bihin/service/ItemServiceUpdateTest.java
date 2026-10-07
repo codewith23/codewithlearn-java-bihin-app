@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
@@ -22,15 +23,19 @@ class ItemServiceUpdateTest {
 	@Autowired
 	ItemRepository repository;
 
+	@Autowired
+	CategoryRepository categories;
+
 	@Test
 	void 編集すると更新日時が変わる() throws Exception {
-		Long id = service.create("スピーカー", "SPK-001", ItemStatus.AVAILABLE, null).getId();
+		Long categoryId = categories.findAll().get(0).getId();
+		Long id = service.create("スピーカー", "SPK-001", categoryId, ItemStatus.AVAILABLE, null).getId();
 		// DB に入った値で比べる（DB はマイクロ秒までしか持たないため）
 		Item created = repository.findById(id).orElseThrow();
 		LocalDateTime before = created.getUpdatedAt();
 		Thread.sleep(10);
 
-		service.update(id, "スピーカー", "SPK-001", ItemStatus.RETIRED, "音が出ない");
+		service.update(id, "スピーカー", "SPK-001", categoryId, ItemStatus.RETIRED, "音が出ない");
 
 		Item after = repository.findById(id).orElseThrow();
 		assertThat(after.getUpdatedAt()).isAfter(before);

@@ -404,3 +404,38 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | `No property 'nam' found for type 'Item'` | 派生クエリのメソッド名の綴り | メソッド名の `findBy` 以降は Entity のフィールド名と一致させる |
 | `sort=name` が効かない | 並べ替え対象の名前が Entity のフィールド名と違う | `name`・`assetCode`・`createdAt` のようにフィールド名で指定 |
 | 状態の選択を変えても絞れない | `option` の `value` が空文字以外の日本語 | `th:value="${s}"` で enum の名前を送る。「すべて」は `value=""` |
+
+---
+
+## 第14回（j3-14）関連を持たせる
+
+### この回で変えた箇所
+- `domain/Category.java`: カテゴリ（`@Table(name = "categories")`、`name` は一意）
+- `domain/AppUser.java`: 利用者（`@Table(name = "users")`、`username` は一意、`displayName`、`role` は `USER`／`ADMIN` の文字列）。パスワードの列は第17回で足す
+- `domain/Item.java`: `@ManyToOne(fetch = FetchType.LAZY, optional = false) Category category`。コンストラクタがカテゴリを受け取る
+- `repository/ItemRepository.java`: 一覧は `@Query("select i from Item i join fetch i.category ...")`（`countQuery` 付き）、詳細は `findByIdWithCategory`。第13回の派生クエリは `@Query` に置き換えた
+- `repository/CategoryRepository.java`・`AppUserRepository.java`
+- `service/ItemService.java`: `create`／`update` が `categoryId` を受け取り、`CategoryRepository` で `Category` に変換
+- `web/ItemForm.java`: `categoryId`（`@NotNull`）。`web/ItemController.java`: `@ModelAttribute("categories")` で選択肢を渡す
+- `templates/items/form.html`: カテゴリの `select`。一覧・詳細にカテゴリ名
+- `config/DataInitializer.java`: カテゴリ3件・利用者3件・備品4件（カテゴリ付き）
+- `ItemServiceSearchTest`: トランザクションの外でカテゴリ名が読めること（`join fetch` の効果）
+
+### 遅延読み込みと N+1
+`fetch = LAZY` は「カテゴリは使うまで読まない」という設定です。一覧で各行の `item.category.name` を出すと、備品10件なら10回カテゴリを読みに行きます（1 + N 回の SQL）。
+`join fetch` を付けると、一覧の1回の SQL でカテゴリも一緒に読みます。
+さらにこのアプリは `spring.jpa.open-in-view=false` なので、画面の描画時にはもう DB につながっていません。読んでいないカテゴリに触ると `LazyInitializationException` になります。「画面で使うものは Repository で一緒に読む」が原則です。
+
+### 確認手順
+1. 登録画面にカテゴリの選択肢（映像機器／撮影機材／工具）が出る。未選択で登録すると「カテゴリを選んでください」
+2. 一覧と詳細にカテゴリ名が出る
+3. ログに出る SQL を見る（`application.properties` に `spring.jpa.show-sql=true` を一時的に足す）。一覧で `items` と `categories` を `join` している1本の SQL が出る
+4. `mvnw.cmd test` が緑（テスト28件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `LazyInitializationException: could not initialize proxy` | 画面で使う関連を `join fetch` していない | 一覧なら `searchByName` の `@Query`、詳細なら `findByIdWithCategory` を使う |
+| `Cannot use join fetch with paging`／件数が合わない | `@Query` に `countQuery` が無い | `countQuery = "select count(i) from Item i where ..."` を足す |
+| `not-null property references a null or transient value: Item.category` | カテゴリを渡さずに `Item` を保存した | テストでも `Category` を先に保存して渡す |
+| 起動時に `categories` の一意制約違反 | 備品だけ消してカテゴリが残った DB | ローカルは H2 なので再起動。永続 DB なら `categories`・`users` も空にする |

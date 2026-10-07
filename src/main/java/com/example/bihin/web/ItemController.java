@@ -1,5 +1,8 @@
 package com.example.bihin.web;
 
+import java.util.List;
+
+import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.service.ItemService;
 
@@ -32,6 +35,11 @@ public class ItemController {
 		return ItemStatus.values();
 	}
 
+	@ModelAttribute("categories")
+	public List<Category> categories() {
+		return itemService.allCategories();
+	}
+
 	// 例: /items?q=カメラ&status=AVAILABLE&page=0&size=10&sort=name,asc
 	@GetMapping("/items")
 	public String list(@RequestParam(defaultValue = "") String q,
@@ -62,7 +70,8 @@ public class ItemController {
 		if (result.hasErrors()) {
 			return "items/form";
 		}
-		itemService.create(form.getName(), form.getAssetCode(), form.getStatus(), form.getNote());
+		itemService.create(form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
+				form.getNote());
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
 	}
@@ -81,7 +90,8 @@ public class ItemController {
 			model.addAttribute("id", id);
 			return "items/form";
 		}
-		itemService.update(id, form.getName(), form.getAssetCode(), form.getStatus(), form.getNote());
+		itemService.update(id, form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
+				form.getNote());
 		redirect.addFlashAttribute("message", "更新しました");
 		return "redirect:/items/" + id;
 	}
