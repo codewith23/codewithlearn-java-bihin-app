@@ -372,3 +372,35 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | 編集画面の `select` に今の状態が選ばれていない | `th:field` ではなく `name` 属性で書いている | `th:field="*{status}"` にすると選択中の `option` に `selected` が付く |
 | `Failed to convert ... to ItemStatus` | `option` の `value` に日本語ラベルを入れた | `th:value="${s}"`（enum の名前）、表示は `th:text="${s.label()}"` |
 | 更新日時が変わらない | `@PreUpdate` のメソッドが `private static` など | インスタンスメソッドにする。`void onUpdate()` のように書く |
+
+---
+
+## 第13回（j3-13）検索とページ送り
+
+### この回で変えた箇所
+- `repository/ItemRepository.java`: `Page<Item> findByNameContaining(String q, Pageable pageable)` と `findByNameContainingAndStatus(...)`。`Pageable` を受け取ると LIMIT／OFFSET／ORDER BY が自動で付く
+- `service/ItemService.java`: `search(q, status, pageable)`。状態が未指定なら名前だけで絞る（派生クエリを2本用意して Service で選ぶ）
+- `web/ItemController.java`: `@RequestParam ItemStatus status`（任意）と `@PageableDefault(size = 10, sort = "id") Pageable`。URL の `page`／`size`／`sort` を Spring が `Pageable` に変換する
+- `templates/items/list.html`: 状態の `select`、列見出しの並べ替えリンク（`sort=name,asc` など）、「前へ／次へ」と「n / m ページ（全 k 件）」
+- `ItemRepositoryTest`: 11件入れて2ページ目に1件残ること、名前と状態の組み合わせ、並べ替え
+
+### URL の例
+| URL | 意味 |
+|---|---|
+| `/items?q=カメラ` | 名前に「カメラ」を含む |
+| `/items?status=AVAILABLE` | 利用可能だけ |
+| `/items?sort=name,asc` | 名前の昇順 |
+| `/items?page=1&size=10` | 2ページ目（`page` は 0 始まり） |
+
+### 確認手順
+1. 一覧で状態を「廃棄」にして検索 → 「該当する備品はありません。」
+2. 列見出し「名前」をクリック → 名前順に並ぶ
+3. 固定値は4件なので画面で2ページ目は見えない。`/items?size=2` で「1 / 2 ページ」と「次へ」が出る
+4. `mvnw.cmd test` が緑（テスト24件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `No property 'nam' found for type 'Item'` | 派生クエリのメソッド名の綴り | メソッド名の `findBy` 以降は Entity のフィールド名と一致させる |
+| `sort=name` が効かない | 並べ替え対象の名前が Entity のフィールド名と違う | `name`・`assetCode`・`createdAt` のようにフィールド名で指定 |
+| 状態の選択を変えても絞れない | `option` の `value` が空文字以外の日本語 | `th:value="${s}"` で enum の名前を送る。「すべて」は `value=""` |

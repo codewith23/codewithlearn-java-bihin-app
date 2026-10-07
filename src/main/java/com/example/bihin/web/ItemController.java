@@ -5,6 +5,8 @@ import com.example.bihin.service.ItemService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -30,10 +32,14 @@ public class ItemController {
 		return ItemStatus.values();
 	}
 
+	// 例: /items?q=カメラ&status=AVAILABLE&page=0&size=10&sort=name,asc
 	@GetMapping("/items")
-	public String list(@RequestParam(defaultValue = "") String q, Model model) {
-		model.addAttribute("items", itemService.search(q));
+	public String list(@RequestParam(defaultValue = "") String q,
+			@RequestParam(required = false) ItemStatus status,
+			@PageableDefault(size = 10, sort = "id") Pageable pageable, Model model) {
+		model.addAttribute("page", itemService.search(q, status, pageable));
 		model.addAttribute("q", q);
+		model.addAttribute("status", status);
 		return "items/list";
 	}
 

@@ -7,14 +7,24 @@
 	<h1>備品一覧</h1>
 	<p th:if="${message}" th:text="${message}" class="flash">登録しました</p>
 	<p><a th:href="@{/items/new}">新しい備品を登録する</a></p>
-	<form th:action="@{/items}" method="get">
+	<form th:action="@{/items}" method="get" class="search">
 		<input type="text" name="q" th:value="${q}" placeholder="名前で検索">
+		<select name="status">
+			<option value="">すべての状態</option>
+			<option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label()}"
+					th:selected="${s == status}">利用可能</option>
+		</select>
 		<button type="submit">検索</button>
 	</form>
-	<p th:if="${items.isEmpty()}" class="empty">該当する備品はありません。</p>
-	<table th:unless="${items.isEmpty()}">
-		<tr><th>管理番号</th><th>名前</th><th>状態</th><th>登録日</th></tr>
-		<tr th:each="item : ${items}">
+	<p th:if="${page.isEmpty()}" class="empty">該当する備品はありません。</p>
+	<table th:unless="${page.isEmpty()}">
+		<tr>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='assetCode,asc')}">管理番号</a></th>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='name,asc')}">名前</a></th>
+			<th>状態</th>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='createdAt,desc')}">登録日</a></th>
+		</tr>
+		<tr th:each="item : ${page.content}">
 			<td th:text="${item.assetCode}">PJ-001</td>
 			<td><a th:href="@{/items/{id}(id=${item.id})}" th:text="${item.name}">プロジェクター</a></td>
 			<td>
@@ -24,6 +34,14 @@
 			<td th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd')}">2026/10/07</td>
 		</tr>
 	</table>
+	<!-- ページ送り。page.number は 0 始まりなので表示は +1 -->
+	<nav class="pager" th:unless="${page.isEmpty()}">
+		<a th:if="${page.hasPrevious()}"
+				th:href="@{/items(q=${q}, status=${status}, page=${page.number - 1})}">前へ</a>
+		<span th:text="|${page.number + 1} / ${page.totalPages} ページ（全 ${page.totalElements} 件）|">1 / 1 ページ</span>
+		<a th:if="${page.hasNext()}"
+				th:href="@{/items(q=${q}, status=${status}, page=${page.number + 1})}">次へ</a>
+	</nav>
 </main>
 </body>
 </html>

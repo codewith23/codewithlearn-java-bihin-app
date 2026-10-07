@@ -89,3 +89,13 @@ label {
 	width: 8rem;
 	color: #555;
 }
+
+.search {
+	margin-bottom: 1rem;
+}
+
+.pager {
+	margin-top: 1rem;
+	display: flex;
+	gap: 1rem;
+}

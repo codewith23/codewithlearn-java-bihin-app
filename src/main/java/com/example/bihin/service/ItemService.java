@@ -1,11 +1,11 @@
 package com.example.bihin.service;
 
-import java.util.List;
-
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.repository.ItemRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +20,12 @@ public class ItemService {
 		this.repository = repository;
 	}
 
-	public List<Item> search(String q) {
-		return repository.findByNameContaining(q);
+	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
+	public Page<Item> search(String q, ItemStatus status, Pageable pageable) {
+		if (status == null) {
+			return repository.findByNameContaining(q, pageable);
+		}
+		return repository.findByNameContainingAndStatus(q, status, pageable);
 	}
 
 	public Item get(Long id) {
