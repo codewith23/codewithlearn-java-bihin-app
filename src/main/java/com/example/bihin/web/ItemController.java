@@ -1,6 +1,6 @@
 package com.example.bihin.web;
 
-import com.example.bihin.domain.Item;
+import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.service.ItemService;
 
 import jakarta.validation.Valid;
@@ -24,6 +24,12 @@ public class ItemController {
 		this.itemService = itemService;
 	}
 
+	// どのハンドラの画面にも「状態の選択肢」を渡す（select 用）
+	@ModelAttribute("statuses")
+	public ItemStatus[] statuses() {
+		return ItemStatus.values();
+	}
+
 	@GetMapping("/items")
 	public String list(@RequestParam(defaultValue = "") String q, Model model) {
 		model.addAttribute("items", itemService.search(q));
@@ -40,7 +46,7 @@ public class ItemController {
 	@GetMapping("/items/new")
 	public String newForm(Model model) {
 		model.addAttribute("form", new ItemForm());
-		return "items/new";
+		return "items/form";
 	}
 
 	// POST → Redirect → GET（PRG）。再読み込みで二重登録させない
@@ -48,22 +54,18 @@ public class ItemController {
 	public String create(@Valid @ModelAttribute("form") ItemForm form, BindingResult result,
 			RedirectAttributes redirect) {
 		if (result.hasErrors()) {
-			return "items/new";
+			return "items/form";
 		}
-		itemService.create(form.getName(), form.getAssetCode());
+		itemService.create(form.getName(), form.getAssetCode(), form.getStatus(), form.getNote());
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
 	}
 
 	@GetMapping("/items/{id}/edit")
 	public String editForm(@PathVariable Long id, Model model) {
-		Item item = itemService.get(id);
-		ItemForm form = new ItemForm();
-		form.setName(item.getName());
-		form.setAssetCode(item.getAssetCode());
-		model.addAttribute("form", form);
+		model.addAttribute("form", new ItemForm(itemService.get(id)));
 		model.addAttribute("id", id);
-		return "items/edit";
+		return "items/form";
 	}
 
 	@PostMapping("/items/{id}")
@@ -71,9 +73,9 @@ public class ItemController {
 			BindingResult result, Model model, RedirectAttributes redirect) {
 		if (result.hasErrors()) {
 			model.addAttribute("id", id);
-			return "items/edit";
+			return "items/form";
 		}
-		itemService.update(id, form.getName(), form.getAssetCode());
+		itemService.update(id, form.getName(), form.getAssetCode(), form.getStatus(), form.getNote());
 		redirect.addFlashAttribute("message", "更新しました");
 		return "redirect:/items/" + id;
 	}

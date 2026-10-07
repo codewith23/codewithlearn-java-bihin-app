@@ -344,3 +344,31 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 |---|---|---|
 | `#temporals` が `null` と言われる | `java.time` 以外の型を渡している／Thymeleaf 3.1 より古い | この教材の Spring Boot 4 は Thymeleaf 3.1 で `#temporals` が標準。型が `LocalDateTime` か確認 |
 | バッジの色が付かない | `th:classappend` のクラス名と CSS が一致していない | `status-` + enum 名の小文字（`status-on_loan`）に揃える |
+
+---
+
+## 第12回（j3-12）登録と編集を仕上げる
+
+### この回で変えた箇所
+- `templates/items/form.html`: 新規と編集で1つのフォームを共用。`id` が無ければ登録、あれば編集（タイトル・送信先・ボタンの文言を `${id == null}` で切り替え）。`new.html`・`edit.html` は削除
+- `web/ItemForm.java`: `status`（`@NotNull`）と `note`（`@Size(max = 500)`）を追加。編集用に `ItemForm(Item)` コンストラクタ
+- `web/ItemController.java`: `@ModelAttribute("statuses")` で状態の選択肢を全画面に渡す。`create`／`update` が状態と備考も受け取る
+- `domain/Item.java`: `updatedAt` を追加。`@PrePersist` で `createdAt`／`updatedAt`、`@PreUpdate` で `updatedAt` を自動設定（コンストラクタで `now()` していたのをやめた）
+- `service/ItemService.java`: `create`／`update` に状態・備考の引数
+- `templates/items/detail.html`: 更新日時の行
+- `ItemServiceUpdateTest`: 編集で `updatedAt` が進み、`createdAt` は変わらないことを H2 で確認
+
+### `select` と enum
+`<select th:field="*{status}">` の `option` に `th:value="${s}"` で enum を渡すと、送信される値は `AVAILABLE` のような名前です。Spring が自動で `ItemStatus` に変換してフォームに入れます。
+
+### 確認手順
+1. 登録画面に「状態」の選択肢（利用可能／貸出中／廃棄）と「備考」が出る
+2. 編集で状態を「廃棄」にして更新 → 詳細のバッジが灰色の「廃棄」になり、更新日時が進む
+3. `mvnw.cmd test` が緑（テスト19件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 編集画面の `select` に今の状態が選ばれていない | `th:field` ではなく `name` 属性で書いている | `th:field="*{status}"` にすると選択中の `option` に `selected` が付く |
+| `Failed to convert ... to ItemStatus` | `option` の `value` に日本語ラベルを入れた | `th:value="${s}"`（enum の名前）、表示は `th:text="${s.label()}"` |
+| 更新日時が変わらない | `@PreUpdate` のメソッドが `private static` など | インスタンスメソッドにする。`void onUpdate()` のように書く |

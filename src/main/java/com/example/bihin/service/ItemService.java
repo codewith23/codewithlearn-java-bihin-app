@@ -3,6 +3,7 @@ package com.example.bihin.service;
 import java.util.List;
 
 import com.example.bihin.domain.Item;
+import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.repository.ItemRepository;
 
 import org.springframework.stereotype.Service;
@@ -27,15 +28,20 @@ public class ItemService {
 		return repository.findById(id).orElseThrow();
 	}
 
-	public Item create(String name, String assetCode) {
-		return repository.save(new Item(name, assetCode));
+	public Item create(String name, String assetCode, ItemStatus status, String note) {
+		Item item = new Item(name, assetCode);
+		item.setStatus(status);
+		item.setNote(note);
+		return repository.save(item);
 	}
 
 	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
-	public Item update(Long id, String name, String assetCode) {
+	public Item update(Long id, String name, String assetCode, ItemStatus status, String note) {
 		Item item = get(id);
 		item.setName(name);
 		item.setAssetCode(assetCode);
+		item.setStatus(status);
+		item.setNote(note);
 		return item;
 	}
 

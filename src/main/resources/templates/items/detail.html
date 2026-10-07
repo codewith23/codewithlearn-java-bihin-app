@@ -15,6 +15,7 @@
 		<tr><th>状態</th><td th:text="${item.status.label()}">利用可能</td></tr>
 		<tr><th>備考</th><td th:text="${item.note} ?: '（なし）'">（なし）</td></tr>
 		<tr><th>登録日時</th><td th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
+		<tr><th>更新日時</th><td th:text="${#temporals.format(item.updatedAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
 	</table>
 	<p>
 		<a th:href="@{/items/{id}/edit(id=${item.id})}">編集する</a>
