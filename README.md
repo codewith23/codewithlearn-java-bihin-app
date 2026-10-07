@@ -319,3 +319,28 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 |---|---|---|
 | 起動時に `NULL not allowed for column "STATUS"` | H2 ではなく永続 DB に古い行が残っている | ローカルは H2 のメモリ DB なので再起動で消える。Neon の開発ブランチなら `items` を空にしてから起動 |
 | `label()` が見つからない | enum にメソッドを書いていない | `ItemStatus` を見直す |
+
+---
+
+## 第11回（j3-11）一覧と詳細を仕上げる
+
+### この回で変えた箇所
+- `templates/items/detail.html`: 状態（日本語ラベル・バッジ）、備考（無ければ「（なし）」）、登録日時。「貸出履歴」の見出し（中身は第15回）
+- `templates/items/list.html`: 状態のバッジ列と登録日の列
+- `static/css/app.css`: `.badge` と状態ごとの色（`.status-available` など）
+
+### 表示の整形
+- 日付: `${#temporals.format(item.createdAt, 'yyyy/MM/dd')}`。`java.time` の値は `#temporals` で整形する
+- enum: `${item.status.label()}` で日本語に。テンプレートに `AVAILABLE` のような内部の名前を出さない
+- 空の備考: `${item.note} ?: '（なし）'`（エルビス演算子。null なら右側）
+
+### 確認手順
+1. 詳細に「利用可能」のバッジと登録日時が出る
+2. 一覧に状態の列が出る
+3. `mvnw.cmd test` が緑（テスト18件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `#temporals` が `null` と言われる | `java.time` 以外の型を渡している／Thymeleaf 3.1 より古い | この教材の Spring Boot 4 は Thymeleaf 3.1 で `#temporals` が標準。型が `LocalDateTime` か確認 |
+| バッジの色が付かない | `th:classappend` のクラス名と CSS が一致していない | `status-` + enum 名の小文字（`status-on_loan`）に揃える |

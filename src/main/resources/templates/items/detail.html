@@ -5,8 +5,17 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
 	<p th:if="${message}" th:text="${message}" class="flash">更新しました</p>
-	<h1 th:text="${item.name}">プロジェクター</h1>
-	<p>管理番号: <span th:text="${item.assetCode}">PJ-001</span></p>
+	<h1>
+		<span th:text="${item.name}">プロジェクター</span>
+		<span class="badge" th:classappend="'status-' + ${item.status.name().toLowerCase()}"
+				th:text="${item.status.label()}">利用可能</span>
+	</h1>
+	<table class="props">
+		<tr><th>管理番号</th><td th:text="${item.assetCode}">PJ-001</td></tr>
+		<tr><th>状態</th><td th:text="${item.status.label()}">利用可能</td></tr>
+		<tr><th>備考</th><td th:text="${item.note} ?: '（なし）'">（なし）</td></tr>
+		<tr><th>登録日時</th><td th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
+	</table>
 	<p>
 		<a th:href="@{/items/{id}/edit(id=${item.id})}">編集する</a>
 	</p>
@@ -14,6 +23,10 @@
 			onsubmit="return confirm('削除しますか？');">
 		<button type="submit">削除する</button>
 	</form>
+
+	<h2>貸出履歴</h2>
+	<p class="empty">（この回では空。第15回で貸出と返却を作る）</p>
+
 	<p><a th:href="@{/items}">一覧へ戻る</a></p>
 </main>
 </body>

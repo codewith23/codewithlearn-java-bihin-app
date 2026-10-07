@@ -81,6 +81,16 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void 詳細に状態が日本語で出る() throws Exception {
+		Item item = repository.save(new Item("照明", "LGT-001"));
+
+		mockMvc.perform(get("/items/" + item.getId()))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("利用可能")))
+			.andExpect(content().string(containsString("貸出履歴")));
+	}
+
+	@Test
 	void 編集すると詳細へ戻り名前が変わる() throws Exception {
 		Item item = repository.save(new Item("スクリーン", "SCR-001"));
 
