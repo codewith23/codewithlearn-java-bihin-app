@@ -1,7 +1,10 @@
 package com.example.bihin;
 
+import jakarta.validation.Valid;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,7 +42,11 @@ public class ItemController {
 
 	// POST → Redirect → GET（PRG）。再読み込みで二重登録させない
 	@PostMapping("/items")
-	public String create(@ModelAttribute("form") ItemForm form, RedirectAttributes redirect) {
+	public String create(@Valid @ModelAttribute("form") ItemForm form, BindingResult result,
+			RedirectAttributes redirect) {
+		if (result.hasErrors()) {
+			return "items/new";
+		}
 		store.add(form.getName(), form.getAssetCode());
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";

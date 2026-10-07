@@ -159,3 +159,28 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | `Neither BindingResult nor plain target object for bean name 'form'` | `GET /items/new` で `model.addAttribute("form", …)` を忘れた／`th:object` の名前が違う | Controller の属性名と `th:object="${form}"` を揃える |
 | 登録後に 405 `Method Not Allowed` | `<form>` の `method="post"` が抜けている | `method="post"` を付ける |
 | メッセージが再読み込みでも消えない | `addAttribute` を使った（URL のパラメータになる） | `addFlashAttribute` にする |
+
+---
+
+## 第6回（j3-06）入力チェック
+
+### この回で変えた箇所
+- `pom.xml`: `spring-boot-starter-validation`（とテスト用の `-validation-test`）を追加
+- `ItemForm.java`: `@NotBlank` / `@Size(max = 50)` を付け、`message` に日本語の文言
+- `ItemController.java`: `@Valid` でチェックし、結果を `BindingResult` で受ける。エラーがあれば登録画面をそのまま返す（リダイレクトしない）
+- `templates/items/new.html`: `#fields.hasErrors('name')` と `th:errors` でエラー文言を表示
+
+### サーバーで検査する理由
+ブラウザの `required` 属性は、利用者が開発者ツールで外せます。アプリを守るのはサーバー側の検査です（ブラウザ側の検査は「親切」、サーバー側の検査は「守り」）。
+
+### 確認手順
+1. 名前を空にして登録 → 登録画面のまま「名前を入力してください」が赤字で出る
+2. 名前に51文字入れると「名前は50文字以内です」
+3. `mvnw.cmd test` が緑（テスト10件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 空でも登録できてしまう | `@Valid` が無い／`spring-boot-starter-validation` が無い | 両方を確認。`pom.xml` を変えたら VS Code で再読み込み |
+| `BindingResult` を付けたのに 400 エラー | `BindingResult` の引数がフォームの直後にない | 引数の並びは「`@Valid` フォーム → `BindingResult`」の順。間に他の引数を挟まない |
+| エラー文言が英語の `must not be blank` | `message` を書いていない | `@NotBlank(message = "…")` を付ける |

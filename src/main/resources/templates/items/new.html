@@ -9,10 +9,12 @@
 		<p>
 			<label for="name">名前</label><br>
 			<input type="text" id="name" th:field="*{name}">
+			<span class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">エラー</span>
 		</p>
 		<p>
 			<label for="assetCode">管理番号</label><br>
 			<input type="text" id="assetCode" th:field="*{assetCode}">
+			<span class="error" th:if="${#fields.hasErrors('assetCode')}" th:errors="*{assetCode}">エラー</span>
 		</p>
 		<button type="submit">登録</button>
 		<a th:href="@{/items}">やめる</a>

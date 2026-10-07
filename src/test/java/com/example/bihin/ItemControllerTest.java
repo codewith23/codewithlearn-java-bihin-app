@@ -58,6 +58,13 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void 名前が空なら登録画面に戻りエラーが出る() throws Exception {
+		mockMvc.perform(post("/items").param("name", "").param("assetCode", "WB-002"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("名前を入力してください")));
+	}
+
+	@Test
 	void 詳細に管理番号が出る() throws Exception {
 		mockMvc.perform(get("/items/1"))
 			.andExpect(status().isOk())
