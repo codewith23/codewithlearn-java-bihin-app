@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-03` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-04` で残しています。
 
 ## 起動
 
@@ -1084,3 +1084,53 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 | `[build 1/6]` で止まる | `FROM` のイメージ名・タグの誤り | `eclipse-temurin:21-jdk` |
 | 起動後に Render の生存確認が通らない | `PORT` を読んでいない／`/actuator/health` にログインが必要 | `server.port=${PORT:8080}`、`SecurityConfig` の `permitAll` |
 | メモリ不足で再起動を繰り返す | `JAVA_TOOL_OPTIONS` のメモリの設定を消した | 元に戻す |
+
+---
+
+## 公開・運用編 第4回（j4-04）GitHub から Render へ
+
+本格的な公開です。開発編の間は Render の画面で作った Web Service（H2）でしたが、ここからは `render.yaml`（Blueprint）で、Neon につながるサービスを作ります。**この回はコードを変えていません**（`render.yaml` は第1回で置き換えの印にしたもの）。
+
+### この回で変えた箇所
+- なし（README とメモだけ）。`render.yaml` の中身は第1回（`j4-01`）と同じ
+
+### `render.yaml` の読み方
+| 行 | 意味 |
+|---|---|
+| `type: web` | 外から HTTP で呼ばれるサービス |
+| `runtime: docker` | リポジトリの `Dockerfile` でビルドする（第3回） |
+| `plan: free` | 無料プラン |
+| `region: singapore` | 置く場所。Neon のデータベースと近い地域を選ぶ |
+| `healthCheckPath: /actuator/health` | ここに応答があれば「起動した」とみなす |
+| `SPRING_PROFILES_ACTIVE: prod` | 本番用の設定（`application-prod.properties`）を使う |
+| `DB_HOST`・`DB_PORT`・`DB_NAME`・`DB_USER`・`DB_PARAMS` | 接続先。秘密ではないのでファイルに書く（第1回で自分の値に書き換えたもの） |
+| `DB_PASSWORD` の `sync: false` | 値はファイルに書かず、Render の画面で入力する |
+
+`APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。第5回で、Render の Environment に手で足します。
+
+### 手順
+1. **`render.yaml` の `REPLACE-WITH-YOUR-…` の3か所を、自分の Neon の本番ブランチの値に書き換えて push してあること**を確かめる（第1回の手順3〜4）。書き換えずに進めると、起動の段階で失敗する
+2. Render の画面で New → Blueprint → 自分のリポジトリを Connect → 読み取り結果を確認
+3. `DB_PASSWORD` の入力欄に、Neon の本番ブランチのパスワードを入れる → Deploy Blueprint
+4. Build logs を読む。番号の付いた段（`[build 1/6]`〜）が Dockerfile の1段目。全部 DONE になったらビルドは終わり、続けてアプリの起動ログ（`Started BihinApplication in … seconds`）が出る
+5. 状態が Live になったら、公開 URL の `/actuator/health` が `{"status":"UP"}` を返すことを確かめる（返る JSON には `groups` の項目も付く）
+6. 開発編の間に使っていた Web Service（H2 で動いていたもの）は、混同しないよう Render の画面で停止（Suspend）か削除する
+
+開発編の間の Web Service をそのまま使い続けたい場合は、Blueprint を使わず、その Web Service の Environment に `render.yaml` と同じ7つの環境変数を手で足す方法もあります。この教材は Blueprint で作り直す手順で進めます。
+
+### 自動デプロイ
+Blueprint で作ったサービスは、接続したブランチ（`main`）に push があるたびに、ビルドと公開をやり直します。止めたいときはサービスの設定で切り替えます。
+
+### 確認手順（自分の PC）
+1. `mvnw.cmd test` が緑（テスト128件）
+2. `render.yaml` に `REPLACE-WITH-YOUR-` が残っていないこと（自分のリポジトリで）: `findstr REPLACE-WITH render.yaml` が何も出さない（Mac / Linux は `grep REPLACE-WITH render.yaml`）
+
+Render での公開そのものは、制作時にはこの版では行っていません（**未検証**。第1回より前の版での公開と Neon 接続は 2026-10-07 に確認済み）。
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 起動ログに `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`、状態は Deploy failed | `render.yaml` を書き換えていない | 第1回の手順3〜4。push すれば自動デプロイでやり直される |
+| ビルドは全部 DONE、そのあと `password authentication failed` → `Exited with status 1` | `DB_PASSWORD` が違う／入力せずに適用した（その場合、変数そのものが作られない） | Environment → Edit → Add variable で `DB_PASSWORD` を足し、Save, rebuild, and deploy |
+| Build failed | Dockerfile か依存の問題 | Build logs の最後に止まった段（`[build n/6]`）を見る |
+| Live だがログインできない | `APP_PASSWORD` を入れていない（初期パスワードがランダム） | 第5回 |

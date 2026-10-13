@@ -380,3 +380,48 @@
 ### この回の時点で残っている穴と、それを塞ぐ回
 - Docker でのビルドは制作時に実行していない（Docker が起動していなかったため）。同じ命令を Docker なしで実行して確かめた範囲。録画前に Render か Docker で実際にビルドする
 - 実測値（108秒 → 44秒）は実機検証用の小さなアプリのもの。この配布アプリ（Security・予約・Flyway などを含む最終形）での起動時間は測っていない
+
+---
+
+## 公開・運用編 第4回（j4-04）GitHub から Render へ
+
+開始タグ `j4-03` → 終了タグ `j4-04`。テスト 128件。コードの変更なし（README とこのメモだけ）。**撮影済みの回。** 教材 `java-practice-ops-04-render-deploy/topic.md` と突き合わせた結果を下に書く。
+
+### 中心になるコード
+- `render.yaml` 3〜24行: `healthCheckPath: /actuator/health` — サービスの種類・Docker・無料プラン・生存確認・環境変数
+- `render.yaml` 13〜20行: `REPLACE-WITH-YOUR-NEON-HOST` — 接続先（第1回で置き換えの印にした。受講者は自分の値に書き換えてから公開する）
+- `render.yaml` 23〜24行: `sync: false` — パスワードは画面で入力
+- `src/main/resources/application-prod.properties` 1〜4行: `spring.datasource.password=${DB_PASSWORD}` — 値は全部、環境変数から（教材のコード例 `yaml-env-only` の3行と同じ。変えていない）
+- `Dockerfile` 7〜12行: `./mvnw -q -DskipTests package` — ビルドログの `[build 4/6]`〜`[build 6/6]` に対応する3つの `RUN`
+
+### 教材（撮影済み）との突き合わせ
+| 教材の記述 | 配布コード（`j4-04`） | 判定 |
+|---|---|---|
+| コード例 `render-yaml`（`type: web`／`runtime: docker`／`plan: free`／`healthCheckPath`／`DB_HOST` は `<Neon のホスト名>`／`DB_PASSWORD` は `sync: false`） | 同じ並び・同じキー。`DB_HOST` の値は `REPLACE-WITH-YOUR-NEON-HOST` | 矛盾なし（教材も実ホスト名を伏せて見せている） |
+| 「省略した行: 先頭のコメント、`name`、`region`、`SPRING_PROFILES_ACTIVE`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PARAMS`」 | すべてある。先頭のコメントが1行 → 2行に増えた | 矛盾なし。**実際の `render.yaml` を映した画面があれば、見た目が違う**（コメント1行追加、`DB_HOST`・`DB_NAME`・`DB_USER` の値が印） |
+| Q5「`render.yaml` の `DB_HOST`・`DB_NAME`・`DB_USER` を自分の値に書き換えて push」「配布コードの値は制作時のもので、そのままでは接続できません」 | 値は印（`REPLACE-WITH-YOUR-…`）。そのままでは接続できない点は同じ | **文言の差**: 「制作時のもの」→「置き換えの印」。問題文の修正を検討 |
+| Q5 模範解答「`#12 [build 4/6] RUN chmod +x mvnw && ./mvnw -q -DskipTests package`」「展開（5/6）とクラスの事前記録（6/6）」 | Dockerfile の命令と段の数は変えていない | 矛盾なし |
+| Q7「`FROM eclipse-temurin:21-jdk AS build` の `21` を `99` に」 | その行は変えていない（上にコメントが1行ある） | 矛盾なし |
+| ヘルスチェックの応答 `{"status":"UP"}` | 実際は `{"groups":["liveness","readiness"],"status":"UP"}`（制作時にローカルで確認。Render 上では liveness・readiness のグループが付く条件が違う可能性あり） | **要確認**（第8回で `health` の出し方を触るため、その後の表示も確認） |
+| ログの `Started BihinApplication in …` | 起動クラス名は同じ | 矛盾なし |
+
+### 起動して見える画面の変化
+- アプリは変わらない。見せるのは Render の画面（Blueprint、秘密の入力、Build logs、Live）
+
+### 確かめる操作手順
+1. `render.yaml` の3か所が自分の値になっていることを `git diff j4-04 -- render.yaml` などで見せる
+2. New → Blueprint → Connect → `DB_PASSWORD` を入力 → Deploy Blueprint
+3. Build logs を「ビルド」と「起動」に分けて読む
+4. 公開 URL の `/actuator/health`
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `render.yaml` を書き換えずに適用 | ビルドは成功し、起動で失敗（`UnknownHostException` の想定。未検証）→ Deploy failed |
+| `DB_PASSWORD` を空のまま適用 | 変数が作られず、起動で失敗（教材の記述どおり） |
+| Dockerfile の `21` を `99` に | Build failed（教材 Q7 ①） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- この版（`j4-04`）を Render・Neon に実際に置く確認はしていない（未検証）。録画済みの回は第15回相当のコードで撮られている想定なので、ログイン画面が出る・起動ログの行が増えるなど、画面の見え方が違う
+- 本番で `APP_PASSWORD` を入れるまで、初期の利用者のパスワードはランダムで、Render の Logs に1回出る（だれも値を決めていない状態）→ 第5回
+- 本番で `ddl-auto=update` → 第5回で注意点、第10回で切り替え
