@@ -315,3 +315,37 @@
 - 過去のタグ（`j3-01`〜`j3-22`）の `render.yaml` には、制作時の Neon のホスト名・データベース名・ユーザー名が残っている（パスワードは入っていない）。受講者向けの公開リポジトリを作るときに整理する
 - 本番でも `ddl-auto=update` のまま → 第5回・第10回
 - 本番の初期の利用者のパスワード（`APP_PASSWORD`）の入れ方 → 第2回・第5回
+
+---
+
+## 公開・運用編 第2回（j4-02）環境変数と秘密情報
+
+開始タグ `j4-01` → 終了タグ `j4-02`。テスト 128件。
+
+### 中心になるコード
+- `.env.example` 1〜17行: `APP_PASSWORD=` — 名前だけの一覧。値は書かない
+- `src/main/resources/application.properties` 13〜17行: `spring.config.import=optional:file:.env[.properties]` — 自分の PC の `.env` を読む行と、`app.initial-password=${APP_PASSWORD:}`
+- `src/main/resources/application-prod.properties` 1〜4行: `spring.datasource.password=${DB_PASSWORD}` — パスワードは値を書かず、環境変数の名前だけ
+- `.gitignore` 38〜40行: `.env` — Git に入れないための指定（第1回から入っている）
+- `src/test/java/com/example/bihin/config/SecretFilesTest.java` 13〜22行: `line.matches("[A-Z_]+=")` — 見本に値が入っていないことをテストで守る
+
+### 起動して見える画面の変化
+- 画面は変わらない。`.env` に `APP_PASSWORD` を書くと、起動した端末に「APP_PASSWORD が未設定のため…」の行が出なくなる
+
+### 確かめる操作手順
+1. `.env.example` をコピーして `.env` を作り、`APP_PASSWORD` に値を書く（**値は画面に映さない**）
+2. 起動 → その値でログイン
+3. `git status` を見せ、`.env` が出ないことを確かめる
+4. Render の Environment の画面（値が伏せ字になっていること）を見せる
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `.env.example` に `APP_PASSWORD=abc` と書いて `mvnw.cmd test` | `SecretFilesTest` の「envの見本には名前だけがあり値が入っていない」が赤 |
+| `application-prod.properties` の `${DB_PASSWORD}` を文字列に書き換えて `mvnw.cmd test` | 「設定ファイルにパスワードの値を直接書いていない」が赤 |
+| `.gitignore` から `.env` の行を消して `git status` | `.env` が「追跡されていないファイル」に出る（ここで気づけるかが分かれ目）。元に戻す |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- `.env` の読み込み（`spring.config.import`）は設計書に無い追加。自分の PC での切り替えを楽にするために入れた。PostgreSQL につなぐ使い方（`.env` に `DB_*`）は未検証
+- 本番で `APP_PASSWORD` を入れないと、初期の利用者のパスワードは起動のたびにランダムになり、その値が Render の Logs に1回出る → 第5回で「本番では出さない」に変える
+- 秘密の検出は「見本と設定ファイルの形」だけ。Java のコードやほかのファイルに直接書かれた秘密までは見つけない
