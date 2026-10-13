@@ -2,21 +2,28 @@ package com.example.bihin.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-// ログインまわりの設定。「どの URL にログインが要るか」「ログイン画面はどこか」を決める
+// ログインと権限の設定。「どの URL にログインが要るか」「どの URL が管理者だけか」を決める
 @Configuration
 public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http
-			// ログイン画面・CSS・生存確認は誰でも見られる。それ以外はログインが必要
+			// 上から順に当てはめ、最初に合ったものが使われる。狭い条件を先に書く
 			.authorizeHttpRequests(auth -> auth
+				// ログイン画面・CSS・生存確認は誰でも見られる
 				.requestMatchers("/login", "/css/**", "/actuator/health").permitAll()
+				// 利用者管理と、備品の登録・編集・削除は管理者だけ
+				.requestMatchers("/admin/**").hasRole("ADMIN")
+				.requestMatchers("/items/new", "/items/*/edit", "/items/*/delete").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/items", "/items/*").hasRole("ADMIN")
+				// それ以外はログインしていればよい
 				.anyRequest().authenticated())
 			// 自分で作ったログイン画面を使う。成功したらトップへ
 			.formLogin(form -> form

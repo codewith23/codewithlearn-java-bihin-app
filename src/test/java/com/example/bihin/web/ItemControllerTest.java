@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser(username = "sato")
+@WithMockUser(username = "admin", roles = "ADMIN")
 class ItemControllerTest {
 
 	@Autowired
