@@ -203,7 +203,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 開始状態: `j2-17`。
 
-貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありませんが、ここで作るクラスの名前・メソッドの名前・例外のメッセージは、開発編のアプリと同じです。
+貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありません。業務のルールと、主なクラス・メソッドの名前、例外のメッセージは、開発編のアプリに合わせてあります。Java だけで作るために変えたところもあります（この回の最後の「開発編へのつながり」に、違いの表があります）。
 
 ### この回で変えた箇所
 
@@ -298,6 +298,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | `LoanServiceTest.二重に返却はできない:158 Expected …LoanAlreadyReturnedException to be thrown, but nothing was thrown.` | `giveBack` で、返却済みかどうかを確かめていない | `if (loan.isReturned())` を戻す |
 | テストで `NullPointerException: Cannot invoke "com.example.bihin.domain.Item.getId()" because "this.item" is null` | `setUp` に `@BeforeEach` が付いていないので、準備が動かず、`item` が空（null）のまま | `@BeforeEach` を付ける |
 | `java -jar` で `Exception in thread "main" java.util.NoSuchElementException: No value present`／`at …ReservationService.reserve(ReservationService.java:32)`。一覧の ID が `null 三脚…` になっている | 備品を `items.save(…)` で保存していない。ID が付かず、置き場所から探しても見つからない | `new Item(…)` を `items.save(…)` で包む |
+| `java -jar` の7行目が `ほかの人の予約（2026/10/10?2026/10/12）…` と、`〜` が `?` になる。テストの失敗の表示でも同じ | 日本語の Windows では、Java は出力を Windows の文字コード（MS932）にする。`〜` は、その文字コードに無い字なので `?` に置き換わる。ほかの日本語は正しく出る。プログラムの中の文字は正しく、表示だけの問題 | `java -Dstdout.encoding=UTF-8 -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（UTF-8 を表示できる端末で）。メッセージの字は開発編と同じなので、変えない |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-18` で、この回の終了状態に戻せる |
 
 ### 開発編へのつながり
@@ -312,3 +313,23 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | 利用者は `User`、管理者は子クラスの `AdminUser` | 利用者は `AppUser` の1クラス。管理者かどうかは、権限の値で区別する（第14回・第18回） |
 | 備品は名前・カテゴリ・購入価格・状態 | 管理番号（`PJ-001` など）と備考を持つ。カテゴリは別のクラスになる（第14回） |
 | 結果は `Main` の表示とテストで確かめる | 画面から操作する（貸出と返却は第15回、予約は第16回） |
+
+#### 名前や形が、開発編と違うところ
+
+ルールとメッセージは同じですが、次の点は開発編と形が違います。開発編の列は、配布コードのタグで確かめたものです。
+
+| 項目 | ここ（Java 編 第18回） | 開発編 |
+|---|---|---|
+| 借りる | `borrow(itemId, userId, dueDate, today)` | `borrow(itemId, userId, dueDate)`。今日は `Clock` から取る（第15回） |
+| 返す | `giveBack(loanId, actor, today)`。`actor` は `User` | 第15回は `giveBack(loanId)`。第18回で `giveBack(loanId, actor)` になり、`actor` は `AppUser` |
+| 返せない人が返そうとしたとき | 自作の `ReturnNotAllowedException` | Spring Security が用意している `AccessDeniedException`（第18回）。メッセージ「自分が借りた備品だけ返却できます」は同じ |
+| 管理者かどうか | `AdminUser` の `canManageItems()` | `AppUser` の `isAdmin()`（権限の値が `ADMIN` かどうか。第18回） |
+| 返却したときの状態 | いつでも「利用可能」に戻す | 「貸出中」のときだけ「利用可能」に戻す（第16回。廃棄済みの備品を戻さないため） |
+| 予約 | `reserve` だけ | `reserve` のほかに、取消（`cancel`）と一覧がある（第16回） |
+| 状態の日本語 | `Main` の switch 式で変える | `ItemStatus`・`ReservationStatus` が `label()` を持つ |
+
+#### 途中で失敗したとき
+
+`borrow` は、備品の状態を「貸出中」に変えた後で、利用者を探します。存在しない利用者の ID を渡すと、`NoSuchElementException` で止まり、**備品だけが「貸出中」のまま残ります**（制作時に確かめました: 例外 `No value present` の後、備品の状態は `ON_LOAN`）。Java だけのモデルでは、途中で失敗しても、それまでに変えたものは巻き戻りません。
+
+開発編の `borrow` も、同じ順番で書かれています。違うのは、`LoanService` に `@Transactional` が付いていることです（第15回）。途中で例外が起きると、その処理の中でデータベースに加えた変更が、まとめて取り消されます。「途中で失敗したら、全部なかったことにする」仕組みを、開発編で手に入れます。
