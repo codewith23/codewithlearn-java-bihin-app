@@ -1,0 +1,22 @@
+# main への push と、Pull Request を作った・更新したときに、自動でテストを走らせる
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # リポジトリの中身を取り出す
+      - uses: actions/checkout@v4
+      # Java 21 を用意する（依存ライブラリは次回のために覚えておく）
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # 自分の PC と同じコマンド。1つでも失敗すれば、この実行は赤になる
+      - run: ./mvnw test

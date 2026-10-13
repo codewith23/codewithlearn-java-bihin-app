@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-08` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-09` で残しています。
 
 ## 起動
 
@@ -11,6 +11,7 @@ mvnw.cmd spring-boot:run        （Windows）
 ```
 
 ブラウザで http://localhost:8080 を開きます。初回は依存ライブラリのダウンロードで数分かかります。
+Mac / Linux で `./mvnw: Permission denied` と出るときは、`chmod +x mvnw` を1回実行してください（`j4-08` までのタグは、`mvnw` に実行の許可が付いていません。`j4-09` から付けています）。
 止めるときは端末で `Ctrl + C`。
 
 ## テスト
@@ -1312,3 +1313,61 @@ Actuator は、動いているアプリの状態を URL で見せる仕組みで
 | `info` が空（`{}`） | `management.info.env.enabled=true` が無い | 足す |
 | `info` の日本語が文字化けする | `.properties` の値に日本語を書いた | 英字で書く（第22回と同じ理由） |
 | 全部の Actuator を公開したくなった（`include=*`） | — | しない。`env`（環境変数の一覧）や `heapdump` には秘密が含まれうる |
+
+---
+
+## 公開・運用編 第9回（j4-09）変更を安全に出す流れ
+
+いまは `main` に push すると、そのまま本番に出ます（Render の自動デプロイ）。テストを走らせ忘れた変更も出てしまいます。**「テストが通ったものだけが `main` に入る」**流れを作ります。
+
+### この回で変えた箇所
+- `.github/workflows/test.yml`: GitHub Actions のワークフロー。`main` への push と Pull Request のたびに `./mvnw test` を走らせる
+- `mvnw`: Git に「実行できるファイル」として記録し直した（中身は同じ）。GitHub Actions の機械（Linux）で `./mvnw` を実行するために必要
+
+### 流れ
+```
+1. ブランチを作る          git switch -c fix-message
+2. 変更してコミット・push   git push -u origin fix-message
+3. GitHub で Pull Request を作る
+4. GitHub Actions がテストを走らせる（緑のチェック／赤の ×）
+5. 緑なら main へマージ
+6. Render が main の変更を検知して、自動でデプロイ
+```
+
+| しくみ | 役割 |
+|---|---|
+| ブランチ | 本番（`main`）に触れずに変更を作る場所 |
+| Pull Request | 変更の差分を見て、テストの結果を確かめてから取り込む場所 |
+| GitHub Actions | push や Pull Request をきっかけに、決めたコマンド（ここでは `./mvnw test`）を GitHub の機械で実行する |
+| 自動デプロイ | `main` が変わったら Render がビルドし直す（第4回） |
+
+### 小さく出す
+1回の Pull Request は、1つの目的に絞ります。変更が小さければ、差分を読める・テストが落ちたときに原因が絞れる・問題が出たときに戻しやすい、の3つが成り立ちます。
+
+### 問題が出たら戻す
+- Render の画面: Deploys の一覧から、前に成功したデプロイを選んで戻す（Rollback）。**コードは戻らない**ので、あとで `main` も直す
+- Git: 問題のコミットを打ち消すコミットを作る（`git revert <コミット>`）→ Pull Request → マージ。履歴は書き換えない
+- DB の形を変えた変更は、コードを戻すだけでは戻らない（第10回）
+
+Render の画面の操作名・無料プランでのロールバックの可否は、制作時に確かめていません（**未検証**。公式ページで確認）。
+
+### 使ううえでの注意
+- この教材では、GitHub Actions を「自分のリポジトリのテスト」にだけ使う。デプロイは Render の自動デプロイに任せ、ワークフローに秘密（パスワードなど）を渡さない
+- GitHub Actions には無料で使える時間の上限がある（公開リポジトリと非公開リポジトリで扱いが違う）。GitHub の公式ページで確かめる
+- テストは外部の DB につながない（組み込みの H2）。だから GitHub の機械でもそのまま通る
+- 「テストが赤なら `main` にマージできない」ようにするには、GitHub のリポジトリの設定（ブランチの保護）で、このワークフローを必須にする
+
+### 確認手順
+1. 自分の GitHub リポジトリに push → Actions のタブに `test` の実行が出て、緑になる
+2. ブランチを作り、テストが落ちる変更（例: `LoanService.DEFAULT_LOAN_DAYS` を 7 から 8 に）を push して Pull Request を作る → 赤い × と、失敗したテストの名前がログに出る → 元に戻すコミットを push → 緑
+3. 緑になった Pull Request をマージ → Render の Deploys に新しいデプロイが出る（未検証）
+4. `mvnw.cmd test` が緑（テスト142件。この回はテストを足していない）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| Actions で `./mvnw: Permission denied` | `mvnw` に実行の許可が記録されていない | `git update-index --chmod=+x mvnw` → コミット（このタグでは対応済み） |
+| ワークフローの push が拒否される（`refusing to allow … to create or update workflow`） | HTTPS のトークンに `workflow` の権限が無い | トークンの権限を足すか、SSH で push する |
+| Actions が動かない | ファイルの置き場所が `.github/workflows/` でない／YAML の字下げ | 場所と字下げ（スペース2つ）を確認 |
+| 自分の PC では緑、Actions では赤 | 自分の PC にだけある前提（`.env`、時刻帯、OS の違い）に頼ったテスト | テストの中で前提を固定する（時計は `FixedClockConfig`） |
+| テストが赤なのにマージできてしまう | ブランチの保護を設定していない | リポジトリの設定で、`test` を必須のチェックにする |

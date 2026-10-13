@@ -533,3 +533,35 @@
 - metrics を外部の監視サービスに送る・グラフにする・通知する、は扱わない（見るだけ）
 - 独自の metrics（貸出の回数など）は作っていない。貸出の記録はログ（第7回）と DB で追う
 - `info` は自分で書いた固定の文字だけ。版番号や Git のコミットは出していない
+
+---
+
+## 公開・運用編 第9回（j4-09）変更を安全に出す流れ
+
+開始タグ `j4-08` → 終了タグ `j4-09`。テスト 142件（アプリとテストのコードは変えていない）。
+
+### 中心になるコード
+- `.github/workflows/test.yml` 1〜22行: `- run: ./mvnw test` — ワークフローの全文。きっかけ（`on`）・機械（`runs-on`）・手順（`steps`）
+- `.github/workflows/test.yml` 4〜7行: `pull_request:` — `main` への push と Pull Request で動く
+- `.github/workflows/test.yml` 15〜20行: `java-version: "21"` — Java 21 の用意
+
+### 起動して見える画面の変化
+- アプリは変わらない。見せるのは GitHub の画面（Actions の実行、Pull Request のチェック、マージ）と Render の Deploys
+
+### 確かめる操作手順
+1. ブランチを作って小さな変更（画面の文言など）→ push → Pull Request
+2. チェックが緑になるのを待つ → マージ
+3. Render の Deploys に新しい行が出るのを見せる
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `LoanService.DEFAULT_LOAN_DAYS` を 8 にして Pull Request | Actions が赤。ログに `Tests run: …, Failures: …` と、`返却期限を省くと7日後になる` などの失敗したテスト（自分の PC で `mvnw.cmd test` しても同じ。制作時は自分の PC でのみ確認） |
+| `test.yml` の `./mvnw test` を `./mvnw tset` に | Actions が赤（`Unknown lifecycle phase "tset"`） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- ワークフローがあるだけでは、赤のままマージできる。止めるにはブランチの保護（GitHub の設定。コードではない）が要る
+- GitHub Actions 上での実行結果は、原本のリポジトリへ push した時点の結果を報告に書く（教材の受講者のリポジトリでの確認は別）
+- `j4-08` までのタグは、`mvnw` に実行の許可が付いていない（Mac / Linux では `chmod +x mvnw` が要る）。過去のタグは打ち直していない。README の「起動」に注記を足した
+- デプロイ前に Render 側でテストは走らない（Dockerfile は `-DskipTests`）。`main` に直接 push すれば、赤いコードも本番に出る
+- スキーマの変更を伴うデプロイの戻し方 → 第10回
