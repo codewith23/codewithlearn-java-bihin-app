@@ -12,7 +12,7 @@
 
 ## 第16回（j3-16）予約 — 期間の重なりを扱う
 
-開始タグ `j3-15` → 終了タグ `j3-16`。テスト 63件。
+開始タグ `j3-15` → 終了タグ `j3-16`。テスト 71件。
 
 ### 中心になるコード
 - `src/main/java/com/example/bihin/domain/Reservation.java` 64〜69行: `public boolean overlaps(` — 期間の重なり判定（両端を含む）。Java 編 第14回の式をそのまま Entity に置いた
@@ -20,6 +20,7 @@
 - `src/main/java/com/example/bihin/service/ReservationService.java` 40〜55行: `public Reservation reserve(` — 日付を確かめる → 備品を確かめる → 重なりを確かめる → 保存、の順
 - `src/main/java/com/example/bihin/service/LoanService.java` 48〜72行: `public Loan borrow(` — 第15回の `borrow` に足した部分（57〜69行）。他人の予約なら例外、自分の予約なら「貸出済み」
 - `src/main/java/com/example/bihin/web/ReservationController.java` 46〜58行: `@PostMapping("/items/{id}/reservations")` — 成功は詳細へ、ルール違反はフラッシュの `error` を付けて予約画面へ
+- `src/main/java/com/example/bihin/service/ItemService.java` 69〜83行: `private void checkStatusChange(` — 前回の残り。編集画面から変えてよい状態を「利用可能 → 廃棄」だけに絞る
 
 ### 起動して見える画面の変化
 - ナビに「自分の履歴」が増える
@@ -43,3 +44,12 @@
 | 開始日を昨日にして予約 | 開始日は今日以降にしてください |
 | 開始日・終了日を空にして予約 | 開始日と終了日を入力してください |
 | 取り消した予約の「取り消す」を、ブラウザの「戻る」で再送信 | この予約はすでに取消になっています |
+| 貸出中の備品を編集で「利用可能」に変えて更新 | 貸出中の備品の状態は、編集では変えられません（返却すると利用可能に戻ります）（編集画面の状態の欄に赤字） |
+| 廃棄済みの備品を編集で「利用可能」に変えて更新 | 廃棄済みの備品は、ほかの状態に戻せません |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- だれでも、だれの名前ででも借りられ・予約でき、他人の予約を取り消せる（利用者を `select` で選ぶだけ）→ 第17回（ログイン）・第18回（権限）
+- `POST /items/{id}/loans` や `/reservations` に `userId` を付けずに送ると 500 → 第17回（利用者をログインした本人から取る）
+- 「借りる」を同時に送ると、両方が「利用可能」を読んで二重に貸出が保存されることがある。同じ期間の予約を同時に送った場合も同じ → 第21回（楽観ロック）
+- 無い id（`/items/999`）や重複した管理番号、貸出のある備品の削除は 500 の白い画面 → 第19回（エラー画面と例外）
+- 第15回の時点にあった「編集画面から状態を自由に変えられる」穴は、この回で塞いだ

@@ -84,7 +84,10 @@ public class LoanService {
 		}
 		loan.setReturnedAt(LocalDate.now(clock));
 		Item item = loan.getItem();
-		item.setStatus(ItemStatus.AVAILABLE);
+		// 利用可能に戻すのは「貸出中」のときだけ（廃棄済みを生き返らせない）
+		if (item.getStatus() == ItemStatus.ON_LOAN) {
+			item.setStatus(ItemStatus.AVAILABLE);
+		}
 		return loan;
 	}
 

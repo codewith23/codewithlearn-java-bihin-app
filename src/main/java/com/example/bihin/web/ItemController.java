@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.service.InvalidStatusChangeException;
 import com.example.bihin.service.ItemService;
 import com.example.bihin.service.LoanService;
 import com.example.bihin.service.ReservationService;
@@ -89,8 +90,14 @@ public class ItemController {
 		if (result.hasErrors()) {
 			return "items/form";
 		}
-		itemService.create(form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
-				form.getNote());
+		try {
+			itemService.create(form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
+					form.getNote());
+		} catch (InvalidStatusChangeException e) {
+			// Service が止めた理由を、状態の欄のエラーとして画面に出す
+			result.rejectValue("status", "invalid", e.getMessage());
+			return "items/form";
+		}
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
 	}
@@ -109,8 +116,14 @@ public class ItemController {
 			model.addAttribute("id", id);
 			return "items/form";
 		}
-		itemService.update(id, form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
-				form.getNote());
+		try {
+			itemService.update(id, form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
+					form.getNote());
+		} catch (InvalidStatusChangeException e) {
+			result.rejectValue("status", "invalid", e.getMessage());
+			model.addAttribute("id", id);
+			return "items/form";
+		}
 		redirect.addFlashAttribute("message", "更新しました");
 		return "redirect:/items/" + id;
 	}

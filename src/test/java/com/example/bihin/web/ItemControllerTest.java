@@ -164,4 +164,19 @@ class ItemControllerTest {
 		assertThat(repository.findById(item.getId())).isEmpty();
 	}
 
+	@Test
+	void 貸出中の備品を編集で利用可能に変えようとすると編集画面に戻る() throws Exception {
+		Item item = new Item("貸出中の備品", "LOAN-001", anyCategory());
+		item.setStatus(com.example.bihin.domain.ItemStatus.ON_LOAN);
+		repository.save(item);
+
+		mockMvc.perform(post("/items/" + item.getId()).param("name", "貸出中の備品").param("assetCode", "LOAN-001")
+				.param("categoryId", anyCategory().getId().toString()).param("status", "AVAILABLE"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("貸出中の備品の状態は、編集では変えられません")));
+
+		assertThat(repository.findById(item.getId()).orElseThrow().getStatus())
+			.isEqualTo(com.example.bihin.domain.ItemStatus.ON_LOAN);
+	}
+
 }

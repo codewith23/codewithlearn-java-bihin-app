@@ -505,6 +505,16 @@ public Loan borrow(Long itemId, Long userId,
 
 「先の予定を押さえる」予約を足します。この回の中心は、Java 編の第14回で書いた**期間の重なり判定**を、DB の検索と業務ルールに使うことです。
 
+### 前回の残り: 編集画面からの状態変更を守る
+第15回の時点では、編集画面の「状態」を自由に変えられました。貸出中の備品を「利用可能」に変えると、返していないのにもう一度借りられ、未返却の貸出が2件になって詳細画面が 500 エラーになります。予約を足す前に、ここを塞ぎます。
+
+- `service/ItemService.java`: `checkStatusChange`。編集で変えてよいのは「利用可能 → 廃棄」だけ。貸出中の備品の状態は変えられない／廃棄済みは戻せない／編集や登録で「貸出中」にはできない（違反は `InvalidStatusChangeException`）
+- `service/LoanService.java`: `giveBack` は「貸出中」のときだけ利用可能に戻す（廃棄済みを生き返らせない）
+- `web/ItemController.java`: `InvalidStatusChangeException` を受けて、状態の欄のエラーとして編集画面に出す（`result.rejectValue`）
+- `ItemStatusChangeTest`（7本）、`ItemControllerTest` に1本
+
+「状態を変えられる入口を1つに絞る」のが要点です。利用可能 ⇄ 貸出中 は `LoanService` の `borrow`／`giveBack` だけ、利用可能 → 廃棄 は編集だけが受け持ちます。
+
 ### この回で変えた箇所
 - `domain/Reservation.java`・`ReservationStatus.java`: 予約の記録（`@Table(name = "reservations")`）。`item`・`user`・`startDate`・`endDate`・`status`（`ACTIVE` 予約中／`FULFILLED` 貸出済み／`CANCELLED` 取消）・`createdAt`。`overlaps(from, to)`、`isExpired(today)`
 - `repository/ReservationRepository.java`: `findActiveOverlapping(itemId, from, to)`（期間が重なる「予約中」の予約）、詳細画面用・自分の履歴用の検索
@@ -547,7 +557,8 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 4. 返却期限を2日後にして「借りる」→ 借りられる（予約の前日までに返す）
 5. 「返却する」のあと、借りる人を田中、返却期限を5日後にして「借りる」→ 借りられ、「予約状況」から田中の予約が消える。ナビの「自分の履歴」で田中を選ぶと、その予約が「貸出済み」
 6. 「自分の履歴」で佐藤を選び、予約を「取り消す」→ 状態が「取消」
-7. `mvnw.cmd test` が緑（テスト63件）
+7. 何かを借りた状態で「編集する」→ 状態を「利用可能」にして更新 → 編集画面のまま「貸出中の備品の状態は、編集では変えられません（返却すると利用可能に戻ります）」
+8. `mvnw.cmd test` が緑（テスト71件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -555,5 +566,6 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 | 隣り合う予約（5日まで／6日から）が「重なる」と言われる | 比較を `<` と `<=` で取り違えた、または「終了日を含まない」つもりで書いた | 両端を含むなら `開始 <= 相手の終了 かつ 相手の開始 <= 終了`。`ReservationTest` の3本で確かめる |
 | `QuerySyntaxException`（`@Query` の中） | JPQL はテーブル名・列名ではなく Entity 名・フィールド名で書く | `Reservation`・`startDate` のように Java 側の名前にする |
 | 開始日・終了日が `null` のまま届く | `ReservationForm` に `@DateTimeFormat(iso = ISO.DATE)` が無い／`input` の `name` が違う | `name="startDate"`・`name="endDate"` と record の名前を揃える |
+| 編集で名前だけ変えたいのに「状態は変えられません」と出る | 状態の `select` を今の状態から動かしてしまった | 状態はそのままにして更新する（貸出中なら「貸出中」のまま） |
 | 自分の予約があるのに借りられない | `borrow` に渡した `userId` と予約の `userId` が違う | 「借りる人」の `select` で予約した本人を選ぶ |
 | 永続 DB で起動時に `reservations` の作成に失敗する | 古い定義のテーブルが残っている | ローカルは H2 なので再起動。Neon の開発ブランチなら `reservations` を消してから起動（`ddl-auto=update` が作り直す） |
