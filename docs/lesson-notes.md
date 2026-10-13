@@ -349,3 +349,34 @@
 - `.env` の読み込み（`spring.config.import`）は設計書に無い追加。自分の PC での切り替えを楽にするために入れた。PostgreSQL につなぐ使い方（`.env` に `DB_*`）は未検証
 - 本番で `APP_PASSWORD` を入れないと、初期の利用者のパスワードは起動のたびにランダムになり、その値が Render の Logs に1回出る → 第5回で「本番では出さない」に変える
 - 秘密の検出は「見本と設定ファイルの形」だけ。Java のコードやほかのファイルに直接書かれた秘密までは見つけない
+
+---
+
+## 公開・運用編 第3回（j4-03）Dockerfile を読む
+
+開始タグ `j4-02` → 終了タグ `j4-03`。テスト 128件。**Dockerfile の命令は変えていない（コメントの追加だけ）。実機検証用アプリ（render-check）の Dockerfile と命令は同じ。**
+
+### 中心になるコード
+- `Dockerfile` 1〜7行: `FROM eclipse-temurin:21-jdk AS build` — 1段目。コピーして jar を作る
+- `Dockerfile` 8〜12行: `-XX:ArchiveClassesAtExit=app.jsa` — jar を展開し、一度起動してクラスの一覧を記録（CDS）
+- `Dockerfile` 14〜17行: `FROM eclipse-temurin:21-jre` — 2段目。できあがったものだけを移す
+- `Dockerfile` 18〜23行: `-XX:TieredStopAtLevel=1` — 起動を速くする設定とメモリの設定、起動コマンド
+- `src/main/resources/application.properties` 2〜3行: `server.port=${PORT:8080}` — Render が渡す `PORT` を受け取る
+
+### 起動して見える画面の変化
+- なし（アプリは変わらない）。見せるのは `Dockerfile` と、第4回で出てくる Render のビルドログとの対応（`[build 4/6]` が `mvnw package`、`[build 5/6]` が jar の展開、`[build 6/6]` がクラスの記録）
+
+### 確かめる操作手順
+1. `Dockerfile` を2段に分けて読む
+2. 段の番号を数える: 1段目は `FROM`・`WORKDIR`・`COPY`・`RUN`・`RUN`・`RUN` の6つ（コメントは数えない）
+3. （Docker がある場合）`docker build` と `docker run`。未検証
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `FROM eclipse-temurin:21-jdk` の `21` を `99` に変えてビルド | イメージの取得で止まる（第4回の演習と同じ。Render では Build failed）。未検証（第4回の教材の記述による） |
+| `server.port=${PORT:8080}` を `server.port=8080` に変えて `PORT=9000` で起動 | 9000 ではなく 8080 で待ち受ける（Render では生存確認が通らず Deploy failed になる想定） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- Docker でのビルドは制作時に実行していない（Docker が起動していなかったため）。同じ命令を Docker なしで実行して確かめた範囲。録画前に Render か Docker で実際にビルドする
+- 実測値（108秒 → 44秒）は実機検証用の小さなアプリのもの。この配布アプリ（Security・予約・Flyway などを含む最終形）での起動時間は測っていない
