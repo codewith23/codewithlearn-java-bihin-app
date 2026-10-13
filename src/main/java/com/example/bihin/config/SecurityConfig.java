@@ -24,8 +24,11 @@ public class SecurityConfig {
 		http
 			// 上から順に当てはめ、最初に合ったものが使われる。狭い条件を先に書く
 			.authorizeHttpRequests(auth -> auth
-				// ログイン画面・CSS・生存確認は誰でも見られる
-				.requestMatchers("/login", "/css/**", "/actuator/health").permitAll()
+				// ログイン画面・CSS は誰でも見られる
+				.requestMatchers("/login", "/css/**").permitAll()
+				// Actuator: 生存確認（health）と info は誰でも。それ以外（metrics など）は管理者だけ
+				.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+				.requestMatchers("/actuator/**").hasRole("ADMIN")
 				// 利用者管理と、備品の登録・編集・削除は管理者だけ
 				.requestMatchers("/admin/**").hasRole("ADMIN")
 				.requestMatchers("/items/new", "/items/*/edit", "/items/*/delete").hasRole("ADMIN")

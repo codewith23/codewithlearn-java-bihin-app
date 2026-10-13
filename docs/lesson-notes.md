@@ -498,3 +498,38 @@
 - 予約のルール違反（重なり）は例外で画面に返すだけで、ログには残していない
 - 開発用（`dev`）では、`APP_PASSWORD` が無いと初期パスワードがログに1回出る。開発編の間に Render に置いたアプリ（`dev` で動く）で `APP_PASSWORD` を入れていない場合、Render の Logs に出る → 第17回の README のとおり、Render には `APP_PASSWORD` を入れる
 - ログの日時は、動かしている機械の時刻帯。Render では UTC → 第11回
+
+---
+
+## 公開・運用編 第8回（j4-08）Actuator で状態を見る
+
+開始タグ `j4-07` → 終了タグ `j4-08`。テスト 142件。
+
+### 中心になるコード
+- `src/main/resources/application.properties` 5〜13行: `management.endpoints.web.exposure.include=health,info,metrics` — 公開する URL、`health` の内訳を見せる相手、`info` の内容
+- `src/main/java/com/example/bihin/config/SecurityConfig.java` 29〜31行: `.requestMatchers("/actuator/**").hasRole("ADMIN")` — `health`・`info` はだれでも、ほかは管理者だけ
+- `src/test/java/com/example/bihin/web/ActuatorTest.java` 26〜41行: `jsonPath("$.components.db.status")` — ログインなしでは内訳が出ず、管理者には出る
+- `src/test/java/com/example/bihin/web/ActuatorTest.java` 74〜80行: `get("/actuator/env")` — 公開していないものは管理者でも 404
+
+### 起動して見える画面の変化
+- `/actuator/health`: ログインなし → `{"groups":["liveness","readiness"],"status":"UP"}`／`admin` → `components`（`db`・`diskSpace`・`ping` など）付き
+- `/actuator/info`: `{"app":{"name":"bihin","description":"Equipment lending and reservation app"}}`
+- `/actuator/metrics`: `{"names":["application.ready.time", … ,"jvm.memory.used", …]}`
+
+### 確かめる操作手順
+1. シークレットウィンドウ（ログインなし）で `/actuator/health`
+2. `admin` でログインして `/actuator/health`・`/actuator/metrics`・`/actuator/metrics/jvm.memory.used`
+3. `sato` で `/actuator/metrics`（403）
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `sato` で `/actuator/metrics` | この操作はできません／エラー番号: 403 |
+| `admin` で `/actuator/env` | ページが見つかりません／エラー番号: 404（公開していない） |
+| ログインなしで `/actuator/metrics` | ログイン画面へ送られる |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- `/actuator/health` の応答に `groups`（`liveness`・`readiness`）が付く。第1回や撮影済みの第4回の教材では `{"status":"UP"}` と書いている。Render 上の実際の表示は未検証
+- metrics を外部の監視サービスに送る・グラフにする・通知する、は扱わない（見るだけ）
+- 独自の metrics（貸出の回数など）は作っていない。貸出の記録はログ（第7回）と DB で追う
+- `info` は自分で書いた固定の文字だけ。版番号や Git のコミットは出していない

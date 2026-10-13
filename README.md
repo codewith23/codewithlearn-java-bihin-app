@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-07` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-08` で残しています。
 
 ## 起動
 
@@ -1265,3 +1265,50 @@ log.info("貸出: loanId={} itemId={} assetCode={} userId={} dueDate={}",
 | `{}` がそのまま出る | 引数の数が `{}` より少ない | 数を合わせる |
 | 端末の日本語が文字化けする（Windows） | 端末の文字コード | 動作には影響しない。`chcp 65001` か、VS Code の端末を使う |
 | `BusinessLogTest` の「名前が出ない」が赤 | ログに `user.getDisplayName()` や `principal.getName()` を足した | id に置き換える |
+
+---
+
+## 公開・運用編 第8回（j4-08）Actuator で状態を見る
+
+Actuator は、動いているアプリの状態を URL で見せる仕組みです。開発編 第1回から `/actuator/health` だけを使ってきました。見られるものを少し増やし、**だれに見せるか**を決めます。
+
+### この回で変えた箇所
+- `application.properties`: 公開する Actuator の URL を `health,info,metrics` に。`health` の内訳は管理者だけ（`show-details=when-authorized`・`roles=ADMIN`）。`info` に出す内容（`info.app.*`）
+- `config/SecurityConfig.java`: `/actuator/health`・`/actuator/info` はだれでも、それ以外の `/actuator/**` は管理者だけ
+- `ActuatorTest`（7本）
+
+### 3つの URL と公開範囲
+| URL | 何が見えるか | だれに見せるか | 理由 |
+|---|---|---|---|
+| `/actuator/health` | `{"status":"UP"}`（と `groups`） | だれでも | Render が生存確認に使う。ログインできない相手なので、開けておく必要がある |
+| `/actuator/health`（管理者でログイン中） | 内訳（`components.db` ＝ DB につながっているか、ディスク 等） | 管理者だけ | 内部の構成が分かる情報は、外に出さない |
+| `/actuator/info` | アプリの名前と説明（自分で書いたものだけ） | だれでも | 出してよいと自分で決めた内容しか入れない |
+| `/actuator/metrics`・`/actuator/metrics/<名前>` | メモリ、リクエスト数、DB 接続数などの数値 | 管理者だけ | 攻撃の手がかりになりうる |
+| それ以外（`/actuator/env` など） | — | 出さない（404） | `exposure.include` に書いたものだけが公開される |
+
+守りは2段です。`exposure.include` で「そもそも公開する URL」を絞り、`SecurityConfig` で「だれが開けるか」を絞ります。
+
+### よく見る metrics
+| 名前 | 意味 |
+|---|---|
+| `jvm.memory.used` | 使っているメモリ（無料プランの上限 512MB と比べる） |
+| `http.server.requests` | リクエストの回数と所要時間（`?tag=uri:/items` のように絞れる） |
+| `hikaricp.connections.active` | 使用中の DB 接続の数（上限は `application-prod.properties` の 3） |
+| `process.uptime` | 起動してからの時間 |
+
+### 確認手順
+1. ログインしていないブラウザで http://localhost:8080/actuator/health → `status` が `UP`。内訳（`components`）は無い
+2. `admin` でログインして同じ URL → `components` の中に `db` が出る
+3. `admin` で http://localhost:8080/actuator/metrics → 名前の一覧。http://localhost:8080/actuator/metrics/jvm.memory.used → 数値
+4. `sato` で `/actuator/metrics` → 403 のエラー画面。ログインしていなければログイン画面へ
+5. http://localhost:8080/actuator/info → `{"app":{"name":"bihin","description":"…"}}`
+6. `mvnw.cmd test` が緑（テスト142件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| Render で Deploy failed（生存確認が通らない） | `/actuator/health` を `permitAll` から外した／`hasRole` の行より下に書いた | `SecurityConfig` の順番。`health` の `permitAll` を `/actuator/**` より上に |
+| `/actuator/metrics` が 404 | `exposure.include` に `metrics` が無い | 設定を確認 |
+| `info` が空（`{}`） | `management.info.env.enabled=true` が無い | 足す |
+| `info` の日本語が文字化けする | `.properties` の値に日本語を書いた | 英字で書く（第22回と同じ理由） |
+| 全部の Actuator を公開したくなった（`include=*`） | — | しない。`env`（環境変数の一覧）や `heapdump` には秘密が含まれうる |
