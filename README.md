@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-10` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-11-start` で残しています。
 
 ## 起動
 
@@ -1430,3 +1430,59 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 | 起動が `Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1` で止まる | 適用済みのファイルを書き換えた（コメントを1行足しただけでも起きる。ファイルに残る DB で確認） | ファイルを元に戻す。変更は次の番号で |
 
 起こして確かめていない注意点: ファイル名は `V<番号>__<説明>.sql`（`_` は2つ）、置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。ファイルの名前を変えた・消したときは、`target` フォルダに古いファイルが残ることがあるので `mvnw.cmd clean` をしてから確かめる。
+
+---
+
+## 公開・運用編 第11回（j4-11-start）不具合に対応する — 開始状態
+
+**このタグには、この回の教材用に意図的に入れた不具合があります。** 直した版はタグ `j4-11`（`main` の最新）です。実際に使うときは `j4-11` を使ってください。
+
+### この回の教材用に意図的に入れた不具合
+- `config/ClockConfig.java`: 時計を `Clock.systemDefaultZone()` から `Clock.systemUTC()` に変えてあります。アプリの「今日」が、日本時間ではなく協定世界時（UTC。日本より9時間遅い）で決まります
+- その結果、**日本時間の 0:00〜8:59 の間**、アプリの「今日」が1日前の日付になります。トップの「今日は …」、貸出日、既定の返却期限（7日後）、そして**延滞の表示**がずれます（返却期限が昨日の貸出が、朝9時まで「延滞」と表示されない）
+- `j4-10` までの `Clock.systemDefaultZone()` は「動かしている機械の時刻帯」を使います。自分の PC（日本時間）では正しく動きますが、Render のコンテナは UTC なので、**本番では `j4-10` までの版でも同じずれが起きます**。このタグは、自分の PC でも同じ現象を確かめられるよう、UTC に固定したものです
+
+### 届いた報告（想定）
+> 朝8時ごろに見たら、昨日が返却期限の備品に「延滞」が付いていませんでした。トップの「今日は」の日付も昨日になっていました。10時に見直したら直っていました。
+
+### 進め方（この回でやること）
+1. **切り分ける**: 「いつも起きるか／時間帯で起きるか」「どの画面か」。Render の Logs の日時（`Z` で終わる＝UTC）と、報告の時刻（日本時間）を並べる
+2. **自分の PC で再現する**: 時刻に左右される不具合は、待って再現するのではなく、**テストで時刻を固定**して再現する。下のテストを `src/test/java/com/example/bihin/config/ClockZoneTest.java` として足し、`mvnw.cmd test -Dtest=ClockZoneTest` → 赤になることを確かめる
+3. **直す**: 原因は「業務の『今日』を決める時刻帯を、どこにも書いていない」こと。時刻帯を設定に書き、`ClockConfig` で使う
+4. **テストが緑になることを確かめ**、Pull Request → Actions → マージ → デプロイ（第9回の流れ）
+5. **連絡と記録**: 報告してくれた人に、原因・直した日時・影響（表示だけで、貸出の記録そのものは消えていない）を伝える。何が起きて、どう直し、どう防ぐかを残す
+6. **再発を防ぐ**: 再現に使ったテストを残す（同じ不具合が戻ってきたら赤になる）
+
+### 再現用のテスト（このタグでは赤になる）
+```java
+package com.example.bihin.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.Test;
+
+class ClockZoneTest {
+
+	@Test
+	void 日本時間の深夜0時半は日本の日付で今日を決める() {
+		// 日本時間 2026/10/08 00:30（＝ UTC では 2026/10/07 15:30）
+		Instant at = Instant.parse("2026-10-07T15:30:00Z");
+		Clock appClock = new ClockConfig().clock();
+
+		LocalDate today = LocalDate.now(Clock.fixed(at, appClock.getZone()));
+
+		assertThat(today).isEqualTo(LocalDate.of(2026, 10, 8));
+	}
+
+}
+```
+このタグでは `expected: 2026-10-08 … but was: 2026-10-07` で失敗します（制作時に確認）。
+
+### 確認手順
+1. `mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。時刻の境目を確かめるテストが無かった）
+2. 日本時間の 0:00〜8:59 に起動してトップを開くと、「今日は」の日付が昨日になる（それ以外の時間帯では正しく見える）
+3. 上の再現用のテストを足すと赤になる
