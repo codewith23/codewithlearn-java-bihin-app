@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-19` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-20` で残しています。
 
 ## 起動
 
@@ -742,3 +742,56 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 | 404 のはずが 500 | `@ExceptionHandler` に `@ResponseStatus` が無い／`@ControllerAdvice` のクラスが `com.example.bihin` の外 | 注釈と置き場所を確認 |
 | テストで `/error` が JSON を返す | `Accept: text/html` を付けていない | `.accept(MediaType.TEXT_HTML)` |
 | 重複の確認をしているのに、まれに 500 | 2人が同時に同じ管理番号で登録した（確認と保存の間に割り込まれた） | 最後の守りは DB の一意制約。同時の操作は第21回で扱う |
+
+---
+
+## 第20回（j3-20）自動テスト
+
+ここまでのテストは、ほとんどが `@SpringBootTest`（アプリ全体を起動）でした。この回は「どの範囲を起動して確かめるか」を選べるようにします。**アプリのコードは変えていません。テストと、テスト用の設定だけを足しています。**
+
+### この回で変えた箇所
+- `src/test/java/.../web/ItemControllerWebMvcTest.java`: `@WebMvcTest(ItemController.class)`。画面の層だけを起動し、Service は `@MockitoBean` の偽物（5本）
+- `src/test/java/.../repository/ReservationRepositoryTest.java`: `@DataJpaTest`。JPA の層だけを起動し、重なりの検索（JPQL）を DB で確かめる（4本）
+- `src/test/java/.../service/LoanServiceUnitTest.java`: Spring を起動しない単体テスト。Repository は Mockito、時計は固定（2本）
+- `src/test/resources/application-test.properties`: テスト用プロファイル `test`。`@ActiveProfiles("test")` を付けたテストの接続先を決める
+
+### 3種類のテスト（Spring Boot 4 での名前）
+| 種類 | 注釈（パッケージ） | 起動する範囲 | 向いている確認 | 速さの目安 |
+|---|---|---|---|---|
+| 単体テスト | 注釈なし（JUnit と Mockito だけ） | 何も起動しない | Service のルール、Entity のメソッド | 0.1秒 |
+| 画面の層 | `@WebMvcTest`（`org.springframework.boot.webmvc.test.autoconfigure`） | Controller・テンプレート・Security | URL と画面、入力チェック、権限 | 1〜2秒 |
+| JPA の層 | `@DataJpaTest`（`org.springframework.boot.data.jpa.test.autoconfigure`） | Entity・Repository・DB | `@Query`、派生クエリ、制約 | 1秒 |
+| 全体 | `@SpringBootTest` | すべて | 層をまたぐ流れ（借りる→返す） | 起動に数秒（設定が同じなら使い回される） |
+
+Service の偽物は `@MockitoBean`（`org.springframework.test.context.bean.override.mockito`）で用意します。Spring Boot 3 系の記事にある `@MockBean` は使いません。
+`@WebMvcTest` は `SecurityConfig` を自動では読まないので、`@Import(SecurityConfig.class)` で明示しています（付けないと、権限のテストが本番と違う設定で動く）。
+
+### テスト用プロファイルと接続先
+`ReservationRepositoryTest` は `@ActiveProfiles("test")` と `@AutoConfigureTestDatabase(replace = Replace.NONE)` を付け、接続先を `application-test.properties` から取ります。
+- 何も設定しなければ、メモリ内の H2（`mvnw.cmd test` はこれで通る）
+- Neon の `test` ブランチで確かめたいときは、環境変数 `TEST_DB_URL`・`TEST_DB_USER`・`TEST_DB_PASSWORD` を渡してから `mvnw.cmd test -Dtest=ReservationRepositoryTest`
+
+```
+set TEST_DB_URL=jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require
+set TEST_DB_USER=<ユーザー名>
+set TEST_DB_PASSWORD=<パスワード>
+```
+
+`test` プロファイルは `ddl-auto=create-drop`（テストのたびに作り、終わったら消す）です。**本番や開発のブランチの接続先を `TEST_DB_URL` に入れないでください。テーブルが消えます。**
+`@SpringBootTest` のテストは今までどおり組み込みの H2 で動かします（初期データや管理番号が残り続ける DB では、2回目に失敗するテストがあるため）。
+Neon の `test` ブランチでの実行は、制作時には確かめていません（未検証）。
+
+### 確認手順
+1. `mvnw.cmd test` が緑（テスト109件）
+2. `mvnw.cmd test -Dtest=LoanServiceUnitTest` → Spring のロゴが出ずにすぐ終わる
+3. `mvnw.cmd test -Dtest=ItemControllerWebMvcTest` → 起動ログに JPA（Hibernate）の行が出ない
+4. `LoanService.borrow` の `if (item.getStatus() != ItemStatus.AVAILABLE)` を `==` に書き換えて `mvnw.cmd test` → 赤くなるテストの名前を読み、どのルールが壊れたか分かることを確かめて、元に戻す
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `package org.springframework.boot.test.autoconfigure.web.servlet does not exist` | Spring Boot 3 系の import を写した | 上の表のパッケージにする |
+| `@WebMvcTest` で `No qualifying bean of type '…Service'` | Controller が使う Service を `@MockitoBean` にしていない | Controller のコンストラクタ引数をすべて `@MockitoBean` で用意 |
+| `@WebMvcTest` で、権限が無いはずの操作が通る／全部 401 | `SecurityConfig` を読んでいない | `@Import(SecurityConfig.class)` |
+| `@DataJpaTest` で `Table "…" not found` | `replace = NONE` にしたのに `test` プロファイルを付けていない | `@ActiveProfiles("test")` を付ける |
+| 偽物の Service が `null` を返して画面が 500 | `when(...).thenReturn(...)` を書いていない | その画面が使う戻り値だけ用意する |

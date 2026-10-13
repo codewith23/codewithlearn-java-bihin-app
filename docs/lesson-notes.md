@@ -171,3 +171,39 @@
 - 管理番号の重複は「確かめてから保存」なので、同時に同じ番号で登録されると DB の一意制約で 500 になる（データは壊れない。エラー画面になるだけ）→ この講座ではそのまま（第21回で同時の操作の考え方を扱う）
 - 400（`/items/abc`）は専用の文言を用意せず、「エラーが発生しました」にまとめている
 - エラーの原因を調べるためのログはまだ整えていない → 公開・運用編 第7回
+
+---
+
+## 第20回（j3-20）自動テスト
+
+開始タグ `j3-19` → 終了タグ `j3-20`。テスト 109件。アプリのコード（`src/main`）は変えていない。
+
+### 中心になるコード
+- `src/test/java/com/example/bihin/web/ItemControllerWebMvcTest.java` 39〜62行: `@WebMvcTest(ItemController.class)` — 画面の層だけ起動。`@Import(SecurityConfig.class)` と `@MockitoBean`
+- `src/test/java/com/example/bihin/web/ItemControllerWebMvcTest.java` 76〜86行: `verify(itemService, never())` — 入力に不備があれば Service を呼ばないことを確かめる
+- `src/test/java/com/example/bihin/repository/ReservationRepositoryTest.java` 22〜28行: `@DataJpaTest` — JPA の層だけ起動。`@ActiveProfiles("test")` と `replace = Replace.NONE`
+- `src/test/java/com/example/bihin/service/LoanServiceUnitTest.java` 44〜66行: `new LoanService(loans, items, users, reservations, clock)` — Spring を使わず `new` で作る。DI にしておいた効果
+- `src/test/resources/application-test.properties` 1〜9行: `spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:bihin-test` — 既定は H2、環境変数で Neon の test ブランチへ
+
+### 起動して見える画面の変化
+- 画面は変わらない。見せるのは端末（テストの実行結果と所要時間）
+- `mvnw.cmd test` の最後の `Tests run: 109, Failures: 0`
+- 3種類の所要時間の差（制作時の実測: 単体 0.1秒／`@WebMvcTest` 1.4秒／`@DataJpaTest` 0.6秒／最初の `@SpringBootTest` 7秒。機械によって変わるので、数値を教材に書くなら収録時に測り直す）
+
+### 確かめる操作手順
+1. `mvnw.cmd test -Dtest=LoanServiceUnitTest` → 起動ログなしで終わる
+2. `mvnw.cmd test -Dtest=ItemControllerWebMvcTest` → Hibernate の行が無い起動ログ
+3. `mvnw.cmd test -Dtest=ReservationRepositoryTest` → `HikariPool` と `create table` のあるログ
+4. `mvnw.cmd test` → 全部
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `LoanService.borrow` の `!=` を `==` に書き換えて `mvnw.cmd test` | `LoanServiceUnitTest` の2本、`LoanServiceTest`・`LoanControllerTest` などが赤。先頭に `Tests run: …, Failures: …` と、失敗したテストの日本語名 |
+| `ItemControllerWebMvcTest` の `@Import(SecurityConfig.class)` を消す | 「利用者の登録は403になり…」などが赤（権限の設定が読まれない） |
+| `ReservationRepository` の JPQL の `r.endDate >= :from` を `>` に書き換える | `ReservationRepositoryTest` の「期間が重なる予約中の予約が見つかる」が赤（端の日が重なりと判定されない） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- アプリの穴は第19回と同じ（同時の「借りる」で二重貸出 → 第21回）
+- Neon の `test` ブランチでのテスト実行は未検証。`@SpringBootTest` のテストは H2 でしか動かさない設計（初期データに依存するため）
+- 設計書は「テスト用 DB は Neon の test ブランチ」としているが、配布コードは「既定は H2、環境変数を渡したときだけ Neon」にした（`mvnw test` と GitHub Actions が外部の DB なしで通るようにするため）
