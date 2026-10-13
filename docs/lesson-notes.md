@@ -15,6 +15,9 @@
 |---|---|---|---|
 | Java 編 第16回 | Maven とプロジェクト構成 | （なし。何も無いフォルダから） | `j2-16` |
 | Java 編 第17回 | JUnit で確かめる | `j2-16` | `j2-17` |
+| Java 編 第18回 | まとめ — 備品モデルを Java だけで組む | `j2-17` | `j2-18` |
+
+すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`）が通ります。
 
 ---
 
@@ -251,3 +254,196 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 - テストの名前（日本語）の表示は、Maven の出力をパイプで受けて確かめた。実際の端末の画面での表示は、第16回と同じ理由で確かめられていない
 - VS Code のテスト用の画面（テストの横の実行ボタン）からの実行は確かめていない
 - `Time elapsed` の秒数は、実行のたびに変わる
+
+---
+
+## 第18回（j2-18）まとめ — 備品モデルを Java だけで組む
+
+開始タグ `j2-17` → 終了タグ `j2-18`。テスト 31件（`ItemTest` 4・`UserTest` 1・`LoanTest` 1・`ReservationTest` 3・`LoanServiceTest` 12・`ReservationServiceTest` 10）。
+
+コードの量: `src/main` 21ファイル・約760行、`src/test` 6ファイル・約480行。1回の動画で全部は読めないので、下の「中心になるコード」に絞り、残り（getter・置き場所の4クラス・例外）は「配布タグと同じ」と案内する想定です。
+
+### 中心になるコード
+- `src/main/java/com/example/bihin/service/LoanService.java` 37〜60行: `public Loan borrow(Long itemId, Long userId,` — この回の中心。①備品を探す ②状態を確かめる（ルール1）③返却期限を決める ④重なる予約を確かめる（ルール2。46〜52行）⑤状態を変える（53行）⑥自分の予約を `FULFILLED` に（54〜57行）⑦貸出の記録を保存（59行）
+- `src/main/java/com/example/bihin/service/LoanService.java` 70〜84行: `public Loan giveBack(Long loanId, User actor, LocalDate today)` — ルール4。本人か管理者か（73〜76行）→ 二重返却（77〜79行）→ 返却日と状態
+- `src/main/java/com/example/bihin/domain/Reservation.java` 23〜32行: `public boolean overlaps(LocalDate from, LocalDate to)` — 第14回の `overlaps(s1, e1, s2, e2)` と同じ形（2つの `if`）。期間1が自分のフィールド（`startDate`〜`endDate`）になった
+- `src/main/java/com/example/bihin/service/ReservationService.java` 28〜43行: `public Reservation reserve(Long itemId, Long userId,` — ルール3。日付を確かめる → 備品を確かめる → 重なりを確かめる → 保存
+- `src/main/java/com/example/bihin/repository/ReservationRepository.java` 25〜34行: `findActiveOverlapping(` — Stream（第11回）の `filter` を3つ。その備品の／予約中の／期間が重なる。`sorted` とメソッド参照（第10回）、`toList()`（第13回）
+- `src/main/java/com/example/bihin/repository/ItemRepository.java` 12〜31行: `private Map<Long, Item> store` — 第12回の `ItemRepository` の続き。`save` が ID を付ける（16〜23行）、`findById` は `Optional`（25〜31行）
+- `src/main/java/com/example/bihin/domain/Loan.java` 23〜31行: `isReturned()`・`isOverdue(LocalDate today)` — 延滞は状態として持たない。開発編 `j3-15` の `Loan` と同じ
+- `src/main/java/com/example/bihin/service/ItemReservedException.java` 14〜21行: `messageFor` — 日付を `yyyy/MM/dd` にしてメッセージを作る（第14回の `DateTimeFormatter`）
+- `src/test/java/com/example/bihin/service/LoanServiceTest.java` 29〜50行: `static final LocalDate TODAY`・置き場所とサービスの組み立て・`@BeforeEach void setUp()` — テストの準備
+- `src/test/java/com/example/bihin/service/LoanServiceTest.java` 97〜108行: `void 他人の予約と重なる期間は借りられない()` — 例外の型・メッセージ・「状態が変わっていないこと」の3つを確かめる
+- `src/main/java/com/example/bihin/Main.java` 24〜32行: 置き場所とサービスを `new` で組み立てる（開発編 第2回の「new しない」の前ふりに使える）。46〜83行: 予約 → 断られる貸出 → 貸出 → 断られる返却 → 返却
+
+### 業務ルールとテストの対応
+| ルール（設計書 §5-5） | コード | テスト |
+|---|---|---|
+| 1 貸出可否 | `LoanService.java` 40〜43行 | `LoanServiceTest` 54〜93行（4件） |
+| 2 他人の予約との重なり／自分の予約は `FULFILLED` | `LoanService.java` 44〜57行 | `LoanServiceTest` 97〜138行（4件） |
+| 3 予約どうしの重なり | `ReservationService.java` 36〜40行、`Reservation.java` 23〜32行 | `ReservationServiceTest` 56〜114行（5件）、`ReservationTest`（3件） |
+| 4 返却は本人か管理者・二重返却不可 | `LoanService.java` 73〜79行 | `LoanServiceTest` 142〜186行（4件） |
+| 5 同時更新 | 扱わない（開発編 第21回） | ― |
+
+ほかに、予約そのものが受け付けられない場合（終了日が開始日より前・開始日が過去・廃棄済みの備品）を `ReservationServiceTest` 118〜157行で、延滞の判定を `LoanTest` で確かめています。
+
+### 確かめる操作と出力
+1. `mvnw.cmd test`
+
+```
+[INFO] Running com.example.bihin.domain.ItemTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.153 s -- in com.example.bihin.domain.ItemTest
+[INFO] Running com.example.bihin.domain.LoanTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.example.bihin.domain.LoanTest
+[INFO] Running com.example.bihin.domain.ReservationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in com.example.bihin.domain.ReservationTest
+[INFO] Running com.example.bihin.domain.UserTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.example.bihin.domain.UserTest
+[INFO] Running com.example.bihin.service.LoanServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in com.example.bihin.service.LoanServiceTest
+[INFO] Running com.example.bihin.service.ReservationServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in com.example.bihin.service.ReservationServiceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+```
+
+2. `mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar`（今日を 2026/10/07 に決めてあるので、いつ実行しても同じ11行）
+
+```
+備品一覧（4件）
+1 プロジェクター（映像機器）48000円：貸出中
+2 デジタルカメラ（撮影機材）65000円：貸出中
+3 電動ドライバー（工具）12000円：利用可能
+4 三脚（撮影機材）8000円：利用可能
+田中さんが三脚を予約しました
+佐藤さん：ほかの人の予約（2026/10/10〜2026/10/12）と重なるため借りられません
+佐藤さんが三脚を借りました（三脚は貸出中）
+田中さん：この備品は貸出中のため借りられません
+田中さん：自分が借りた備品だけ返却できます
+管理者が三脚の返却を受け付けました（三脚は利用可能）
+```
+
+三脚の予約 10/10〜10/12 と、今日 2026/10/07 は、第14回の原稿のデータと同じです。
+
+### わざと失敗させる操作と、実際のメッセージ
+1. **順番を崩す（確かめる前に状態を変える）**: `LoanService.java` 53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = dueOrDefault(dueDate, today);` の前へ移して `mvnw.cmd test`
+
+```
+[ERROR] Failures:
+[ERROR]   LoanServiceTest.他人の予約と重なる期間は借りられない:107 expected: <AVAILABLE> but was: <ON_LOAN>
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+```
+
+例外は投げられる（`assertThrows` は通る）が、断ったのに備品が「貸出中」になる。README の「わざと失敗させて読む」はこの例。
+
+2. **同じ日を「重ならない」にする**: `Reservation.java` 25行目 `if (endDate.isBefore(from)) {` を `if (!endDate.isAfter(from)) {` に変える
+
+```
+[ERROR] Failures:
+[ERROR]   ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>
+[ERROR]   ReservationServiceTest.期間が重なる予約はできない:62 Expected com.example.bihin.service.ReservationOverlapException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 31, Failures: 2, Errors: 0, Skipped: 0
+```
+
+小さなクラスのテスト（`ReservationTest`）と、それを使う側のテスト（`ReservationServiceTest`）の両方が知らせる例。
+
+3. **他人の予約を確かめない**: `LoanService.java` 48〜52行（1つ目の `for`）を消す
+
+```
+[ERROR]   LoanServiceTest.他人の予約と重なる期間は借りられない:102 Expected com.example.bihin.service.ItemReservedException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+```
+
+4. **本人か管理者かを確かめない**: `LoanService.java` 74〜76行を消す
+
+```
+[ERROR]   LoanServiceTest.他人が借りた備品は返却できない:169 Expected com.example.bihin.service.ReturnNotAllowedException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+```
+
+5. **二重返却を確かめない**: `LoanService.java` 77〜79行を消す
+
+```
+[ERROR]   LoanServiceTest.二重に返却はできない:158 Expected com.example.bihin.service.LoanAlreadyReturnedException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+```
+
+6. **`@BeforeEach` を消す**: `ReservationServiceTest.java` 36行目の `@BeforeEach` を消す → 10件すべてが失敗かエラー（`Failures` と `Errors` に分かれる）
+
+```
+[ERROR] com.example.bihin.service.ReservationServiceTest.予約すると予約中の記録が作られる -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NullPointerException: Cannot invoke "com.example.bihin.domain.Item.getId()" because "this.item" is null
+	at com.example.bihin.service.ReservationServiceTest.予約すると予約中の記録が作られる(ReservationServiceTest.java:44)
+```
+
+```
+[ERROR]   ReservationServiceTest.終了日が開始日より前の予約はできない:119 Unexpected exception type thrown, expected: <com.example.bihin.service.InvalidReservationException> but was: <java.lang.NullPointerException>
+```
+
+`Failures`（検証が合わなかった）と `Errors`（検証の前に、思っていない例外で止まった）の違いを見せる例に使える。
+
+7. **備品を保存しない**: `Main.java` 38行目を `Item tripod = new Item("三脚", "撮影機材", 8000, ItemStatus.AVAILABLE);` にして `package` → `java -jar`（テストは通る。`Main` はテストされていないため）
+
+```
+null 三脚（撮影機材）8000円：利用可能
+Exception in thread "main" java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.orElseThrow(Optional.java:377)
+	at com.example.bihin.service.ReservationService.reserve(ReservationService.java:32)
+	at com.example.bihin.Main.main(Main.java:51)
+```
+
+8. **第17回のテストを残す**: `LoanServiceTest.java` を `j2-17` のままにして `mvnw.cmd test`
+
+```
+[ERROR] …/src/test/java/com/example/bihin/service/LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません。
+  期待値: com.example.bihin.repository.LoanRepository,com.example.bihin.repository.ItemRepository,com.example.bihin.repository.UserRepository,com.example.bihin.repository.ReservationRepository
+  検出値:    引数がありません
+  理由: 実引数リストと仮引数リストの長さが異なります
+```
+
+### 第17回から変えた点
+- `LoanService`: `borrow(Item)` → `borrow(Long itemId, Long userId, LocalDate dueDate, LocalDate today)`。戻り値が `void` から `Loan` に。置き場所4つをコンストラクタで受け取る
+- `LoanServiceTest`: 全面的に書き直し（3件 → 12件）。「貸出中の備品は借りられない」「廃棄済みの備品は借りられない」は、名前とメッセージの検証を引き継いでいる
+- `Item`・`User`: `id`・`getId()`・`setId()` を足した。コンストラクタは変えていないので、`ItemTest`・`UserTest` はそのまま通る
+- `Main`: 一覧の各行の先頭に ID を出すようにし、予約 → 貸出 → 返却の流れを足した
+
+### 設計書に無いが、この回で決めたこと（理由）
+- **「今日」は引数で受け取る**（`Clock` ではなく）。第14回の原稿が「今日は引数で受け取る」「`Clock` は開発編の第2回で」と言っているため。開発編の `borrow(Long itemId, Long userId, LocalDate dueDate)` とは、最後の引数 `today` の分だけ形が違う
+- **`ReservationService`・置き場所4クラス・例外を足した**（設計書の列挙は `Item`・`ItemStatus`・`Loan`・`Reservation`・`LoanService`）。ルール3（予約どうしの重なり）には「予約する」操作が要り、開発編はそれを `ReservationService.reserve` に置いているため。置き場所は、第12回の `ItemRepository`（`Map<Long, Item>`）の形を引き継いだ
+- **利用者は `User`／`AdminUser` のまま**（AUTHORING §10）。管理者かどうかは `canManageItems()` で判定する
+- **返却を断る例外は `ReturnNotAllowedException`**（自作）。メッセージ「自分が借りた備品だけ返却できます」
+- **予約の取消（`cancel`）と「期間が過ぎた予約」は作っていない**。`CANCELLED` は、テストの中で `setStatus` で直接入れている。開始日・終了日が空（null）のときの確認も無い（画面のフォームの話なので）
+- **`ItemStatus`・`ReservationStatus` に日本語のラベルを持たせていない**（第6回の形のまま）。日本語にするのは `Main.textOf` の switch 式
+
+### 開発編の配布コードと同じところ・違うところ
+公開済みのタグ `j3-15` と見比べた結果です。
+
+| 項目 | ここ（`j2-18`） | 開発編 `j3-15` |
+|---|---|---|
+| パッケージ | `domain`・`repository`・`service` | 同じ（ほかに `web`・`config`） |
+| `ItemNotAvailableException`・`LoanAlreadyReturnedException` | クラス名・コンストラクタの引数・メッセージが同じ | ― |
+| `Loan` | `Loan(item, user, loanedAt, dueDate)`・`isReturned()`・`isOverdue(today)`・getter・`setReturnedAt` が同じ。`setId` を足している | JPA の注釈つき。ID はデータベースが付ける |
+| `LoanService.borrow` | `borrow(Long itemId, Long userId, LocalDate dueDate, LocalDate today)`。予約の確認あり | `borrow(Long itemId, Long userId, LocalDate dueDate)`。今日は `Clock` から。予約の確認はまだ無い |
+| `LoanService.giveBack` | `giveBack(Long loanId, User actor, LocalDate today)`。本人か管理者かを確かめる | `giveBack(Long loanId)`。だれが返すかは確かめない |
+| `DEFAULT_LOAN_DAYS`・`defaultDueDate` | `defaultDueDate(LocalDate today)` | `defaultDueDate()` |
+| `Item` | `Item(name, category, price, status)`（Java 編の形）。`category` は文字列 | `Item(name, assetCode, category)`。購入価格は無い。`Category` はクラス |
+| `ItemStatus` | 値だけ | `label()` つき（利用可能・貸出中・廃棄） |
+| 利用者 | `User`・`AdminUser`、`canManageItems()` | `AppUser(username, displayName, role)` |
+| テスト | JUnit の `assertEquals`・`assertThrows` | AssertJ の `assertThat`・`assertThatThrownBy`。テストの名前（日本語）と確かめる値は、重なる分は同じ |
+| 字下げ | 半角空白4つ | タブ |
+
+**第16回以降（未公開）との関係**: 予約（開発編 第16回）と権限（第18回）は、開発編の担当が作業中のコード（未公開）を読んで、名前とメッセージを合わせました。合わせたもの: `Reservation(item, user, startDate, endDate)`・`overlaps(from, to)`・`isActive()`、`ReservationStatus`、`ReservationService.reserve`、`ReservationRepository.findActiveOverlapping`、`ItemReservedException`（「ほかの人の予約（2026/10/10〜2026/10/12）と重なるため借りられません」）、`ReservationOverlapException`（「この期間はすでに予約が入っています」）、`InvalidReservationException`（「終了日は開始日以降にしてください」「開始日は今日以降にしてください」「廃棄済みの備品は予約できません」）、返却を断るときの文「自分が借りた備品だけ返却できます」。**作業中のコードなので、`j3-16`・`j3-18` が公開された時点で、もう一度見比べてください**。README の「開発編へのつながり」には、公開済みのタグで確かめられることだけを書いています。
+
+### 残っている穴（この回の時点）
+- 返却すると、備品の状態を確かめずに「利用可能」に戻す（`LoanService.java` 82行）。貸出中に `setStatus(RETIRED)` された備品も、返却で利用可能に戻る。開発編 `j3-15` と同じ穴で、開発編 第16回で塞ぐ約束（AUTHORING §12）
+- `Main` にはテストが無い（上の「わざと失敗させる」7）
+- 同時に2人が借りる場合は考えていない（ルール5。開発編 第21回）
+
+### 確かめていないこと・注意
+- 実際の端末の画面での日本語の表示、Mac / Linux、VS Code からの実行は、第16回・第17回と同じく確かめていない
+- 動画のコード画面の1行の幅（44〜46セル）に収まらない行がある（`Main.java` の `items.save(new Item(…))`、テストの長い行など）。抜粋のために整形が要るときは、動作を変えない整形を配布コード側に入れてタグを打ち直す

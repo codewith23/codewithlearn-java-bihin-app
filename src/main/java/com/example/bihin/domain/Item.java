@@ -3,6 +3,7 @@ package com.example.bihin.domain;
 // 備品
 public class Item implements Labeled {
 
+    private Long id;
     private String name;
     private String category;
     private int price;
@@ -14,6 +15,15 @@ public class Item implements Labeled {
         this.category = category;
         this.price = price;
         this.status = status;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    // 保存するときに、置き場所（ItemRepository）が番号を付ける
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {

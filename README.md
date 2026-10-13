@@ -7,6 +7,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 |---|---|---|
 | `j2-16` | 第16回 Maven とプロジェクト構成 | 第5〜6回のクラスを複数のファイルとパッケージに分け、jar にして実行する |
 | `j2-17` | 第17回 JUnit で確かめる | JUnit を足し、`Item` と「借りる」のルールをテストで確かめる |
+| `j2-18` | 第18回 まとめ — 備品モデルを Java だけで組む | 貸出・予約のモデルとルールを作り、テストで確かめる |
 
 ## 必要なもの
 
@@ -32,6 +33,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 ```
 git checkout j2-16      ← 第16回の終了状態（＝第17回の開始状態）
 git checkout j2-17      ← 第17回の終了状態（＝第18回の開始状態）
+git checkout j2-18      ← 第18回の終了状態
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
@@ -43,8 +45,9 @@ pom.xml                          プロジェクトの設定（名前・Java の
 mvnw / mvnw.cmd / .mvn/          Maven ラッパー
 src/main/java/                   アプリのコード
   com/example/bihin/Main.java
-  com/example/bihin/domain/      備品・利用者などの「もの」を表すクラス
-  com/example/bihin/service/     業務のルール（借りる など）と、その例外
+  com/example/bihin/domain/      備品・利用者・貸出・予約などの「もの」を表すクラス
+  com/example/bihin/repository/  置き場所（保存と取り出し）。第18回から
+  com/example/bihin/service/     業務のルール（借りる・返す・予約する）と、その例外
 src/test/java/                   テストのコード。確かめる相手と同じパッケージに置く
 target/                          Maven が作るフォルダ（.class と jar）。git には入れない
 ```
@@ -193,3 +196,119 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | `src/main/java/…/UserTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | テストのファイルを `src/main/java` に置いた。JUnit は `scope` が `test` なので、`src/test/java` のコードからしか使えない | ファイルを `src/test/java` の同じパッケージへ移す |
 | `mvnw.cmd package` をしたのに jar ができない | テストが失敗している（`BUILD FAILURE`）。`package` は、テストが通ってから jar を作る | 失敗したテストを直してから、もう一度 `package` |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-17` で、この回の終了状態に戻せる |
+
+---
+
+## 第18回（j2-18）まとめ — 備品モデルを Java だけで組む
+
+開始状態: `j2-17`。
+
+貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありませんが、ここで作るクラスの名前・メソッドの名前・例外のメッセージは、開発編のアプリと同じです。
+
+### この回で変えた箇所
+
+| パッケージ | ファイル | 内容 |
+|---|---|---|
+| `domain` | `Loan.java`（新規） | 貸出の記録。誰が・何を・いつ借りて・いつまで。`isReturned()`・`isOverdue(today)` |
+| `domain` | `Reservation.java`・`ReservationStatus.java`（新規） | 予約の記録と状態（`ACTIVE`・`FULFILLED`・`CANCELLED`）。`overlaps(from, to)` は第14回の重なり判定 |
+| `domain` | `Item.java`・`User.java` | ID（`getId`・`setId`）を足した。ほかは第17回のまま |
+| `repository`（新規） | `ItemRepository`・`UserRepository`・`LoanRepository`・`ReservationRepository` | 置き場所。メモリ上の `Map`／`List` に入れ、保存するときに ID を付ける。第12回の `ItemRepository` の続き |
+| `service` | `LoanService.java` | `borrow`（借りる）と `giveBack`（返す）。第17回の `borrow(Item)` を、ID と日付を受け取る形に作り直した |
+| `service` | `ReservationService.java`（新規） | `reserve`（予約する） |
+| `service` | 例外5つ（新規） | `ItemReservedException`・`ReservationOverlapException`・`InvalidReservationException`・`LoanAlreadyReturnedException`・`ReturnNotAllowedException` |
+| ― | `Main.java` | 予約 → 貸出 → 返却を、ひととおり動かす |
+| テスト | `LoanServiceTest`（書き直し）・`ReservationServiceTest`・`ReservationTest`・`LoanTest`（新規） | 業務ルールをテストで確かめる。`ItemTest`・`UserTest` は第17回のまま |
+
+3つのパッケージの役目は、次のとおりです。呼び出しの向きは `service` → `repository` → `domain` の一方向です。
+
+| パッケージ | 役目 |
+|---|---|
+| `domain` | 業務の「もの」（備品・利用者・貸出・予約）。自分のことだけを知っている |
+| `repository` | 置き場所。保存と取り出しだけをする。ルールは書かない |
+| `service` | 業務のルール。「借りられるのは利用可能なときだけ」などを、ここで守る |
+
+### 「今日」は引数で受け取る
+
+`borrow`・`giveBack`・`reserve` は、最後の引数で今日の日付（`LocalDate today`）を受け取ります。中で `LocalDate.now()` を呼ぶと、実行した日で結果が変わり、テストで確かめられないためです（第14回）。テストでは、今日を 2026/10/07 に固定して渡しています。
+
+### 業務ルールと、確かめているテスト
+
+| ルール | 守っている場所 | 確かめているテスト |
+|---|---|---|
+| 1. 借りられるのは `AVAILABLE` の備品だけ | `LoanService.borrow` の最初の `if` | `LoanServiceTest` の「ルール1」の4件 |
+| 2. 借りる期間（今日〜返却期限）が他人の予約中の予約と重なるときは借りられない。自分の予約なら借りられ、その予約は `FULFILLED` になる | `LoanService.borrow` の2つの `for` | `LoanServiceTest` の「ルール2」の4件 |
+| 3. 同じ備品の予約中の予約どうしは、期間が重ならない | `ReservationService.reserve`、`Reservation.overlaps` | `ReservationServiceTest` の「ルール3」の5件、`ReservationTest` の3件 |
+| 4. 返却は借りた本人か管理者だけ。返却済みの貸出は、もう一度返却できない | `LoanService.giveBack` の2つの `if` | `LoanServiceTest` の「ルール4」の4件 |
+
+「2人が同時に同じ備品を借りようとしたとき」のルールは、ここでは扱いません（開発編 第21回）。
+
+期間は、開始日も終了日も含めます。前の予約の終了日と、次の予約の開始日が同じ日なら、重なりです（第14回と同じ決め方）。
+
+### この回で初めて出てくる書き方
+
+- `@BeforeEach`: テストのクラスの中で、各テストの前に毎回動くメソッドに付ける。準備が同じテストが並ぶときに、準備を1か所にまとめられる
+- `public static final int DEFAULT_LOAN_DAYS = 7;`: 変わらない値（定数）に名前を付ける書き方。`7` と直接書くより、意味が伝わる
+- `orElseThrow()`: 引数なしの形。`Optional` が空なら `NoSuchElementException` を投げる（第12回で書いた `orElseThrow(() -> new NoSuchElementException(…))` の短い形。Java 10 から）
+
+### 確認手順
+
+1. `mvnw.cmd test`（Mac / Linux は `./mvnw test`）で、`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0` と `BUILD SUCCESS` が出る
+2. `mvnw.cmd package` のあと、`java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` を実行すると、次の11行が出る
+
+```
+備品一覧（4件）
+1 プロジェクター（映像機器）48000円：貸出中
+2 デジタルカメラ（撮影機材）65000円：貸出中
+3 電動ドライバー（工具）12000円：利用可能
+4 三脚（撮影機材）8000円：利用可能
+田中さんが三脚を予約しました
+佐藤さん：ほかの人の予約（2026/10/10〜2026/10/12）と重なるため借りられません
+佐藤さんが三脚を借りました（三脚は貸出中）
+田中さん：この備品は貸出中のため借りられません
+田中さん：自分が借りた備品だけ返却できます
+管理者が三脚の返却を受け付けました（三脚は利用可能）
+```
+
+`Main.java` は、今日を 2026/10/07 に決めて動かしているので、いつ実行しても同じ結果になります。行の先頭の数字は、保存したときに付いた ID です。
+
+### わざと失敗させて読む
+
+`LoanService.borrow` には「状態を確かめてから変える。この順番を崩さない」というコメントがあります。順番を崩すと何が起きるかを、テストで確かめます。
+
+`LoanService.java` の53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = …` の前（予約を確かめる前）へ移して、`mvnw.cmd test` を実行します。
+
+```
+[ERROR] Failures:
+[ERROR]   LoanServiceTest.他人の予約と重なる期間は借りられない:107 expected: <AVAILABLE> but was: <ON_LOAN>
+[ERROR] Tests run: 31, Failures: 1, Errors: 0, Skipped: 0
+```
+
+例外は投げられているので、`assertThrows` は通ります。失敗したのは、その後の「借りられなかったのだから、備品は利用可能のままのはず」という検証です。確かめる前に状態を変えると、断ったのに「貸出中」になった備品が残ります。確かめたら、行を元の位置に戻します（`git checkout j2-18 -- src/main` でも戻せます）。
+
+### 想定失敗と復帰
+
+どれも、制作時に実際に起こして確かめたものです。
+
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません`／`理由: 実引数リストと仮引数リストの長さが異なります` | `LoanService` を作り直したのに、`LoanServiceTest` が第17回のまま | テストも新しい形に書き直す。`git checkout j2-18 -- src/test` で、この回のテストを取り込める |
+| `ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>` と `ReservationServiceTest.期間が重なる予約はできない:62 Expected …ReservationOverlapException to be thrown, but nothing was thrown.` | `Reservation.overlaps` で、終了日と開始日が同じ日を「重ならない」にしている（`endDate.isBefore(from)` を `!endDate.isAfter(from)` と書いた場合） | 同じ日は重なり。`isBefore` は、同じ日だと `false` になる |
+| `LoanServiceTest.他人の予約と重なる期間は借りられない:102 Expected …ItemReservedException to be thrown, but nothing was thrown.` | `borrow` で、重なる予約を確かめる `for` が無い | 1つ目の `for`（他人の予約なら例外）を戻す |
+| `LoanServiceTest.他人が借りた備品は返却できない:169 Expected …ReturnNotAllowedException to be thrown, but nothing was thrown.` | `giveBack` で、本人か管理者かを確かめていない | `if (!mine && !actor.canManageItems())` を戻す |
+| `LoanServiceTest.二重に返却はできない:158 Expected …LoanAlreadyReturnedException to be thrown, but nothing was thrown.` | `giveBack` で、返却済みかどうかを確かめていない | `if (loan.isReturned())` を戻す |
+| テストで `NullPointerException: Cannot invoke "com.example.bihin.domain.Item.getId()" because "this.item" is null` | `setUp` に `@BeforeEach` が付いていないので、準備が動かず、`item` が空（null）のまま | `@BeforeEach` を付ける |
+| `java -jar` で `Exception in thread "main" java.util.NoSuchElementException: No value present`／`at …ReservationService.reserve(ReservationService.java:32)`。一覧の ID が `null 三脚…` になっている | 備品を `items.save(…)` で保存していない。ID が付かず、置き場所から探しても見つからない | `new Item(…)` を `items.save(…)` で包む |
+| 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-18` で、この回の終了状態に戻せる |
+
+### 開発編へのつながり
+
+開発編では、このモデルを Spring Boot のアプリの中へ写していきます。ルールと名前は変わりません。変わるのは、まわりの仕組みです。
+
+| ここ（Java 編 第18回） | 開発編 |
+|---|---|
+| 置き場所はメモリ上の `Map`／`List`。プログラムを終えると消える | データベースに保存する（第8回から） |
+| 今日の日付は、メソッドの引数で受け取る | 「今日」を教えてくれる部品（`Clock`）を、サービスが持つ（第2回・第15回） |
+| `new LoanService(…)` と、自分で組み立てる | Spring が組み立てて渡してくれる（第2回） |
+| 利用者は `User`、管理者は子クラスの `AdminUser` | 利用者は `AppUser` の1クラス。管理者かどうかは、権限の値で区別する（第14回・第18回） |
+| 備品は名前・カテゴリ・購入価格・状態 | 管理番号（`PJ-001` など）と備考を持つ。カテゴリは別のクラスになる（第14回） |
+| 結果は `Main` の表示とテストで確かめる | 画面から操作する（貸出と返却は第15回、予約は第16回） |
