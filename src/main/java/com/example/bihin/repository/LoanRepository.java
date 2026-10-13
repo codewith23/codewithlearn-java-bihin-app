@@ -17,9 +17,11 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
 	@EntityGraph(attributePaths = "user")
 	List<Loan> findByItemIdOrderByLoanedAtDesc(Long itemId);
 
-	// 貸出中の記録は備品1つにつき最大1件
+	// 貸出中の記録は備品1つにつき最大1件のはず。万一2件以上あっても画面が落ちないよう、新しい1件だけを読む
 	@EntityGraph(attributePaths = "user")
-	Optional<Loan> findByItemIdAndReturnedAtIsNull(Long itemId);
+	Optional<Loan> findFirstByItemIdAndReturnedAtIsNullOrderByIdDesc(Long itemId);
+
+	long countByItemIdAndReturnedAtIsNull(Long itemId);
 
 	// 「自分の履歴」。備品名を出すので item を一緒に読む
 	@EntityGraph(attributePaths = "item")

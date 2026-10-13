@@ -109,7 +109,7 @@ public class LoanService {
 	}
 
 	public Optional<Loan> currentLoanOf(Long itemId) {
-		return loans.findByItemIdAndReturnedAtIsNull(itemId);
+		return loans.findFirstByItemIdAndReturnedAtIsNullOrderByIdDesc(itemId);
 	}
 
 	public List<Loan> loansOf(Long userId) {
