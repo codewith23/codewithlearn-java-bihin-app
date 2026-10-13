@@ -425,3 +425,38 @@
 - この版（`j4-04`）を Render・Neon に実際に置く確認はしていない（未検証）。録画済みの回は第15回相当のコードで撮られている想定なので、ログイン画面が出る・起動ログの行が増えるなど、画面の見え方が違う
 - 本番で `APP_PASSWORD` を入れるまで、初期の利用者のパスワードはランダムで、Render の Logs に1回出る（だれも値を決めていない状態）→ 第5回
 - 本番で `ddl-auto=update` → 第5回で注意点、第10回で切り替え
+
+---
+
+## 公開・運用編 第5回（j4-05）公開後の確認
+
+開始タグ `j4-04` → 終了タグ `j4-05`。テスト 132件。**Render・Neon での確認は未検証。**
+
+### 中心になるコード
+- `src/main/java/com/example/bihin/config/DataInitializer.java` 64〜81行: `environment.matchesProfiles("prod")` — 本番で `APP_PASSWORD` が無ければ、作らない・出さない・触らない
+- `src/main/java/com/example/bihin/config/DataInitializer.java` 83〜89行: `passwordEncoder.encode(password)` — いなければ作り、パスワードは起動のたびにハッシュにして入れ直す
+- `src/main/resources/application.properties` 9〜11行: `spring.jpa.hibernate.ddl-auto=update` — `create` を本番で使わない理由のコメント
+- `src/test/java/com/example/bihin/config/DataInitializerTest.java` 50〜57行: `doesNotContain("自動で作りました")` — 本番ではパスワードが出力されないことをテストで守る
+
+### 起動して見える画面の変化
+- 自分の PC（`dev`）では変わらない
+- 本番（`prod`）で `APP_PASSWORD` が無いとき、Logs に「APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。公開先の環境変数に APP_PASSWORD を設定して、起動し直してください」
+
+### 確かめる操作手順
+1. Render の Environment に `APP_PASSWORD` を足す（**値は映さない**）→ Save, rebuild, and deploy
+2. 公開 URL で `admin` でログイン → README のチェックリストを上から
+3. Render で再起動 → 借りた記録が残っていることを見せる（開発編の H2 との違い）
+4. Neon の Tables を見せる
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| 本番で `APP_PASSWORD` を消して再デプロイ | 起動はする。Logs に「APP_PASSWORD が設定されていません。…」。既存の利用者のパスワードは前のまま（未検証） |
+| 自分の PC で `SPRING_JPA_HIBERNATE_DDL_AUTO=create` を設定して起動（H2） | 起動のたびに作り直される様子は H2 では分かりにくい。**本番では試さない**。説明は表で行う |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- 初期の3人が同じパスワード。パスワードを変える画面が無い（変えるには `APP_PASSWORD` を変えて再起動）。学習用の割り切りとして README に明記
+- `APP_PASSWORD` の値は、起動のたびに3人へ入れ直される。将来パスワード変更の画面を作るなら、この動き（上書き）と両立しないので作り直しが要る
+- 設計書の「初期データ〔管理者〕の投入」を、「管理者だけ」ではなく「初期の3人」として実装している（本番で一周するのに利用者が要るため。利用者を登録する画面が無い）
+- `ddl-auto=update` のまま → 第10回
+- ログは `System.out.println`。日時もレベルも付かない → 第7回

@@ -47,4 +47,11 @@ class ProfileTest {
 				.isEqualTo("jdbc:postgresql://db.example.com:5432/bihin"));
 	}
 
+	@Test
+	void 本番のddl_autoはデータを消す設定になっていない() {
+		runner.withPropertyValues("spring.profiles.active=prod")
+			.run(context -> assertThat(context.getEnvironment().getProperty("spring.jpa.hibernate.ddl-auto"))
+				.isNotIn("create", "create-drop"));
+	}
+
 }

@@ -11,6 +11,7 @@ import com.example.bihin.repository.ItemRepository;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -28,14 +29,19 @@ public class DataInitializer implements CommandLineRunner {
 
 	private final String initialPassword;
 
+	private final Environment environment;
+
 	// @Value: application.properties の app.initial-password（＝環境変数 APP_PASSWORD）を受け取る
+	// Environment: いま有効なプロファイル（dev か prod か）を調べるのに使う
 	public DataInitializer(ItemRepository items, CategoryRepository categories, AppUserRepository users,
-			PasswordEncoder passwordEncoder, @Value("${app.initial-password:}") String initialPassword) {
+			PasswordEncoder passwordEncoder, @Value("${app.initial-password:}") String initialPassword,
+			Environment environment) {
 		this.items = items;
 		this.categories = categories;
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.initialPassword = initialPassword;
+		this.environment = environment;
 	}
 
 	@Override
@@ -58,6 +64,12 @@ public class DataInitializer implements CommandLineRunner {
 	// 初期の利用者3人。パスワードはコードに書かず、起動時に環境変数から受け取る
 	private void saveUsers() {
 		String password = initialPassword;
+		if (password.isBlank() && environment.matchesProfiles("prod")) {
+			// 本番では、パスワードを自動で作らない・ログにも出さない。利用者には触らず、設定を促すだけ
+			System.out.println("APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。"
+					+ "公開先の環境変数に APP_PASSWORD を設定して、起動し直してください");
+			return;
+		}
 		if (password.isBlank()) {
 			// 未設定なら、起動のたびにランダムな値を作って端末に1回だけ出す（開発用）
 			password = UUID.randomUUID().toString();
