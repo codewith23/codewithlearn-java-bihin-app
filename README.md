@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-11-start` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-11` で残しています。
 
 ## 起動
 
@@ -29,6 +29,8 @@ git checkout main       ← 最新
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
+
+タグ `j4-11-start` は、公開・運用編 第11回の演習用に**意図的に不具合を入れた版**です（直した版が `j4-11`＝`main`）。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
 
 ## 公開用のファイル（第1回から同梱）
 
@@ -94,7 +96,7 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `Parameter 0 of constructor ... required a bean of type 'java.time.Clock'` | `ClockConfig` に `@Configuration` か `@Bean` が無い | 注釈を付ける。クラスが `com.example.bihin` 配下にあるか確認 |
-| 日付が1日ずれる | PC のタイムゾーン | `Clock.systemDefaultZone()` は PC の時刻帯を使う。本番の時刻帯は公開・運用編の第11回で扱う |
+| 日付が1日ずれる | PC のタイムゾーン | `Clock.systemDefaultZone()` は PC の時刻帯を使う。本番の時刻帯は公開・運用編の第11回で扱う（`j4-11` で、時刻帯を `Asia/Tokyo` に固定した） |
 
 ---
 
@@ -1486,3 +1488,36 @@ class ClockZoneTest {
 1. `mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。時刻の境目を確かめるテストが無かった）
 2. 日本時間の 0:00〜8:59 に起動してトップを開くと、「今日は」の日付が昨日になる（それ以外の時間帯では正しく見える）
 3. 上の再現用のテストを足すと赤になる
+
+---
+
+## 公開・運用編 第11回（j4-11）不具合に対応する — 直した状態
+
+`j4-11-start` に入れてあった不具合を直した版です。`main` の最新はこの状態です。
+
+### この回で変えた箇所
+- `config/ClockConfig.java`: 業務の「今日」を決める時刻帯を `BUSINESS_ZONE = ZoneId.of("Asia/Tokyo")` として決め、`Clock.system(BUSINESS_ZONE)` を返す。動かしている機械の時刻帯（自分の PC は日本時間、Render は UTC）に左右されなくなる
+- `ClockZoneTest`（3本）: 再現に使ったテストを残した。日本時間の 0:30 に「今日」が日本の日付になること、返却期限が昨日の貸出がその時点で延滞になること、時刻帯が `Asia/Tokyo` であること
+
+### 原因と直し方
+| | 時計 | 自分の PC（日本時間） | Render（UTC） |
+|---|---|---|---|
+| `j4-10` まで | `Clock.systemDefaultZone()`（機械の時刻帯） | 正しい | 0:00〜8:59 に1日ずれる |
+| `j4-11-start`（不具合入り） | `Clock.systemUTC()` | 0:00〜8:59 に1日ずれる | 0:00〜8:59 に1日ずれる |
+| `j4-11`（直した版） | `Clock.system(ZoneId.of("Asia/Tokyo"))` | 正しい | 正しい |
+
+「自分の PC では動く」は、自分の PC の設定にたまたま合っていただけ、ということがあります。環境によって変わるもの（時刻帯・言語・文字コード）に頼る箇所は、コードか設定に書いて固定します。
+
+### 直っていないもの（同じ原因の残り）
+備品・予約・利用者の「登録日時」「更新日時」（`createdAt`・`updatedAt`）は、Entity の中で `LocalDateTime.now()`（機械の時刻帯）を使っています。Render では UTC の時刻で記録され、画面には9時間前の時刻が出ます。この回の題材（「今日」と延滞の表示）とは別の箇所なので、直していません。直すなら、記録を時刻帯つきの型（`Instant` など）に変え、表示のときに日本時間へ変換します（列の型を変えるので、第10回のマイグレーションが要ります）。
+
+### 確認手順
+1. `mvnw.cmd test` が緑（テスト147件）
+2. `git diff j4-11-start j4-11 -- src/main` → 変わったのは `ClockConfig.java` だけ
+3. `ClockConfig.java` の `Clock.system(BUSINESS_ZONE)` を `Clock.systemUTC()` に戻して `mvnw.cmd test -Dtest=ClockZoneTest` → 3本とも赤。元に戻す
+
+### 想定失敗と復帰
+制作時に実際に起こして確かめたものだけを載せています。
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `ClockZoneTest` が `expected: 2026-10-08 … but was: 2026-10-07` で赤 | 時計が UTC（`j4-11-start` の状態、または `Clock.systemUTC()` に戻した） | `Clock.system(BUSINESS_ZONE)` にする |
