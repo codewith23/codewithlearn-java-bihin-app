@@ -54,6 +54,8 @@ class LoanServiceUnitTest {
 		when(items.findById(1L)).thenReturn(Optional.of(item));
 		when(users.findById(2L)).thenReturn(Optional.of(sato));
 		when(reservations.findActiveOverlapping(any(), any(), any())).thenReturn(List.of());
+		// save は「渡されたものをそのまま返す」ことにする（本物の Repository と同じ）
+		when(loans.save(any())).thenAnswer(call -> call.getArgument(0));
 
 		service.borrow(1L, 2L, null);
 

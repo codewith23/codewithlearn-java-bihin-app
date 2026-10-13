@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-05` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-07` で残しています。
 
 ## 起動
 
@@ -1195,3 +1195,73 @@ Render・Neon での確認は、制作時には行っていません（**未検�
 | `APP_PASSWORD` を足したのにログインできない | 値の前後に空白が入った／保存後の再デプロイが終わっていない | Environment で値を入れ直す。Live になってから試す |
 | 再起動したらデータが消えた | `prod` で動いていない（H2 のまま）／`ddl-auto` が `create` | ヘッダーの目印と、Environment の `SPRING_PROFILES_ACTIVE`・`SPRING_JPA_HIBERNATE_DDL_AUTO` を確かめる |
 | 備品が8件ある（初期の4件が2組） | 起こらない想定（備品が1件でもあれば投入しない）。起きたら、空の DB に2つのアプリが同時に起動した可能性 | Neon の画面で重複を消す |
+
+---
+
+## 公開・運用編 第7回（j4-07）ログを読む
+
+（第6回「無料枠の制約と付き合う」はコードを変えない回なので、タグはありません。）
+
+本番で何が起きたかを後から知る手がかりはログだけです。「何を残し、何を残さないか」を決めて、業務の出来事をログに書きます。
+
+### この回で変えた箇所
+- `service/LoanService.java`: `Logger`。貸出・返却を `INFO`、断った貸出を `WARN` で記録
+- `service/ReservationService.java`: 予約・予約取消を `INFO` で記録
+- `service/ItemService.java`: 検索を `DEBUG` で記録（開発用）
+- `web/LoanController.java`: 同時更新で負けた貸出を `WARN` で記録
+- `config/DataInitializer.java`: `System.out.println` を `Logger` に置き換え
+- `application.properties`: `logging.level.com.example.bihin=INFO`。`application-dev.properties`: `DEBUG`
+- `BusinessLogTest`（3本）
+
+### 書き方
+```java
+private static final Logger log = LoggerFactory.getLogger(LoanService.class);
+
+log.info("貸出: loanId={} itemId={} assetCode={} userId={} dueDate={}",
+        loan.getId(), itemId, item.getAssetCode(), userId, due);
+```
+`{}` に、後ろの引数が順に入ります。文字列を `+` でつなげずにこう書くと、そのレベルのログを出さない設定のときに、文字列を組み立てる手間もかかりません。
+`Logger`（SLF4J）は窓口で、実際に出力しているのは Logback です。どちらも Spring Boot に最初から入っています。
+
+出力はこうなります（日時・レベル・クラス名は Spring Boot が付ける）。
+```
+2026-10-13T10:15:02.123+09:00  INFO 1234 --- [bihin] [nio-8080-exec-3] c.example.bihin.service.LoanService : 貸出: loanId=5 itemId=1 assetCode=PJ-001 userId=2 dueDate=2026-10-20
+```
+
+### レベル
+| レベル | 使いどころ | このアプリの例 |
+|---|---|---|
+| `ERROR` | 処理が失敗し、人が調べる必要がある | 想定外の例外（Spring が自動で出す） |
+| `WARN` | 失敗ではないが、気にとめたい | 断った貸出、同時更新の負け、`APP_PASSWORD` の未設定 |
+| `INFO` | 業務の出来事 | 貸出、返却、予約、予約取消 |
+| `DEBUG` | 開発中に流れを追う | 検索の条件 |
+
+`logging.level.com.example.bihin=INFO` は「このパッケージのログは INFO 以上を出す」という意味です。本番（`prod`）は INFO、開発（`dev`）は DEBUG にしています。環境変数 `LOGGING_LEVEL_COM_EXAMPLE_BIHIN=DEBUG` で、ファイルを変えずに一時的に上げられます。
+
+### 出すもの・出さないもの
+| 出す | 出さない |
+|---|---|
+| 何が起きたか（貸出・返却）、どの記録か（id）、いつ（日時は自動） | **パスワード**（ハッシュも）、接続文字列 |
+| 人を表すのは内部の id（`userId=2`） | 氏名・表示名・利用者名・メールアドレスなどの個人情報 |
+| 業務上の値（管理番号、返却期限） | フォームの入力をまるごと、セッション ID、CSRF トークン |
+
+ログは、DB より広い範囲の人が見て、長く残り、外部のサービスに送られることもあります。「DB に入っているから出してよい」にはなりません。`userId` から名前を知りたいときは、権限のある人が DB で調べます。
+例外として、開発用（`dev`）で `APP_PASSWORD` が無いときだけ、自動で作った初期パスワードを1回出しています。本番（`prod`）ではこの行に到達しません（第5回）。
+
+### Render でログを見る
+サービスの Logs を開き、`貸出:` や `WARN` で検索します。無料プランで保持される期間は限られるので、公式ページで確かめてください。日時は `+09:00` のような時刻帯つきで出ます。Render のコンテナの時刻帯は UTC なので、本番のログは `Z`（UTC）で出ます（第11回の題材）。**未検証**（Render 上のログの表示は制作時に確かめていない）。
+
+### 確認手順
+1. 起動してログインし、借りて返す → 端末に `貸出: loanId=…` と `返却: loanId=…`
+2. 貸出中の備品を、別のウィンドウの古い画面からもう一度借りる → `WARN … 貸出を断りました`
+3. 一覧で検索 → `DEBUG … 検索: q=…`（`dev` だから出る）
+4. `set LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN` で起動し直して借りる → `貸出:` の行が出なくなる。確かめたら設定を消す
+5. `mvnw.cmd test` が緑（テスト135件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `log.info` を書いたのに出ない | レベルの設定が `WARN` 以上／`Logger` の import が `java.util.logging` | `org.slf4j.Logger` と `org.slf4j.LoggerFactory` を import。`logging.level` を確認 |
+| `{}` がそのまま出る | 引数の数が `{}` より少ない | 数を合わせる |
+| 端末の日本語が文字化けする（Windows） | 端末の文字コード | 動作には影響しない。`chcp 65001` か、VS Code の端末を使う |
+| `BusinessLogTest` の「名前が出ない」が赤 | ログに `user.getDisplayName()` や `principal.getName()` を足した | id に置き換える |

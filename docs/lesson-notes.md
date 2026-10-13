@@ -460,3 +460,41 @@
 - 設計書の「初期データ〔管理者〕の投入」を、「管理者だけ」ではなく「初期の3人」として実装している（本番で一周するのに利用者が要るため。利用者を登録する画面が無い）
 - `ddl-auto=update` のまま → 第10回
 - ログは `System.out.println`。日時もレベルも付かない → 第7回
+
+---
+
+## 公開・運用編 第7回（j4-07）ログを読む
+
+開始タグ `j4-05` → 終了タグ `j4-07`（第6回はコードなし）。テスト 135件。
+
+### 中心になるコード
+- `src/main/java/com/example/bihin/service/LoanService.java` 32〜33行: `LoggerFactory.getLogger(LoanService.class)` — ロガーの用意
+- `src/main/java/com/example/bihin/service/LoanService.java` 78〜82行: `log.info("貸出: loanId={}` — 業務イベント。`{}` に値が入る。人は id だけ
+- `src/main/java/com/example/bihin/service/LoanService.java` 58〜61行: `log.warn("貸出を断りました` — 断った操作は WARN
+- `src/main/java/com/example/bihin/config/DataInitializer.java` 70〜83行: `log.warn("APP_PASSWORD が設定されていません` — 本番ではパスワードを出さない分岐と、開発用だけ出す分岐
+- `src/main/resources/application.properties` 14〜15行: `logging.level.com.example.bihin=INFO` — レベルの設定（`application-dev.properties` 8〜9行で DEBUG）
+- `src/test/java/com/example/bihin/service/BusinessLogTest.java` 63〜69行: `doesNotContain("佐藤")` — ログに名前が出ないことをテストで守る
+
+### 起動して見える画面の変化
+- 画面は変わらない。見せるのは端末（または Render の Logs）
+- 借りると: `INFO … c.example.bihin.service.LoanService : 貸出: loanId=1 itemId=1 assetCode=PJ-001 userId=2 dueDate=2026-10-20`
+- 返すと: `INFO … 返却: loanId=1 itemId=1 userId=2 returnedBy=2 overdue=false`
+- 起動時（`dev`・`APP_PASSWORD` なし）: `WARN … APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: …`（**収録では映さないか、`.env` に `APP_PASSWORD` を入れてから起動する**）
+
+### 確かめる操作手順
+1. `.env` に `APP_PASSWORD` を入れて起動（パスワードの行を出さないため）
+2. 借りる → 返す → 端末の2行を読む（日時・レベル・クラス名・本文）
+3. 検索して DEBUG の行を見せ、`LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN` で起動し直して INFO・DEBUG が消えることを見せる
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| 貸出中の備品を古い画面からもう一度借りる | 画面: この備品は貸出中のため借りられません／ログ: `WARN … 貸出を断りました: itemId=1 status=ON_LOAN userId=3` |
+| `LoanService` の `log.info` に `user.getDisplayName()` を足して `mvnw.cmd test` | `BusinessLogTest` の「ログには利用者の名前も利用者名も出ない」が赤 |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- ログインの成功・失敗はログに残していない（利用者名を出さずに残す設計が要るため、この講座では扱わない）
+- 備品の登録・編集・削除、権限の変更はログに残していない（貸出・返却・予約に絞った）
+- 予約のルール違反（重なり）は例外で画面に返すだけで、ログには残していない
+- 開発用（`dev`）では、`APP_PASSWORD` が無いと初期パスワードがログに1回出る。開発編の間に Render に置いたアプリ（`dev` で動く）で `APP_PASSWORD` を入れていない場合、Render の Logs に出る → 第17回の README のとおり、Render には `APP_PASSWORD` を入れる
+- ログの日時は、動かしている機械の時刻帯。Render では UTC → 第11回

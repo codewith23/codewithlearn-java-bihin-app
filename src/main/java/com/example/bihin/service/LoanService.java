@@ -16,6 +16,8 @@ import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.LoanRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoanService {
 
 	public static final int DEFAULT_LOAN_DAYS = 7;
+
+	// ログを書く道具。クラスごとに1つ用意する（どのクラスが出したログかが記録される）
+	private static final Logger log = LoggerFactory.getLogger(LoanService.class);
 
 	private final LoanRepository loans;
 
@@ -51,6 +56,7 @@ public class LoanService {
 			LocalDate dueDate) {
 		Item item = items.findById(itemId).orElseThrow();
 		if (item.getStatus() != ItemStatus.AVAILABLE) {
+			log.warn("貸出を断りました: itemId={} status={} userId={}", itemId, item.getStatus(), userId);
 			throw new ItemNotAvailableException(item);
 		}
 		LocalDate today = LocalDate.now(clock);
@@ -69,7 +75,11 @@ public class LoanService {
 			r.setStatus(ReservationStatus.FULFILLED);
 		}
 		AppUser user = users.findById(userId).orElseThrow();
-		return loans.save(new Loan(item, user, today, due));
+		Loan loan = loans.save(new Loan(item, user, today, due));
+		// 業務イベントを残す。{} に値が順に入る。人を表すのは id だけ（名前や利用者名は出さない）
+		log.info("貸出: loanId={} itemId={} assetCode={} userId={} dueDate={}",
+				loan.getId(), itemId, item.getAssetCode(), userId, due);
+		return loan;
 	}
 
 	// 返却期限の指定が無ければ、今日から7日
@@ -93,6 +103,9 @@ public class LoanService {
 		if (item.getStatus() == ItemStatus.ON_LOAN) {
 			item.setStatus(ItemStatus.AVAILABLE);
 		}
+		log.info("返却: loanId={} itemId={} userId={} returnedBy={} overdue={}",
+				loanId, item.getId(), loan.getUser().getId(), actor.getId(),
+				loan.getDueDate().isBefore(loan.getReturnedAt()));
 		return loan;
 	}
 

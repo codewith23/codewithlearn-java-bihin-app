@@ -13,6 +13,8 @@ import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ReservationService {
+
+	private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
 
 	private final ReservationRepository reservations;
 
@@ -52,7 +56,10 @@ public class ReservationService {
 			throw new ReservationOverlapException();
 		}
 		AppUser user = users.findById(userId).orElseThrow();
-		return reservations.save(new Reservation(item, user, start, end));
+		Reservation reservation = reservations.save(new Reservation(item, user, start, end));
+		log.info("予約: reservationId={} itemId={} userId={} period={}..{}",
+				reservation.getId(), itemId, userId, start, end);
+		return reservation;
 	}
 
 	private void checkPeriod(LocalDate start, LocalDate end) {
@@ -78,6 +85,8 @@ public class ReservationService {
 			throw new InvalidReservationException("この予約はすでに" + reservation.getStatus().label() + "になっています");
 		}
 		reservation.setStatus(ReservationStatus.CANCELLED);
+		log.info("予約取消: reservationId={} itemId={} cancelledBy={}",
+				reservationId, reservation.getItem().getId(), actor.getId());
 		return reservation;
 	}
 

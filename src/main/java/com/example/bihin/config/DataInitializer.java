@@ -9,6 +9,8 @@ import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.env.Environment;
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Component;
 // 起動時に固定のデータを入れる
 @Component
 public class DataInitializer implements CommandLineRunner {
+
+	private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
 	private final ItemRepository items;
 
@@ -66,14 +70,15 @@ public class DataInitializer implements CommandLineRunner {
 		String password = initialPassword;
 		if (password.isBlank() && environment.matchesProfiles("prod")) {
 			// 本番では、パスワードを自動で作らない・ログにも出さない。利用者には触らず、設定を促すだけ
-			System.out.println("APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。"
+			log.warn("APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。"
 					+ "公開先の環境変数に APP_PASSWORD を設定して、起動し直してください");
 			return;
 		}
 		if (password.isBlank()) {
 			// 未設定なら、起動のたびにランダムな値を作って端末に1回だけ出す（開発用）
 			password = UUID.randomUUID().toString();
-			System.out.println("APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: " + password);
+			// パスワードをログに出すのは、開発用（dev）のこの1か所だけ。本番では上の分岐で止まり、ここへは来ない
+			log.warn("APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: {}", password);
 		}
 		saveUser("admin", "管理者", "ADMIN", password);
 		saveUser("sato", "佐藤", "USER", password);

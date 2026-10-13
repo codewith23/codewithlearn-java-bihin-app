@@ -10,6 +10,8 @@ import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.LoanRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ItemService {
+
+	private static final Logger log = LoggerFactory.getLogger(ItemService.class);
 
 	private final ItemRepository repository;
 
@@ -39,6 +43,8 @@ public class ItemService {
 
 	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
 	public Page<Item> search(String q, ItemStatus status, Pageable pageable) {
+		// DEBUG: 開発中に流れを追うためのログ。本番（INFO 以上）では出ない
+		log.debug("検索: q={} status={} page={}", q, status, pageable.getPageNumber());
 		if (status == null) {
 			return repository.searchByName(q, pageable);
 		}
