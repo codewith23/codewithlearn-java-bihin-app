@@ -32,6 +32,10 @@ public class Item implements Labeled {
         return status;
     }
 
+    public void setStatus(ItemStatus status) {
+        this.status = status;
+    }
+
     public boolean isOnLoan() {
         return status == ItemStatus.ON_LOAN;
     }

@@ -6,6 +6,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 | タグ | 回 | 内容 |
 |---|---|---|
 | `j2-16` | 第16回 Maven とプロジェクト構成 | 第5〜6回のクラスを複数のファイルとパッケージに分け、jar にして実行する |
+| `j2-17` | 第17回 JUnit で確かめる | JUnit を足し、`Item` と「借りる」のルールをテストで確かめる |
 
 ## 必要なもの
 
@@ -19,6 +20,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 | やりたいこと | Windows | Mac / Linux |
 |---|---|---|
 | コンパイルして jar を作る | `mvnw.cmd package` | `./mvnw package` |
+| テストを実行する | `mvnw.cmd test` | `./mvnw test` |
 | 作った jar を実行する | `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` | 同じ |
 | 作ったものを消す | `mvnw.cmd clean` | `./mvnw clean` |
 
@@ -29,6 +31,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 
 ```
 git checkout j2-16      ← 第16回の終了状態（＝第17回の開始状態）
+git checkout j2-17      ← 第17回の終了状態（＝第18回の開始状態）
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
@@ -41,7 +44,8 @@ mvnw / mvnw.cmd / .mvn/          Maven ラッパー
 src/main/java/                   アプリのコード
   com/example/bihin/Main.java
   com/example/bihin/domain/      備品・利用者などの「もの」を表すクラス
-src/test/java/                   テストのコード（第17回から使う）
+  com/example/bihin/service/     業務のルール（借りる など）と、その例外
+src/test/java/                   テストのコード。確かめる相手と同じパッケージに置く
 target/                          Maven が作るフォルダ（.class と jar）。git には入れない
 ```
 
@@ -105,3 +109,87 @@ target/                          Maven が作るフォルダ（.class と jar）
 | `The goal you specified requires a project to execute but there is no POM in this directory` | `pom.xml` が無いフォルダ（`src` の中など）で `mvnw` を実行した | `pom.xml` があるフォルダへ移動する |
 | 実行結果の日本語が `���i�ꗗ�i4���j` のように崩れる | Windows で、出力を UTF-8 として読む端末（Git Bash など）を使っている。Java は Windows の文字コードで出力している | `java -Dstdout.encoding=UTF-8 -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-16` で、この回の終了状態に戻せる |
+
+---
+
+## 第17回（j2-17）JUnit で確かめる
+
+開始状態: `j2-16`。
+
+### この回で変えた箇所
+
+| ファイル | 内容 |
+|---|---|
+| `pom.xml` | `<dependencies>` に JUnit（`junit-jupiter` 6.0.3）を足した。`<scope>test</scope>` なので、テストのときだけ使われる |
+| `domain/Item.java` | 状態を変える `setStatus` を足した（第9回で足したもの） |
+| `service/ItemNotAvailableException.java` | 利用可能でない備品を借りようとしたときの例外。第9回のもの |
+| `service/LoanService.java` | `borrow(Item item)`。第9回で `Main` に書いた `borrow` を、クラスに移した |
+| `src/test/java/…/domain/ItemTest.java` | `Item` のテスト4件 |
+| `src/test/java/…/domain/UserTest.java` | 利用者のテスト1件 |
+| `src/test/java/…/service/LoanServiceTest.java` | 「借りる」のテスト3件。例外を `assertThrows` で確かめる |
+
+- JUnit の版は 6.0.3 です。開発編（Spring Boot 4.1）が使う版に合わせています。`@Test`・`assertEquals`・`assertThrows` の書き方は JUnit 5 と同じです
+- テストのコードは `src/test/java` に、確かめる相手と同じパッケージで置きます（`domain/Item.java` のテストは `src/test/java/com/example/bihin/domain/ItemTest.java`）
+
+### テストの書き方の決まり（このプロジェクトの方針）
+
+- クラスの名前は「確かめる相手 + `Test`」（`ItemTest`）。Maven は、名前が `Test` で終わるクラスをテストとして探します
+- メソッドの名前は、日本語で「何をしたら、どうなるか」を書く（`貸出中の備品は借りられない`）。失敗したときに、この名前がそのまま表示されます。開発編の配布コードも同じ方針です
+- 中身は、準備 → 実行 → 検証 の3段に分け、空行で区切る
+- `assertEquals(期待する値, 実際の値)` の順で書く。逆にしても合否は同じですが、失敗したときの表示（`expected`／`but was`）が逆になります
+
+### 確認手順
+
+1. `mvnw.cmd test`（Mac / Linux は `./mvnw test`）を実行する。終わりのほうに次のように出る
+
+```
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] BUILD SUCCESS
+```
+
+2. `mvnw.cmd package` でも、jar を作る前にテストが動く。テストが1件でも失敗すると、jar は作られない
+3. `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` の表示は、第16回と同じ5行
+
+### わざと失敗させて読む
+
+`ItemTest.java` の20行目の期待する値を、`"三脚（撮影機材）8000 円"`（`円` の前に空白）に変えて、`mvnw.cmd test` を実行します。
+
+```
+[ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.113 s <<< FAILURE! -- in com.example.bihin.domain.ItemTest
+[ERROR] com.example.bihin.domain.ItemTest.文字列にすると名前とカテゴリと価格が並ぶ -- Time elapsed: 0.062 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円> but was: <三脚（撮影機材）8000円>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	（中略）
+	at com.example.bihin.domain.ItemTest.文字列にすると名前とカテゴリと価格が並ぶ(ItemTest.java:20)
+```
+
+```
+[ERROR] Failures:
+[ERROR]   ItemTest.文字列にすると名前とカテゴリと価格が並ぶ:20 expected: <三脚（撮影機材）8000 円> but was: <三脚（撮影機材）8000円>
+[ERROR] Tests run: 8, Failures: 1, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+```
+
+読む順番は次のとおりです。
+
+1. 終わりのほうの `Failures:` の下の1行を見る。「どのテストの（`ItemTest.文字列にすると…`）、何行目で（`:20`）、何を期待して（`expected`）、実際は何だったか（`but was`）」が1行に入っています
+2. `expected` と `but was` を見比べる。ここでは、`円` の前の空白だけが違います
+3. 直すのがテストの側か、アプリのコードの側かを決める。今回はテストの期待する値を変えたので、テストを元に戻します
+
+確かめたら、20行目を元に戻します（`git checkout j2-17 -- src/test` でも戻せます）。
+
+### 想定失敗と復帰
+
+どれも、制作時に実際に起こして確かめたものです。
+
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `Expected com.example.bihin.service.ItemNotAvailableException to be thrown, but nothing was thrown.` | `assertThrows` で確かめた処理が、例外を投げなかった（`LoanService.borrow` の `if`〜`throw` を消した場合） | アプリのコードの側で、例外を投げる条件を見直す |
+| テストは通るのに、`Tests run:` の数が1つ少ない（8 → 7） | テストのメソッドに `@Test` が付いていない。付いていないメソッドは、エラーにならず、ただ実行されない | `@Test` を付ける。数が合っているかを毎回見る |
+| テストは通るのに、あるクラスのテストが1件も実行されない（`Running …UserTest` の行が出ない） | テストのクラスの名前が `Test` で終わっていない（`UserCheck` など） | クラスとファイルの名前を `UserTest` のように直す |
+| `ItemTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | `pom.xml` に JUnit の `<dependency>` が無い | `<dependencies>` を戻す |
+| `src/main/java/…/UserTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | テストのファイルを `src/main/java` に置いた。JUnit は `scope` が `test` なので、`src/test/java` のコードからしか使えない | ファイルを `src/test/java` の同じパッケージへ移す |
+| `mvnw.cmd package` をしたのに jar ができない | テストが失敗している（`BUILD FAILURE`）。`package` は、テストが通ってから jar を作る | 失敗したテストを直してから、もう一度 `package` |
+| 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-17` で、この回の終了状態に戻せる |
