@@ -1,8 +1,11 @@
 package com.example.bihin.web;
 
+import java.security.Principal;
+
+import com.example.bihin.domain.AppUser;
+import com.example.bihin.service.AppUserService;
 import com.example.bihin.service.InvalidReservationException;
 import com.example.bihin.service.ItemService;
-import com.example.bihin.service.LoanService;
 import com.example.bihin.service.ReservationOverlapException;
 import com.example.bihin.service.ReservationService;
 import com.example.bihin.service.TodayService;
@@ -22,15 +25,15 @@ public class ReservationController {
 
 	private final ItemService itemService;
 
-	private final LoanService loanService;
+	private final AppUserService userService;
 
 	private final TodayService todayService;
 
 	public ReservationController(ReservationService reservationService, ItemService itemService,
-			LoanService loanService, TodayService todayService) {
+			AppUserService userService, TodayService todayService) {
 		this.reservationService = reservationService;
 		this.itemService = itemService;
-		this.loanService = loanService;
+		this.userService = userService;
 		this.todayService = todayService;
 	}
 
@@ -38,7 +41,6 @@ public class ReservationController {
 	public String newForm(@PathVariable Long id, Model model) {
 		model.addAttribute("item", itemService.get(id));
 		model.addAttribute("reservations", reservationService.activeOf(id));
-		model.addAttribute("users", loanService.allUsers());
 		model.addAttribute("today", todayService.today());
 		return "reservations/form";
 	}
@@ -46,9 +48,10 @@ public class ReservationController {
 	// 成功したら詳細へ、ルール違反なら理由を付けて予約画面へ戻す
 	@PostMapping("/items/{id}/reservations")
 	public String reserve(@PathVariable Long id, ReservationForm form,
-			RedirectAttributes ra) {
+			Principal principal, RedirectAttributes ra) {
+		AppUser me = userService.getByUsername(principal.getName());
 		try {
-			reservationService.reserve(id, form.userId(), form.startDate(), form.endDate());
+			reservationService.reserve(id, me.getId(), form.startDate(), form.endDate());
 			ra.addFlashAttribute("message", "予約しました");
 			return "redirect:/items/" + id;
 		} catch (ReservationOverlapException | InvalidReservationException e) {

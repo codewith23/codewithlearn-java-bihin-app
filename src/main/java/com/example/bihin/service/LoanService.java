@@ -111,9 +111,4 @@ public class LoanService {
 		return loans.findByUserIdOrderByLoanedAtDesc(userId);
 	}
 
-	// 借りる人・予約する人の選択肢。第17回でログインした本人に置き換える
-	public List<AppUser> allUsers() {
-		return users.findAll();
-	}
-
 }

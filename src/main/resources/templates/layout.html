@@ -15,6 +15,10 @@
 		<a th:href="@{/items}">備品一覧</a>
 		<a th:href="@{/my}">自分の履歴</a>
 	</nav>
+	<!-- ログアウトは POST。th:action が CSRF 対策のトークンを自動で入れる -->
+	<form th:action="@{/logout}" method="post" class="logout">
+		<button type="submit">ログアウト</button>
+	</form>
 </header>
 </body>
 </html>

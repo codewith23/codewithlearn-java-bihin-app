@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-16` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-17` で残しています。
 
 ## 起動
 
@@ -38,6 +38,12 @@ git checkout main       ← 最新
 | `.env.example` | 本番で必要な環境変数の名前だけ。値は Render の画面で入れる |
 
 秘密情報（パスワード・接続文字列）はこのリポジトリに一切入れません。
+
+### 開発編（第1〜22回）の間の公開
+開発編の間は `render.yaml` を使いません。Render の画面で New → Web Service を選び、このリポジトリを Docker で動かします（第1回の手順）。
+環境変数を何も設定しなければ既定のプロファイルで起動し、データベースはアプリに組み込みの H2（メモリ内）です。**再起動するとデータは消えます**（無料プランは15分アクセスが無いと停止するので、そのたびに初期の4件に戻ります）。
+第17回（ログイン）以降は、Render の Environment に `APP_PASSWORD`（初期の利用者のパスワード）を1つだけ足します（第17回の節を参照）。
+`render.yaml`（Blueprint）と Neon を使う本格的な公開は、公開・運用編の第4回からです。第1〜15回の節に `render.yaml` や `prod` プロファイルでの公開に触れた箇所があっても、開発編の間はこの方式で進めます。
 
 ---
 
@@ -569,3 +575,73 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 | 編集で名前だけ変えたいのに「状態は変えられません」と出る | 状態の `select` を今の状態から動かしてしまった | 状態はそのままにして更新する（貸出中なら「貸出中」のまま） |
 | 自分の予約があるのに借りられない | `borrow` に渡した `userId` と予約の `userId` が違う | 「借りる人」の `select` で予約した本人を選ぶ |
 | 永続 DB で起動時に `reservations` の作成に失敗する | 古い定義のテーブルが残っている | ローカルは H2 なので再起動。Neon の開発ブランチなら `reservations` を消してから起動（`ddl-auto=update` が作り直す） |
+
+---
+
+## 第17回（j3-17）ログイン
+
+「だれが操作しているか」をアプリが知るようにします。借りる人・予約する人を `select` で選ぶのをやめ、ログインした本人に置き換えます。
+
+### この回で変えた箇所
+- `pom.xml`: `spring-boot-starter-security`（とテスト用の `-security-test`）
+- `config/SecurityConfig.java`: `SecurityFilterChain`（ログイン画面・CSS・`/actuator/health` 以外はログインが必要、ログイン画面は `/login`、ログアウト後は `/login?logout`）と `PasswordEncoder`（BCrypt）
+- `service/LoginUserDetailsService.java`: `UserDetailsService` の実装。利用者名で `users` を探し、ハッシュと権限を Spring Security に渡す
+- `domain/AppUser.java`: `passwordHash` 列（`password_hash`）。`repository/AppUserRepository.java`: `findByUsername`
+- `service/AppUserService.java`: `getByUsername`（ログイン中の利用者名 → 利用者の記録）
+- `config/DataInitializer.java`: 初期の利用者3人のパスワードを、環境変数 `APP_PASSWORD` から受け取ってハッシュで保存。未設定なら起動のたびにランダムな値を作り、端末に1回だけ表示する
+- `application.properties`: `app.initial-password=${APP_PASSWORD:}`。`.env.example` に `APP_PASSWORD`
+- `web/LoginController.java`・`templates/login.html`: ログイン画面
+- `web/LoanController.java`・`ReservationController.java`・`MyController.java`・`HomeController.java`: 引数の `Principal`（ログイン中の利用者）から本人を決める。`LoanForm`・`ReservationForm` から `userId` を削除
+- `templates/items/detail.html`・`reservations/form.html`・`my.html`: 利用者の `select` を削除。`templates/layout.html`: 「ログアウト」ボタン。`templates/index.html`: 「○○ さんとしてログインしています」
+- テスト: 画面のテストに `@WithMockUser`（ログイン済みとして実行）と `.with(csrf())`（POST にトークンを付ける）。`LoginTest`（8本）、`LoanControllerTest` に1本
+
+### ログインの流れ
+1. ログインしていない人が `/items` を開く → Spring Security が `/login` へ送る
+2. 利用者名とパスワードを `POST /login` → Spring Security が `LoginUserDetailsService.loadUserByUsername` を呼ぶ
+3. 返ってきたハッシュと、入力されたパスワードを `PasswordEncoder` で照合する。合えばセッションに「この人はログイン済み」と記録
+4. 以降のリクエストでは、Controller の引数 `Principal` で利用者名を受け取れる
+
+照合もセッションの管理も Spring Security が行います。自分で書くのは「利用者をどこから探すか」（`UserDetailsService`）と「どの URL を守るか」（`SecurityFilterChain`）だけです。
+
+### パスワードの扱い
+- DB に保存するのは BCrypt の**ハッシュ**だけ。ハッシュから元のパスワードは求められない。同じパスワードでも、保存のたびに違うハッシュになる（ソルト）
+- 初期のパスワードはコードにも設定ファイルにも書かない。起動時に環境変数 `APP_PASSWORD` で渡す
+
+```
+set APP_PASSWORD=自分で決めた値        （Windows のコマンドプロンプト）
+$env:APP_PASSWORD="自分で決めた値"     （PowerShell）
+export APP_PASSWORD=自分で決めた値     （Mac / Linux）
+```
+
+- 設定せずに起動すると、端末に「APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: …」と1回だけ出る。その値で `admin`・`sato`・`tanaka` のどれでもログインできる（3人とも同じ値。起動のたびに変わる）
+- Render に置いている場合は、サービスの Environment → Add variable で `APP_PASSWORD` を足す（値は画面で入力）。足さなくても起動はするが、パスワードは再起動のたびに変わり、Logs から読むことになる
+
+### CSRF
+ログイン中の人に、別のサイトから勝手に POST を送らせる攻撃を防ぐ仕組みです。Spring Security は画面ごとにトークンを発行し、POST にそのトークンが無ければ 403 で止めます。
+フォームを `th:action` で書いていれば、hidden の `_csrf` が自動で入ります（ブラウザで「ページのソースを表示」すると見える）。
+
+### 学習用の最小構成で、足りないもの
+- 利用者の登録画面・パスワードの変更や再設定が無い（初期の3人だけ。3人が同じ初期パスワード）
+- ログインの試行回数の制限が無い
+- 権限による出し分けはまだ無い（だれでも備品を編集・削除でき、他人の貸出を返却できる）。第18回で足す
+
+### 確認手順
+1. `APP_PASSWORD` を設定して起動（または、設定せずに起動して端末に出た値を控える）
+2. http://localhost:8080/items を開く → ログイン画面へ送られる
+3. `sato` と違うパスワード →「利用者名かパスワードが違います」
+4. `sato` と正しいパスワード → トップに「佐藤 さんとしてログインしています」
+5. 備品の詳細で「借りる」→ 借りる人の選択が無く、佐藤として貸し出される。「自分の履歴」に出る
+6. 「ログアウト」→ ログイン画面に「ログアウトしました」。`tanaka` でログインすると「自分の履歴」は空
+7. http://localhost:8080/actuator/health はログインなしで見られる（Render の生存確認用）
+8. `mvnw.cmd test` が緑（テスト80件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| POST がすべて 403 | フォームを `action="..."` で書いた（トークンが入らない） | `th:action="@{...}"` にする |
+| テストの POST が 403 | `.with(csrf())` が無い | `post(...).with(csrf())` |
+| テストが `/login` へのリダイレクトで失敗 | ログインしていない状態で実行している | クラスかメソッドに `@WithMockUser(username = "sato")` |
+| ログイン後に 500（`NoSuchElementException`） | `@WithMockUser` の利用者名が `users` に無い | `admin`・`sato`・`tanaka` のどれかにする |
+| 正しいはずのパスワードで入れない | 起動し直してランダムな値が変わった／環境変数を設定した端末と起動した端末が違う | 端末の表示を見直す。`APP_PASSWORD` を設定した同じ端末で起動する |
+| CSS が当たらないログイン画面 | `/css/**` を `permitAll` にしていない | `SecurityConfig` の `requestMatchers` を確認 |
+| Render で Deploy failed（生存確認に失敗） | `/actuator/health` にログインが必要になっている | `permitAll` に `/actuator/health` を入れる |

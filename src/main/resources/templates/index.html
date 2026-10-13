@@ -5,7 +5,7 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
 	<h1>備品アプリ</h1>
-	<p>今日は <span th:text="${todayText}">2026/10/07</span> です。</p>
+	<p><span th:text="${me.displayName}">佐藤</span> さんとしてログインしています。今日は <span th:text="${todayText}">2026/10/07</span> です。</p>
 
 	<p th:if="${overdueCount > 0}" class="alert" th:text="|延滞 ${overdueCount} 件があります。返却を確認してください。|">延滞 1 件</p>
 

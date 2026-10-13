@@ -4,15 +4,7 @@
 <body>
 <header th:replace="~{layout :: header}"></header>
 <main>
-	<h1>自分の履歴</h1>
-	<!-- ログインがまだ無いので、だれの履歴かを選ぶ（第17回でログインした本人に置き換える） -->
-	<form th:action="@{/my}" method="get" class="search">
-		<select name="userId">
-			<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}"
-					th:selected="${u.id == userId}">佐藤</option>
-		</select>
-		<button type="submit">表示</button>
-	</form>
+	<h1><span th:text="${me.displayName}">佐藤</span> さんの履歴</h1>
 
 	<h2>予約</h2>
 	<p th:if="${reservations.isEmpty()}" class="empty">予約はありません。</p>

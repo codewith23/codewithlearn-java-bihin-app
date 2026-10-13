@@ -1,5 +1,9 @@
 package com.example.bihin.web;
 
+import java.security.Principal;
+
+import com.example.bihin.domain.AppUser;
+import com.example.bihin.service.AppUserService;
 import com.example.bihin.service.ItemNotAvailableException;
 import com.example.bihin.service.ItemReservedException;
 import com.example.bihin.service.LoanAlreadyReturnedException;
@@ -16,15 +20,20 @@ public class LoanController {
 
 	private final LoanService loanService;
 
-	public LoanController(LoanService loanService) {
+	private final AppUserService userService;
+
+	public LoanController(LoanService loanService, AppUserService userService) {
 		this.loanService = loanService;
+		this.userService = userService;
 	}
 
+	// Principal: ログイン中の利用者。Spring Security が用意して渡してくれる
 	@PostMapping("/items/{id}/loans")
 	public String borrow(@PathVariable Long id, LoanForm form,
-			RedirectAttributes ra) {
+			Principal principal, RedirectAttributes ra) {
+		AppUser me = userService.getByUsername(principal.getName());
 		try {
-			loanService.borrow(id, form.userId(), form.dueDate());
+			loanService.borrow(id, me.getId(), form.dueDate());
 			ra.addFlashAttribute("message", "貸し出しました");
 		} catch (ItemNotAvailableException | ItemReservedException e) {
 			String msg = e.getMessage();

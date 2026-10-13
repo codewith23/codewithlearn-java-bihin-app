@@ -21,12 +21,6 @@
 
 	<form th:action="@{/items/{id}/reservations(id=${item.id})}" method="post" class="panel">
 		<p>
-			<label for="userId">予約する人</label><br>
-			<select id="userId" name="userId">
-				<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}">佐藤</option>
-			</select>
-		</p>
-		<p>
 			<label for="startDate">開始日</label><br>
 			<input type="date" id="startDate" name="startDate" th:value="${today}">
 		</p>

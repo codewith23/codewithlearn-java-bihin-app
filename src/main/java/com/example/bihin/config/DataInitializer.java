@@ -1,5 +1,7 @@
 package com.example.bihin.config;
 
+import java.util.UUID;
+
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
@@ -7,10 +9,12 @@ import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-// 起動時に固定のデータを入れる。すでに備品があれば何もしない
+// 起動時に固定のデータを入れる
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -20,14 +24,24 @@ public class DataInitializer implements CommandLineRunner {
 
 	private final AppUserRepository users;
 
-	public DataInitializer(ItemRepository items, CategoryRepository categories, AppUserRepository users) {
+	private final PasswordEncoder passwordEncoder;
+
+	private final String initialPassword;
+
+	// @Value: application.properties の app.initial-password（＝環境変数 APP_PASSWORD）を受け取る
+	public DataInitializer(ItemRepository items, CategoryRepository categories, AppUserRepository users,
+			PasswordEncoder passwordEncoder, @Value("${app.initial-password:}") String initialPassword) {
 		this.items = items;
 		this.categories = categories;
 		this.users = users;
+		this.passwordEncoder = passwordEncoder;
+		this.initialPassword = initialPassword;
 	}
 
 	@Override
 	public void run(String... args) {
+		saveUsers();
+		// すでに備品があれば、備品とカテゴリは入れない
 		if (items.count() > 0) {
 			return;
 		}
@@ -35,14 +49,31 @@ public class DataInitializer implements CommandLineRunner {
 		Category camera = categories.save(new Category("撮影機材"));
 		Category tool = categories.save(new Category("工具"));
 
-		users.save(new AppUser("admin", "管理者", "ADMIN"));
-		users.save(new AppUser("sato", "佐藤", "USER"));
-		users.save(new AppUser("tanaka", "田中", "USER"));
-
 		items.save(new Item("プロジェクター", "PJ-001", video));
 		items.save(new Item("デジタルカメラ", "CAM-001", camera));
 		items.save(new Item("電動ドライバー", "TOOL-001", tool));
 		items.save(new Item("三脚", "CAM-002", camera));
+	}
+
+	// 初期の利用者3人。パスワードはコードに書かず、起動時に環境変数から受け取る
+	private void saveUsers() {
+		String password = initialPassword;
+		if (password.isBlank()) {
+			// 未設定なら、起動のたびにランダムな値を作って端末に1回だけ出す（開発用）
+			password = UUID.randomUUID().toString();
+			System.out.println("APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: " + password);
+		}
+		saveUser("admin", "管理者", "ADMIN", password);
+		saveUser("sato", "佐藤", "USER", password);
+		saveUser("tanaka", "田中", "USER", password);
+	}
+
+	// いなければ作る。パスワードは起動のたびに、ハッシュにして入れ直す
+	private void saveUser(String username, String displayName, String role, String password) {
+		AppUser user = users.findByUsername(username)
+			.orElseGet(() -> new AppUser(username, displayName, role));
+		user.setPasswordHash(passwordEncoder.encode(password));
+		users.save(user);
 	}
 
 }

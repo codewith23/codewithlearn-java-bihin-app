@@ -2,6 +2,7 @@ package com.example.bihin.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -28,12 +29,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 // 今日は 2026/10/07 に固定
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "sato")
 @Import(FixedClockConfig.class)
 @Transactional
 class ReservationControllerTest {
@@ -82,8 +85,7 @@ class ReservationControllerTest {
 
 	@Test
 	void 予約すると詳細へ戻り予約状況に出る() throws Exception {
-		mockMvc.perform(post("/items/" + item.getId() + "/reservations")
-				.param("userId", sato.getId().toString())
+		mockMvc.perform(post("/items/" + item.getId() + "/reservations").with(csrf())
 				.param("startDate", "2026-10-20")
 				.param("endDate", "2026-10-22"))
 			.andExpect(status().is3xxRedirection())
@@ -99,8 +101,7 @@ class ReservationControllerTest {
 	void 重なる期間で予約しようとするとエラーのフラッシュで予約画面へ戻る() throws Exception {
 		reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
 
-		mockMvc.perform(post("/items/" + item.getId() + "/reservations")
-				.param("userId", sato.getId().toString())
+		mockMvc.perform(post("/items/" + item.getId() + "/reservations").with(csrf())
 				.param("startDate", "2026-10-12")
 				.param("endDate", "2026-10-13"))
 			.andExpect(status().is3xxRedirection())
@@ -110,8 +111,7 @@ class ReservationControllerTest {
 
 	@Test
 	void 日付を入れずに送ると入力を促す() throws Exception {
-		mockMvc.perform(post("/items/" + item.getId() + "/reservations")
-				.param("userId", sato.getId().toString()))
+		mockMvc.perform(post("/items/" + item.getId() + "/reservations").with(csrf()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(flash().attribute("error", "開始日と終了日を入力してください"));
 	}
@@ -121,7 +121,7 @@ class ReservationControllerTest {
 		Reservation r = reservationService.reserve(item.getId(), sato.getId(), TODAY.plusDays(3),
 				TODAY.plusDays(5));
 
-		mockMvc.perform(post("/reservations/" + r.getId() + "/cancel")
+		mockMvc.perform(post("/reservations/" + r.getId() + "/cancel").with(csrf())
 				.param("itemId", item.getId().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items/" + item.getId()))
@@ -134,8 +134,7 @@ class ReservationControllerTest {
 	void 他人の予約と重なる期間で借りようとするとエラーのフラッシュで詳細へ戻る() throws Exception {
 		reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
 
-		mockMvc.perform(post("/items/" + item.getId() + "/loans")
-				.param("userId", sato.getId().toString())
+		mockMvc.perform(post("/items/" + item.getId() + "/loans").with(csrf())
 				.param("dueDate", "2026-10-14"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items/" + item.getId()))
@@ -146,7 +145,7 @@ class ReservationControllerTest {
 	void 自分の履歴に予約と貸出が出る() throws Exception {
 		reservationService.reserve(item.getId(), sato.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
 
-		mockMvc.perform(get("/my").param("userId", sato.getId().toString()))
+		mockMvc.perform(get("/my"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("スクリーン")))
 			.andExpect(content().string(containsString("予約中")))

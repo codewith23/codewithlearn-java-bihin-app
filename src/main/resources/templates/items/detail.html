@@ -40,15 +40,9 @@
 			<button type="submit">返却する</button>
 		</form>
 	</div>
-	<!-- 利用可能なら「借りる」フォーム。借りる人は select で選ぶ（第17回でログインした本人に置き換える） -->
+	<!-- 利用可能なら「借りる」フォーム。借りる人はログインした本人（フォームでは送らない） -->
 	<form th:if="${item.status.name() == 'AVAILABLE'}" th:action="@{/items/{id}/loans(id=${item.id})}"
 			method="post" class="panel">
-		<p>
-			<label for="userId">借りる人</label><br>
-			<select id="userId" name="userId">
-				<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}">佐藤</option>
-			</select>
-		</p>
 		<p>
 			<label for="dueDate">返却期限</label><br>
 			<input type="date" id="dueDate" name="dueDate" th:value="${defaultDueDate}">

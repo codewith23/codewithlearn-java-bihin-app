@@ -71,7 +71,6 @@ public class ItemController {
 		model.addAttribute("currentLoan", loanService.currentLoanOf(id).orElse(null));
 		model.addAttribute("loans", loanService.historyOf(id));
 		model.addAttribute("reservations", reservationService.activeOf(id));
-		model.addAttribute("users", loanService.allUsers());
 		model.addAttribute("today", todayService.today());
 		model.addAttribute("defaultDueDate", loanService.defaultDueDate());
 		return "items/detail";
