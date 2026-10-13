@@ -9,9 +9,12 @@ import com.example.bihin.domain.AppUser;
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.domain.Loan;
+import com.example.bihin.domain.Reservation;
+import com.example.bihin.domain.ReservationStatus;
 import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.LoanRepository;
+import com.example.bihin.repository.ReservationRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +32,16 @@ public class LoanService {
 
 	private final AppUserRepository users;
 
+	private final ReservationRepository reservations;
+
 	private final Clock clock;
 
-	public LoanService(LoanRepository loans, ItemRepository items, AppUserRepository users, Clock clock) {
+	public LoanService(LoanRepository loans, ItemRepository items, AppUserRepository users,
+			ReservationRepository reservations, Clock clock) {
 		this.loans = loans;
 		this.items = items;
 		this.users = users;
+		this.reservations = reservations;
 		this.clock = clock;
 	}
 
@@ -45,10 +52,22 @@ public class LoanService {
 		if (item.getStatus() != ItemStatus.AVAILABLE) {
 			throw new ItemNotAvailableException(item);
 		}
-		item.setStatus(ItemStatus.ON_LOAN);
-		AppUser user = users.findById(userId).orElseThrow();
 		LocalDate today = LocalDate.now(clock);
 		LocalDate due = dueOrDefault(dueDate);
+		// 借りる期間（今日〜返却期限）と重なる予約を確かめる
+		List<Reservation> overlapping =
+				reservations.findActiveOverlapping(itemId, today, due);
+		for (Reservation r : overlapping) {
+			if (!r.getUser().getId().equals(userId)) {
+				throw new ItemReservedException(r);
+			}
+		}
+		item.setStatus(ItemStatus.ON_LOAN);
+		// ここまで来たら、重なっているのは自分の予約だけ。予約どおり借りたので「貸出済み」にする
+		for (Reservation r : overlapping) {
+			r.setStatus(ReservationStatus.FULFILLED);
+		}
+		AppUser user = users.findById(userId).orElseThrow();
 		return loans.save(new Loan(item, user, today, due));
 	}
 
@@ -85,7 +104,11 @@ public class LoanService {
 		return loans.findByItemIdAndReturnedAtIsNull(itemId);
 	}
 
-	// 借りる人の選択肢。第17回でログインした本人に置き換える
+	public List<Loan> loansOf(Long userId) {
+		return loans.findByUserIdOrderByLoanedAtDesc(userId);
+	}
+
+	// 借りる人・予約する人の選択肢。第17回でログインした本人に置き換える
 	public List<AppUser> allUsers() {
 		return users.findAll();
 	}

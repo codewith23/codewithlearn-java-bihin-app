@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-15` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-16` で残しています。
 
 ## 起動
 
@@ -498,3 +498,62 @@ public Loan borrow(Long itemId, Long userId,
 | 「借りる」を押しても状態が変わらない | `LoanService` に `@Transactional` が無い | クラスに付ける。`item.setStatus` は保存を呼ばなくてもトランザクションの終わりに UPDATE される |
 | テストで今日の日付がずれる | `FixedClockConfig` を `@Import` していない | `@Import(FixedClockConfig.class)` を付ける。`@Primary` の `Clock` が優先される |
 | 備品を削除すると 500 | 貸出の記録（`loans`）がその備品を参照している | 貸出がある備品は「廃棄」にする。削除の扱いは第19回・第21回 |
+
+---
+
+## 第16回（j3-16）予約 — 期間の重なりを扱う
+
+「先の予定を押さえる」予約を足します。この回の中心は、Java 編の第14回で書いた**期間の重なり判定**を、DB の検索と業務ルールに使うことです。
+
+### この回で変えた箇所
+- `domain/Reservation.java`・`ReservationStatus.java`: 予約の記録（`@Table(name = "reservations")`）。`item`・`user`・`startDate`・`endDate`・`status`（`ACTIVE` 予約中／`FULFILLED` 貸出済み／`CANCELLED` 取消）・`createdAt`。`overlaps(from, to)`、`isExpired(today)`
+- `repository/ReservationRepository.java`: `findActiveOverlapping(itemId, from, to)`（期間が重なる「予約中」の予約）、詳細画面用・自分の履歴用の検索
+- `service/ReservationService.java`: `reserve`（日付 → 備品 → 重なり の順に確かめてから保存）・`cancel`・`activeOf`・`reservationsOf`
+- `service/ReservationOverlapException.java`・`InvalidReservationException.java`・`ItemReservedException.java`: ルール違反を表す例外
+- `service/LoanService.java`: `borrow` に「借りる期間（今日〜返却期限）と重なる予約」の確認を追加。他人の予約なら止め、自分の予約なら借りられて予約は「貸出済み」になる。`loansOf(userId)`
+- `web/ReservationController.java`・`ReservationForm.java`: `GET /items/{id}/reservations/new`（予約画面）、`POST /items/{id}/reservations`（予約）、`POST /reservations/{id}/cancel`（取消）
+- `web/MyController.java`・`templates/my.html`: `GET /my`（自分の履歴。予約と貸出の一覧）
+- `templates/reservations/form.html`: 予約画面。`templates/items/detail.html`: 「予約状況」と「予約する」リンク。`templates/layout.html`: ナビに「自分の履歴」
+- `ReservationTest`（4本）・`ReservationServiceTest`（10本）・`ReservationControllerTest`（7本）、`LoanServiceTest` に3本
+
+### 期間の重なり判定
+開始日も終了日も「その日を含む」と決めます。2つの期間 A・B が重なるのは、次の2つが両方成り立つときです。
+
+```
+A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
+```
+
+「重ならない場合（A が B より完全に前／完全に後）」を考え、その否定を取ると覚えやすくなります。
+同じ条件を2か所に書いています。Java の `Reservation.overlaps`（単体テストで確かめる用）と、JPQL の `r.startDate <= :to and r.endDate >= :from`（DB で絞る用）です。
+
+### 業務ルール（設計メモ `docs/design.md` の 2 と 3）
+| ルール | 守っている場所 | 違反したとき |
+|---|---|---|
+| 同じ備品の「予約中」の予約どうしは期間が重ならない（自分の予約どうしでも） | `ReservationService.reserve` | `ReservationOverlapException`「この期間はすでに予約が入っています」 |
+| 借りる期間（今日〜返却期限）が他人の予約と重なるなら借りられない | `LoanService.borrow` | `ItemReservedException`「ほかの人の予約（…〜…）と重なるため借りられません」 |
+| 自分の予約と重なるなら借りられ、その予約は「貸出済み」になる | `LoanService.borrow` | — |
+| 開始日は今日以降、終了日は開始日以降。廃棄済みの備品は予約できない | `ReservationService.reserve` | `InvalidReservationException` |
+
+### 設計上の決めごと
+- 「期間が過ぎた予約」は状態を書き換えず、`Reservation.isExpired(today)` で毎回計算して「（期間終了）」と表示する。延滞を状態として持たないのと同じ理由（いつ切り替えるかという仕事が増える）。過ぎた予約は今日以降の期間と重ならないので、貸出や新しい予約のじゃまにはならない
+- 貸出中の備品も、先の期間は予約できる。いまの貸出の返却期限と予約の期間が重なるかどうかは確かめない（早く返ることもあるため）。返っていなければ、予約した人が借りるときに「貸出中」で止まる
+- ログインがまだ無いので、予約する人と「自分の履歴」の対象は `select` で選ぶ。第17回でログインした本人に置き換える
+- 日付の検査（今日以降か）を Bean Validation の `@FutureOrPresent` ではなく Service に書いたのは、テストで「今日」を固定している `Clock` を使うため
+
+### 確認手順
+1. プロジェクターの詳細 →「予約する」→ 予約する人に田中、開始日と終了日を3日後〜5日後にして「予約する」→ 詳細の「予約状況」に出る
+2. もう一度「予約する」→ 佐藤で、5日後〜8日後 →「この期間はすでに予約が入っています」（5日後が重なる）。6日後〜8日後なら予約できる
+3. 詳細の「借りる」で、借りる人を佐藤、返却期限を既定（7日後）のまま「借りる」→「ほかの人の予約（…）と重なるため借りられません」
+4. 返却期限を2日後にして「借りる」→ 借りられる（予約の前日までに返す）
+5. 「返却する」のあと、借りる人を田中、返却期限を5日後にして「借りる」→ 借りられ、「予約状況」から田中の予約が消える。ナビの「自分の履歴」で田中を選ぶと、その予約が「貸出済み」
+6. 「自分の履歴」で佐藤を選び、予約を「取り消す」→ 状態が「取消」
+7. `mvnw.cmd test` が緑（テスト63件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 隣り合う予約（5日まで／6日から）が「重なる」と言われる | 比較を `<` と `<=` で取り違えた、または「終了日を含まない」つもりで書いた | 両端を含むなら `開始 <= 相手の終了 かつ 相手の開始 <= 終了`。`ReservationTest` の3本で確かめる |
+| `QuerySyntaxException`（`@Query` の中） | JPQL はテーブル名・列名ではなく Entity 名・フィールド名で書く | `Reservation`・`startDate` のように Java 側の名前にする |
+| 開始日・終了日が `null` のまま届く | `ReservationForm` に `@DateTimeFormat(iso = ISO.DATE)` が無い／`input` の `name` が違う | `name="startDate"`・`name="endDate"` と record の名前を揃える |
+| 自分の予約があるのに借りられない | `borrow` に渡した `userId` と予約の `userId` が違う | 「借りる人」の `select` で予約した本人を選ぶ |
+| 永続 DB で起動時に `reservations` の作成に失敗する | 古い定義のテーブルが残っている | ローカルは H2 なので再起動。Neon の開発ブランチなら `reservations` を消してから起動（`ddl-auto=update` が作り直す） |

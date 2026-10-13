@@ -128,3 +128,18 @@ label {
 	padding: 0.75rem 1rem;
 	margin-bottom: 1rem;
 }
+
+.reservation-active {
+	background: #e3f0ff;
+	color: #1a4f8a;
+}
+
+.reservation-fulfilled {
+	background: #e6f4ea;
+	color: #1e6b35;
+}
+
+.reservation-cancelled {
+	background: #eee;
+	color: #666;
+}

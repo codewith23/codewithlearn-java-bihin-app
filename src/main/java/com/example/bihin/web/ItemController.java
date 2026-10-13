@@ -6,6 +6,7 @@ import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.service.ItemService;
 import com.example.bihin.service.LoanService;
+import com.example.bihin.service.ReservationService;
 import com.example.bihin.service.TodayService;
 
 import jakarta.validation.Valid;
@@ -29,11 +30,15 @@ public class ItemController {
 
 	private final LoanService loanService;
 
+	private final ReservationService reservationService;
+
 	private final TodayService todayService;
 
-	public ItemController(ItemService itemService, LoanService loanService, TodayService todayService) {
+	public ItemController(ItemService itemService, LoanService loanService,
+			ReservationService reservationService, TodayService todayService) {
 		this.itemService = itemService;
 		this.loanService = loanService;
+		this.reservationService = reservationService;
 		this.todayService = todayService;
 	}
 
@@ -64,6 +69,7 @@ public class ItemController {
 		model.addAttribute("item", itemService.get(id));
 		model.addAttribute("currentLoan", loanService.currentLoanOf(id).orElse(null));
 		model.addAttribute("loans", loanService.historyOf(id));
+		model.addAttribute("reservations", reservationService.activeOf(id));
 		model.addAttribute("users", loanService.allUsers());
 		model.addAttribute("today", todayService.today());
 		model.addAttribute("defaultDueDate", loanService.defaultDueDate());

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('自分の履歴')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+	<h1>自分の履歴</h1>
+	<!-- ログインがまだ無いので、だれの履歴かを選ぶ（第17回でログインした本人に置き換える） -->
+	<form th:action="@{/my}" method="get" class="search">
+		<select name="userId">
+			<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}"
+					th:selected="${u.id == userId}">佐藤</option>
+		</select>
+		<button type="submit">表示</button>
+	</form>
+
+	<h2>予約</h2>
+	<p th:if="${reservations.isEmpty()}" class="empty">予約はありません。</p>
+	<table th:unless="${reservations.isEmpty()}">
+		<tr><th>備品</th><th>開始日</th><th>終了日</th><th>状態</th><th></th></tr>
+		<tr th:each="r : ${reservations}">
+			<td><a th:href="@{/items/{id}(id=${r.item.id})}" th:text="${r.item.name}">プロジェクター</a></td>
+			<td th:text="${#temporals.format(r.startDate, 'yyyy/MM/dd')}">2026/10/20</td>
+			<td th:text="${#temporals.format(r.endDate, 'yyyy/MM/dd')}">2026/10/22</td>
+			<td>
+				<span class="badge" th:classappend="'reservation-' + ${r.status.name().toLowerCase()}"
+						th:text="${r.status.label()}">予約中</span>
+				<small th:if="${r.isExpired(today)}">（期間終了）</small>
+			</td>
+			<td>
+				<form th:if="${r.isActive()}" th:action="@{/reservations/{id}/cancel(id=${r.id})}" method="post">
+					<input type="hidden" name="itemId" th:value="${r.item.id}">
+					<button type="submit">取り消す</button>
+				</form>
+			</td>
+		</tr>
+	</table>
+
+	<h2>貸出</h2>
+	<p th:if="${loans.isEmpty()}" class="empty">貸出はありません。</p>
+	<table th:unless="${loans.isEmpty()}">
+		<tr><th>備品</th><th>貸出日</th><th>返却期限</th><th>返却日</th></tr>
+		<tr th:each="loan : ${loans}" th:classappend="${loan.isOverdue(today)} ? 'overdue-row'">
+			<td><a th:href="@{/items/{id}(id=${loan.item.id})}" th:text="${loan.item.name}">プロジェクター</a></td>
+			<td th:text="${#temporals.format(loan.loanedAt, 'yyyy/MM/dd')}">2026/10/07</td>
+			<td>
+				<span th:text="${#temporals.format(loan.dueDate, 'yyyy/MM/dd')}">2026/10/14</span>
+				<span class="badge overdue" th:if="${loan.isOverdue(today)}">延滞</span>
+			</td>
+			<td th:text="${loan.returnedAt != null} ? ${#temporals.format(loan.returnedAt, 'yyyy/MM/dd')} : '（貸出中）'">（貸出中）</td>
+		</tr>
+	</table>
+</main>
+</body>
+</html>

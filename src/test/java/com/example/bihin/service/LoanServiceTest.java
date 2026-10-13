@@ -11,6 +11,8 @@ import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.domain.Loan;
+import com.example.bihin.domain.Reservation;
+import com.example.bihin.domain.ReservationStatus;
 import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
@@ -34,6 +36,9 @@ class LoanServiceTest {
 	LoanService loanService;
 
 	@Autowired
+	ReservationService reservationService;
+
+	@Autowired
 	ItemRepository items;
 
 	@Autowired
@@ -46,11 +51,14 @@ class LoanServiceTest {
 
 	AppUser sato;
 
+	AppUser tanaka;
+
 	@BeforeEach
 	void setUp() {
 		Category tool = categories.save(new Category("テスト用"));
 		item = items.save(new Item("テスト備品", "TEST-001", tool));
 		sato = users.findAll().get(1);
+		tanaka = users.findAll().get(2);
 	}
 
 	@Test
@@ -121,6 +129,40 @@ class LoanServiceTest {
 
 		loan.setReturnedAt(due.plusDays(1));
 		assertThat(loan.isOverdue(due.plusDays(1))).isFalse();
+	}
+
+	@Test
+	void 他人の予約と重なる期間では借りられない() {
+		// 田中さんが 10/10〜10/12 を予約している
+		reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
+
+		// 佐藤さんが今日（10/07）から 10/14 まで借りようとする
+		assertThatThrownBy(() -> loanService.borrow(item.getId(), sato.getId(), TODAY.plusDays(7)))
+			.isInstanceOf(ItemReservedException.class)
+			.hasMessage("ほかの人の予約（2026/10/10〜2026/10/12）と重なるため借りられません");
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
+	}
+
+	@Test
+	void 他人の予約より前に返す期限なら借りられる() {
+		reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
+
+		// 返却期限を予約の前日（10/09）にする
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), TODAY.plusDays(2));
+
+		assertThat(loan.getId()).isNotNull();
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.ON_LOAN);
+	}
+
+	@Test
+	void 自分の予約と重なる期間なら借りられ予約は貸出済みになる() {
+		Reservation mine = reservationService.reserve(item.getId(), sato.getId(), TODAY, TODAY.plusDays(2));
+
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), TODAY.plusDays(2));
+
+		assertThat(loan.getId()).isNotNull();
+		assertThat(mine.getStatus()).isEqualTo(ReservationStatus.FULFILLED);
+		assertThat(reservationService.activeOf(item.getId())).isEmpty();
 	}
 
 }

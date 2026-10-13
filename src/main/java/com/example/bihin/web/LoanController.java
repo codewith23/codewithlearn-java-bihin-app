@@ -1,6 +1,7 @@
 package com.example.bihin.web;
 
 import com.example.bihin.service.ItemNotAvailableException;
+import com.example.bihin.service.ItemReservedException;
 import com.example.bihin.service.LoanAlreadyReturnedException;
 import com.example.bihin.service.LoanService;
 
@@ -25,7 +26,7 @@ public class LoanController {
 		try {
 			loanService.borrow(id, form.userId(), form.dueDate());
 			ra.addFlashAttribute("message", "貸し出しました");
-		} catch (ItemNotAvailableException e) {
+		} catch (ItemNotAvailableException | ItemReservedException e) {
 			String msg = e.getMessage();
 			ra.addFlashAttribute("error", msg);
 		}

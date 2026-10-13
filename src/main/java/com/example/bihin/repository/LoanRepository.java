@@ -19,6 +19,10 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
 	@EntityGraph(attributePaths = "user")
 	Optional<Loan> findByItemIdAndReturnedAtIsNull(Long itemId);
 
+	// 「自分の履歴」。備品名を出すので item を一緒に読む
+	@EntityGraph(attributePaths = "item")
+	List<Loan> findByUserIdOrderByLoanedAtDesc(Long userId);
+
 	// トップ画面の「貸出中の備品」。備品と利用者を1回の SQL で読む
 	@Query("select l from Loan l join fetch l.item join fetch l.user where l.returnedAt is null order by l.dueDate")
 	List<Loan> findCurrentWithItemAndUser();

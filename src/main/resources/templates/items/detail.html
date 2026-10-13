@@ -58,6 +58,26 @@
 	</form>
 	<p th:if="${item.status.name() == 'RETIRED'}" class="empty">廃棄済みのため借りられません。</p>
 
+	<h2>予約状況</h2>
+	<p th:if="${reservations.isEmpty()}" class="empty">予約は入っていません。</p>
+	<table th:unless="${reservations.isEmpty()}">
+		<tr><th>開始日</th><th>終了日</th><th>予約した人</th><th></th></tr>
+		<tr th:each="r : ${reservations}">
+			<td th:text="${#temporals.format(r.startDate, 'yyyy/MM/dd')}">2026/10/20</td>
+			<td th:text="${#temporals.format(r.endDate, 'yyyy/MM/dd')}">2026/10/22</td>
+			<td th:text="${r.user.displayName}">田中</td>
+			<td>
+				<form th:action="@{/reservations/{id}/cancel(id=${r.id})}" method="post">
+					<input type="hidden" name="itemId" th:value="${item.id}">
+					<button type="submit">取り消す</button>
+				</form>
+			</td>
+		</tr>
+	</table>
+	<p th:unless="${item.status.name() == 'RETIRED'}">
+		<a th:href="@{/items/{id}/reservations/new(id=${item.id})}">予約する</a>
+	</p>
+
 	<h2>貸出履歴</h2>
 	<p th:if="${loans.isEmpty()}" class="empty">まだ貸出はありません。</p>
 	<table th:unless="${loans.isEmpty()}">

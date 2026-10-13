@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('予約')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+	<p th:if="${error}" th:text="${error}" class="flash flash-error">この期間はすでに予約が入っています</p>
+	<h1><span th:text="${item.name}">プロジェクター</span> を予約する</h1>
+
+	<!-- すでに入っている予約。重ならない期間を選んでもらう -->
+	<h2>予約状況</h2>
+	<p th:if="${reservations.isEmpty()}" class="empty">予約は入っていません。</p>
+	<ul th:unless="${reservations.isEmpty()}">
+		<li th:each="r : ${reservations}">
+			<span th:text="${#temporals.format(r.startDate, 'yyyy/MM/dd')}">2026/10/20</span>
+			〜
+			<span th:text="${#temporals.format(r.endDate, 'yyyy/MM/dd')}">2026/10/22</span>
+			（<span th:text="${r.user.displayName}">田中</span>）
+		</li>
+	</ul>
+
+	<form th:action="@{/items/{id}/reservations(id=${item.id})}" method="post" class="panel">
+		<p>
+			<label for="userId">予約する人</label><br>
+			<select id="userId" name="userId">
+				<option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}">佐藤</option>
+			</select>
+		</p>
+		<p>
+			<label for="startDate">開始日</label><br>
+			<input type="date" id="startDate" name="startDate" th:value="${today}">
+		</p>
+		<p>
+			<label for="endDate">終了日</label><br>
+			<input type="date" id="endDate" name="endDate" th:value="${today}">
+			<small>（開始日も終了日も、その日を含みます）</small>
+		</p>
+		<button type="submit">予約する</button>
+		<a th:href="@{/items/{id}(id=${item.id})}">やめる</a>
+	</form>
+</main>
+</body>
+</html>
