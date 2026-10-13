@@ -13,6 +13,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface ItemRepository extends JpaRepository<Item, Long> {
 
+	// 同じ管理番号がすでにあるか（登録用）／自分以外にあるか（編集用）
+	boolean existsByAssetCode(String assetCode);
+
+	boolean existsByAssetCodeAndIdNot(String assetCode, Long id);
+
 	// 詳細画面もカテゴリ名を出すので、1件取得でも一緒に読む
 	@Query("select i from Item i join fetch i.category where i.id = :id")
 	Optional<Item> findByIdWithCategory(@Param("id") Long id);

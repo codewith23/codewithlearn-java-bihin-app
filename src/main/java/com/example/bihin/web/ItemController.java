@@ -6,7 +6,9 @@ import java.util.List;
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.service.AppUserService;
+import com.example.bihin.service.DuplicateAssetCodeException;
 import com.example.bihin.service.InvalidStatusChangeException;
+import com.example.bihin.service.ItemInUseException;
 import com.example.bihin.service.ItemService;
 import com.example.bihin.service.LoanService;
 import com.example.bihin.service.ReservationService;
@@ -103,6 +105,9 @@ public class ItemController {
 			// Service が止めた理由を、状態の欄のエラーとして画面に出す
 			result.rejectValue("status", "invalid", e.getMessage());
 			return "items/form";
+		} catch (DuplicateAssetCodeException e) {
+			result.rejectValue("assetCode", "duplicate", e.getMessage());
+			return "items/form";
 		}
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
@@ -129,6 +134,10 @@ public class ItemController {
 			result.rejectValue("status", "invalid", e.getMessage());
 			model.addAttribute("id", id);
 			return "items/form";
+		} catch (DuplicateAssetCodeException e) {
+			result.rejectValue("assetCode", "duplicate", e.getMessage());
+			model.addAttribute("id", id);
+			return "items/form";
 		}
 		redirect.addFlashAttribute("message", "更新しました");
 		return "redirect:/items/" + id;
@@ -136,7 +145,12 @@ public class ItemController {
 
 	@PostMapping("/items/{id}/delete")
 	public String delete(@PathVariable Long id, RedirectAttributes redirect) {
-		itemService.delete(id);
+		try {
+			itemService.delete(id);
+		} catch (ItemInUseException e) {
+			redirect.addFlashAttribute("error", e.getMessage());
+			return "redirect:/items/" + id;
+		}
 		redirect.addFlashAttribute("message", "削除しました");
 		return "redirect:/items";
 	}

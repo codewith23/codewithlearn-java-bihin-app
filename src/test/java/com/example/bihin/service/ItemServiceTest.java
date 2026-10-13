@@ -15,6 +15,8 @@ import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
+import com.example.bihin.repository.LoanRepository;
+import com.example.bihin.repository.ReservationRepository;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +27,11 @@ class ItemServiceTest {
 
 	CategoryRepository categories = mock(CategoryRepository.class);
 
-	ItemService service = new ItemService(repository, categories);
+	LoanRepository loans = mock(LoanRepository.class);
+
+	ReservationRepository reservations = mock(ReservationRepository.class);
+
+	ItemService service = new ItemService(repository, categories, loans, reservations);
 
 	Category tool = new Category("工具");
 

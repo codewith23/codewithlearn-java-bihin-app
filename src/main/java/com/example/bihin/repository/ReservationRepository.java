@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
+	boolean existsByItemId(Long itemId);
+
 	// 期間（from〜to）と重なる「予約中」の予約。重なりの条件は Reservation.overlaps と同じ
 	@Query("""
 			select r from Reservation r join fetch r.user

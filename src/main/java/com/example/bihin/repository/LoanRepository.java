@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface LoanRepository extends JpaRepository<Loan, Long> {
 
+	boolean existsByItemId(Long itemId);
+
 	// 詳細画面の貸出履歴。利用者名も出すので @EntityGraph で user を一緒に読む（join fetch と同じ効果）
 	@EntityGraph(attributePaths = "user")
 	List<Loan> findByItemIdOrderByLoanedAtDesc(Long itemId);

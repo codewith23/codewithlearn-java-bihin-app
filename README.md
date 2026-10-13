@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-18` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-19` で残しています。
 
 ## 起動
 
@@ -700,3 +700,45 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 | 備品を登録するテストが `AccessDeniedException` | `@WithMockUser` の既定の権限は `USER` | `roles = "ADMIN"` を付ける |
 | 利用者なのに `/items/3` への POST が通る | `requestMatchers` の順番。広い条件（`anyRequest`）を先に書いた | 狭い条件を上に、`anyRequest()` は最後に |
 | 権限を変えたのに画面が変わらない | ログイン時の権限をセッションが覚えている | ログインし直す |
+
+---
+
+## 第19回（j3-19）エラー画面と例外の扱い
+
+ここまで「この回はそのまま」としてきた白いエラー画面（Whitelabel Error Page）と 500 を片付けます。考え方は2つです。**利用者が直せる失敗は、理由を添えて元の画面に戻す。直せない失敗は、利用者向けの文言のエラー画面を出し、内部の情報は見せない。**
+
+### この回で変えた箇所
+- `templates/error.html`: 共通のエラー画面。`${status}` で 404／403／それ以外の文言を出し分ける。Spring Boot は `templates/error.html` があると、白い画面の代わりにこれを使う
+- `web/GlobalExceptionHandler.java`: `@ControllerAdvice`。無い id（`NoSuchElementException`）を 404 にする
+- `service/DuplicateAssetCodeException.java`・`ItemInUseException.java`
+- `service/ItemService.java`: `create`／`update` で管理番号の重複を先に確かめる。`delete` で貸出・予約の記録があれば止める
+- `repository/ItemRepository.java`: `existsByAssetCode`・`existsByAssetCodeAndIdNot`。`LoanRepository`・`ReservationRepository`: `existsByItemId`
+- `web/ItemController.java`: 重複は管理番号の欄のエラーとして登録・編集画面に出す。削除できないときは赤いフラッシュで詳細へ戻す
+- `ErrorPageTest`（6本）
+
+### 例外の3つの行き先
+| 失敗の種類 | 例 | 行き先 |
+|---|---|---|
+| 利用者が入力を直せば済む | 管理番号の重複、状態の変更、予約の重なり | Controller で `catch` し、理由を付けて元の画面へ（`rejectValue`／フラッシュ） |
+| その URL のものが無い | `/items/999`、存在しない URL | 404 のエラー画面（`@ControllerAdvice` と Spring Boot の既定の仕組み） |
+| 権限が無い・想定外の不具合 | 利用者が `/admin/users` を開く、プログラムの誤り | 403／500 のエラー画面。原因は画面に出さず、サーバーのログで調べる（公開・運用編 第7回・第11回） |
+
+### 見せる文言と、見せない情報
+エラー画面に出すのは「何が起きたか」と「次にどうすればよいか」だけです。例外のクラス名・メッセージ・スタックトレース・SQL は出しません（攻撃の手がかりになり、利用者には役に立たない）。Spring Boot は既定でこれらを画面に含めません（`server.error.include-stacktrace=never`・`include-message=never`）。
+
+### 確認手順
+1. `admin` でログイン → アドレスバーに `/items/999` →「ページが見つかりません」（エラー番号: 404）
+2. `/nope`（存在しない URL）→ 同じ 404 の画面
+3. `sato` でログイン → `/admin/users` →「この操作はできません」（エラー番号: 403）
+4. `admin` で、管理番号 `PJ-001` の備品をもう1つ登録 → 登録画面のまま「管理番号 PJ-001 はすでに使われています」
+5. `admin` で、貸出の履歴がある備品を「削除する」→ 詳細に赤いフラッシュ「貸出や予約の記録がある備品は削除できません。…」
+6. `mvnw.cmd test` が緑（テスト98件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 白いエラー画面のまま | `error.html` の置き場所が `templates/` の直下でない | `src/main/resources/templates/error.html` に置く |
+| エラー画面の中でさらにエラー（`TemplateInputException`） | `error.html` が、通常の画面でしか渡されない値（`me` など）を使っている | エラー画面は `status` だけで描けるようにする |
+| 404 のはずが 500 | `@ExceptionHandler` に `@ResponseStatus` が無い／`@ControllerAdvice` のクラスが `com.example.bihin` の外 | 注釈と置き場所を確認 |
+| テストで `/error` が JSON を返す | `Accept: text/html` を付けていない | `.accept(MediaType.TEXT_HTML)` |
+| 重複の確認をしているのに、まれに 500 | 2人が同時に同じ管理番号で登録した（確認と保存の間に割り込まれた） | 最後の守りは DB の一意制約。同時の操作は第21回で扱う |

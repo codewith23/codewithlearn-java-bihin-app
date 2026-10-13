@@ -7,6 +7,8 @@ import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
+import com.example.bihin.repository.LoanRepository;
+import com.example.bihin.repository.ReservationRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,9 +25,16 @@ public class ItemService {
 
 	private final CategoryRepository categories;
 
-	public ItemService(ItemRepository repository, CategoryRepository categories) {
+	private final LoanRepository loans;
+
+	private final ReservationRepository reservations;
+
+	public ItemService(ItemRepository repository, CategoryRepository categories, LoanRepository loans,
+			ReservationRepository reservations) {
 		this.repository = repository;
 		this.categories = categories;
+		this.loans = loans;
+		this.reservations = reservations;
 	}
 
 	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
@@ -50,6 +59,10 @@ public class ItemService {
 		if (status == ItemStatus.ON_LOAN) {
 			throw new InvalidStatusChangeException("「貸出中」にできるのは、詳細画面の「借りる」だけです");
 		}
+		// DB の一意制約に当たる前に確かめて、利用者に分かる言葉で返す
+		if (repository.existsByAssetCode(assetCode)) {
+			throw new DuplicateAssetCodeException(assetCode);
+		}
 		Category category = categories.findById(categoryId).orElseThrow();
 		Item item = new Item(name, assetCode, category);
 		item.setStatus(status);
@@ -62,6 +75,9 @@ public class ItemService {
 	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note) {
 		Item item = get(id);
 		checkStatusChange(item.getStatus(), status);
+		if (repository.existsByAssetCodeAndIdNot(assetCode, id)) {
+			throw new DuplicateAssetCodeException(assetCode);
+		}
 		item.setName(name);
 		item.setAssetCode(assetCode);
 		item.setCategory(categories.findById(categoryId).orElseThrow());
@@ -88,6 +104,10 @@ public class ItemService {
 
 	@PreAuthorize("hasRole('ADMIN')")
 	public void delete(Long id) {
+		// 貸出や予約から参照されている備品を消すと、DB の外部キー制約でエラーになる。先に確かめる
+		if (loans.existsByItemId(id) || reservations.existsByItemId(id)) {
+			throw new ItemInUseException();
+		}
 		repository.deleteById(id);
 	}
 
