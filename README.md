@@ -11,7 +11,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 
 ## 必要なもの
 
-- JDK 21（準備編 第2回で入れたもの）
+- JDK 21（準備編 第3回で入れたもの）
 - Maven は入れなくて構いません。同梱の `mvnw`（Maven ラッパー）が、初回に Maven 本体をダウンロードします
 
 ## コマンド
@@ -20,12 +20,12 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 
 | やりたいこと | Windows | Mac / Linux |
 |---|---|---|
-| コンパイルして jar を作る | `mvnw.cmd package` | `./mvnw package` |
-| テストを実行する | `mvnw.cmd test` | `./mvnw test` |
+| コンパイルして jar を作る | `.\mvnw.cmd package` | `./mvnw package` |
+| テストを実行する | `.\mvnw.cmd test` | `./mvnw test` |
 | 作った jar を実行する | `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` | 同じ |
-| 作ったものを消す | `mvnw.cmd clean` | `./mvnw clean` |
+| 作ったものを消す | `.\mvnw.cmd clean` | `./mvnw clean` |
 
-- PowerShell では `.\mvnw.cmd package` と、先頭に `.\` を付けます
+- Windows は、PowerShell でもコマンドプロンプトでも `.\mvnw.cmd package` と、先頭に `.\` を付けて打ちます（PowerShell では、付けないと実行されない）
 - 初回は Maven 本体とプラグインをダウンロードするので、時間がかかります
 
 ## 回の切り替え
@@ -42,7 +42,7 @@ git checkout j2-18      ← 第18回の終了状態
 
 ```
 pom.xml                          プロジェクトの設定（名前・Java の版・jar の作り方）
-mvnw / mvnw.cmd / .mvn/          Maven ラッパー
+mvnw / .\mvnw.cmd / .mvn/          Maven ラッパー
 src/main/java/                   アプリのコード
   com/example/bihin/Main.java
   com/example/bihin/domain/      備品・利用者・貸出・予約などの「もの」を表すクラス
@@ -85,7 +85,7 @@ target/                          Maven が作るフォルダ（.class と jar）
 
 ### 確認手順
 
-1. `mvnw.cmd package`（Mac / Linux は `./mvnw package`）を実行する。最後のほうに `BUILD SUCCESS` と出る
+1. `.\mvnw.cmd package`（Mac / Linux は `./mvnw package`）を実行する。最後のほうに `BUILD SUCCESS` と出る
 2. `target/` に `bihin-model-0.0.1-SNAPSHOT.jar` ができている。名前は `pom.xml` の `artifactId` と `version` をつないだもの
 3. `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` を実行すると、次の5行が出る
 
@@ -107,10 +107,10 @@ target/                          Maven が作るフォルダ（.class と jar）
 | `…ItemのItem(…)はpublicではありません。パッケージ外からはアクセスできません` | `Item` のコンストラクタ（またはメソッド）に `public` が無い | 別のパッケージから呼ぶものに `public` を付ける |
 | `ItemStatus.java:[4,8] クラスcom.example.bihin.model.ItemStatusが重複しています`／`ファイルにクラスcom.example.bihin.domain.ItemStatusが含まれていません` | ファイルの1行目の `package` が、置いてあるフォルダと合っていない（例は `domain` フォルダのファイルに `package com.example.bihin.model;` と書いた場合） | 1行目をフォルダの並びに合わせる |
 | `target/bihin-model-0.0.1-SNAPSHOT.jarにメイン・マニフェスト属性がありません` | `pom.xml` の `maven-jar-plugin` に `mainClass` の設定が無い | `pom.xml` の `<configuration>`〜`</configuration>` を戻して、もう一度 `package` |
-| `Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar` | まだ `package` していない（または `clean` した直後）。あるいは、別のフォルダで実行している | 先に `mvnw.cmd package`。`pom.xml` があるフォルダで実行する |
-| PowerShell で `mvnw.cmd package` と打つと、`用語 'mvnw.cmd' は、コマンドレット、関数、スクリプト ファイル、または実行可能プログラムの名前として認識されません。` | PowerShell は、今いるフォルダのファイルを、名前だけでは実行しない | `.\mvnw.cmd package` と、先頭に `.\` を付ける。コマンドプロンプトでは `mvnw.cmd package` のままで動く |
+| `Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar` | まだ `package` していない（または `clean` した直後）。あるいは、別のフォルダで実行している | 先に `.\mvnw.cmd package`。`pom.xml` があるフォルダで実行する |
+| PowerShell で、先頭の `.\` を付けずに `mvnw.cmd package` と打つと、`用語 'mvnw.cmd' は、コマンドレット、関数、スクリプト ファイル、または実行可能プログラムの名前として認識されません。`（PowerShell 7 系の文。Windows に最初から入っている 5.1 では言い回しが少し違う） | PowerShell は、今いるフォルダのファイルを、名前だけでは実行しない | `.\mvnw.cmd package` と、先頭に `.\` を付ける |
 | `The goal you specified requires a project to execute but there is no POM in this directory` | `pom.xml` が無いフォルダ（`src` の中など）で `mvnw` を実行した | `pom.xml` があるフォルダへ移動する |
-| 実行結果の日本語が `���i�ꗗ�i4���j` のように崩れる | Windows で、出力を UTF-8 として読む端末（Git Bash など）を使っている。Java は Windows の文字コードで出力している | `java -Dstdout.encoding=UTF-8 -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する |
+| 実行結果の日本語が `���i�ꗗ�i4���j` のように崩れる | Windows で、出力を UTF-8 として読む端末（Git Bash など）を使っている。Java は Windows の文字コードで出力している | `java "-Dstdout.encoding=UTF-8" -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（`-D…` は引用符で囲む。PowerShell は、囲まないと `.` の所で引数を切ってしまう） |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-16` で、この回の終了状態に戻せる |
 
 ---
@@ -143,7 +143,7 @@ target/                          Maven が作るフォルダ（.class と jar）
 
 ### 確認手順
 
-1. `mvnw.cmd test`（Mac / Linux は `./mvnw test`）を実行する。終わりのほうに次のように出る
+1. `.\mvnw.cmd test`（Mac / Linux は `./mvnw test`）を実行する。終わりのほうに次のように出る
 
 ```
 [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
@@ -151,12 +151,12 @@ target/                          Maven が作るフォルダ（.class と jar）
 [INFO] BUILD SUCCESS
 ```
 
-2. `mvnw.cmd package` でも、jar を作る前にテストが動く。テストが1件でも失敗すると、jar は作られない
+2. `.\mvnw.cmd package` でも、jar を作る前にテストが動く。テストが1件でも失敗すると、jar は作られない
 3. `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` の表示は、第16回と同じ5行
 
 ### わざと失敗させて読む
 
-`ItemTest.java` の20行目の期待する値を、`"三脚（撮影機材）8000 円"`（`円` の前に空白）に変えて、`mvnw.cmd test` を実行します。
+`ItemTest.java` の20行目の期待する値を、`"三脚（撮影機材）8000 円"`（`円` の前に空白）に変えて、`.\mvnw.cmd test` を実行します。
 
 ```
 [ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.113 s <<< FAILURE! -- in com.example.bihin.domain.ItemTest
@@ -194,7 +194,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | テストは通るのに、あるクラスのテストが1件も実行されない（`Running …UserTest` の行が出ない） | テストのクラスの名前が `Test` で終わっていない（`UserCheck` など） | クラスとファイルの名前を `UserTest` のように直す |
 | `ItemTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | `pom.xml` に JUnit の `<dependency>` が無い | `<dependencies>` を戻す |
 | `src/main/java/…/UserTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | テストのファイルを `src/main/java` に置いた。JUnit は `scope` が `test` なので、`src/test/java` のコードからしか使えない | ファイルを `src/test/java` の同じパッケージへ移す |
-| `mvnw.cmd package` をしたのに jar ができない | テストが失敗している（`BUILD FAILURE`）。`package` は、テストが通ってから jar を作る | 失敗したテストを直してから、もう一度 `package` |
+| `.\mvnw.cmd package` をしたのに jar ができない | テストが失敗している（`BUILD FAILURE`）。`package` は、テストが通ってから jar を作る | 失敗したテストを直してから、もう一度 `package` |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-17` で、この回の終了状態に戻せる |
 
 ---
@@ -252,8 +252,8 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 ### 確認手順
 
-1. `mvnw.cmd test`（Mac / Linux は `./mvnw test`）で、`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0` と `BUILD SUCCESS` が出る
-2. `mvnw.cmd package` のあと、`java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` を実行すると、次の11行が出る
+1. `.\mvnw.cmd test`（Mac / Linux は `./mvnw test`）で、`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0` と `BUILD SUCCESS` が出る
+2. `.\mvnw.cmd package` のあと、`java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` を実行すると、次の11行が出る
 
 ```
 備品一覧（4件）
@@ -275,7 +275,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 `LoanService.borrow` には「状態を確かめてから変える。この順番を崩さない」というコメントがあります。順番を崩すと何が起きるかを、テストで確かめます。
 
-`LoanService.java` の53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = …` の前（予約を確かめる前）へ移して、`mvnw.cmd test` を実行します。
+`LoanService.java` の53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = …` の前（予約を確かめる前）へ移して、`.\mvnw.cmd test` を実行します。
 
 ```
 [ERROR] Failures:
@@ -291,14 +291,14 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません`／`理由: 実引数リストと仮引数リストの長さが異なります` | `LoanService` を作り直したのに、`LoanServiceTest` が第17回のまま | テストも新しい形に書き直す。`git checkout j2-18 -- src/test` で、この回のテストを取り込める |
+| `LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません`／`理由: 実引数リストと仮引数リストの長さが異なります` | `LoanService` を作り直したのに、`LoanServiceTest` が第17回のまま（`compile` を先に済ませてから `test` を実行した場合は、コンパイルエラーではなく、テストの実行時エラー3件として出る） | テストも新しい形に書き直す。`git checkout j2-18 -- src/test` で、この回のテストを取り込める |
 | `ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>` と `ReservationServiceTest.期間が重なる予約はできない:62 Expected …ReservationOverlapException to be thrown, but nothing was thrown.` | `Reservation.overlaps` で、終了日と開始日が同じ日を「重ならない」にしている（`endDate.isBefore(from)` を `!endDate.isAfter(from)` と書いた場合） | 同じ日は重なり。`isBefore` は、同じ日だと `false` になる |
 | `LoanServiceTest.他人の予約と重なる期間は借りられない:102 Expected …ItemReservedException to be thrown, but nothing was thrown.` | `borrow` で、重なる予約を確かめる `for` が無い | 1つ目の `for`（他人の予約なら例外）を戻す |
 | `LoanServiceTest.他人が借りた備品は返却できない:169 Expected …ReturnNotAllowedException to be thrown, but nothing was thrown.` | `giveBack` で、本人か管理者かを確かめていない | `if (!mine && !actor.canManageItems())` を戻す |
 | `LoanServiceTest.二重に返却はできない:158 Expected …LoanAlreadyReturnedException to be thrown, but nothing was thrown.` | `giveBack` で、返却済みかどうかを確かめていない | `if (loan.isReturned())` を戻す |
 | テストで `NullPointerException: Cannot invoke "com.example.bihin.domain.Item.getId()" because "this.item" is null` | `setUp` に `@BeforeEach` が付いていないので、準備が動かず、`item` が空（null）のまま | `@BeforeEach` を付ける |
 | `java -jar` で `Exception in thread "main" java.util.NoSuchElementException: No value present`／`at …ReservationService.reserve(ReservationService.java:32)`。一覧の ID が `null 三脚…` になっている | 備品を `items.save(…)` で保存していない。ID が付かず、置き場所から探しても見つからない | `new Item(…)` を `items.save(…)` で包む |
-| `java -jar` の7行目が `ほかの人の予約（2026/10/10?2026/10/12）…` と、`〜` が `?` になる。テストの失敗の表示でも同じ | 日本語の Windows では、Java は出力を Windows の文字コード（MS932）にする。`〜` は、その文字コードに無い字なので `?` に置き換わる。ほかの日本語は正しく出る。プログラムの中の文字は正しく、表示だけの問題 | `java -Dstdout.encoding=UTF-8 -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（UTF-8 を表示できる端末で）。メッセージの字は開発編と同じなので、変えない |
+| `java -jar` の7行目が `ほかの人の予約（2026/10/10?2026/10/12）…` と、`〜` が `?` になる。テストの失敗の表示でも同じ | 日本語の Windows では、Java は出力を Windows の文字コード（MS932）にする。`〜` は、その文字コードに無い字なので `?` に置き換わる。ほかの日本語は正しく出る。プログラムの中の文字は正しく、表示だけの問題 | `java "-Dstdout.encoding=UTF-8" -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（`-D…` は引用符で囲む。PowerShell は、囲まないと `.` の所で引数を切ってしまう）（UTF-8 を表示できる端末で）。メッセージの字は開発編と同じなので、変えない |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-18` で、この回の終了状態に戻せる |
 
 ### 開発編へのつながり
