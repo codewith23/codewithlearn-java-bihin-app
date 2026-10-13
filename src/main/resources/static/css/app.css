@@ -151,3 +151,11 @@ label {
 .site-header .logout span {
 	margin-right: 0.75rem;
 }
+
+.env-label {
+	background: #ffd54f;
+	color: #333;
+	font-size: 0.8rem;
+	padding: 0.1rem 0.6rem;
+	border-radius: 0.3rem;
+}

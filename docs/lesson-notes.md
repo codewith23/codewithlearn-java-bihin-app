@@ -245,3 +245,40 @@
 - 未返却の貸出が2件以上ある備品（この回より前の版で作られたデータ）があっても、詳細画面は 500 にならず、新しい1件を表示する。データそのものの修復（古い貸出に返却日を入れる）は手作業。DB 側の制約（未返却は備品ごとに1件）は付けていない（H2 と PostgreSQL の両方で同じ書き方ができないため）
 - 編集画面（`ItemService.update`）は「読んで、すぐ書く」ので、編集画面を開いている間にほかの人が変えた内容は上書きする（フォームに版番号を持たせていない）。この講座ではそのまま
 - 管理番号の重複を同時に登録した場合は、DB の一意制約で 500 のエラー画面（データは壊れない）
+
+---
+
+## 第22回（j3-22）REST API と設定の切り替え
+
+開始タグ `j3-21` → 終了タグ `j3-22`。テスト 123件。
+
+### 中心になるコード
+- `src/main/java/com/example/bihin/web/ItemApiController.java` 14〜32行: `@RestController` — 戻り値がそのまま JSON になる。画面の一覧と同じ `ItemService.search` を呼ぶ
+- `src/main/java/com/example/bihin/web/ItemResponse.java` 5〜14行: `public record ItemResponse(` — 外に見せる項目だけを並べた record と、Entity からの詰め替え
+- `src/main/resources/application.properties` 1〜14行: `spring.profiles.default=dev` — 共通の設定と、既定のプロファイル
+- `src/main/resources/application-dev.properties` 1〜6行: `app.dev-banner=true` — 開発用だけの設定
+- `src/main/resources/templates/layout.html` 13〜14行: `app.dev-banner` — 設定の値で画面の出し分け
+- `src/main/java/com/example/bihin/config/SecurityConfig.java` 41〜46行: `HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)` — API は 401、画面はログイン画面（発展。動画では結果だけ見せてもよい）
+
+### 起動して見える画面の変化
+- ヘッダーの「備品アプリ」の右に、黄色い「開発用（データは再起動で消えます）」
+- `/api/items` を開くと、画面ではなく JSON（`[{"id":1,"name":"プロジェクター","assetCode":"PJ-001","category":"映像機器","status":"AVAILABLE","statusLabel":"利用可能"}, …]`）
+
+### 確かめる操作手順
+1. ログインして `/api/items` → JSON。`/api/items?q=カメラ` → 1件
+2. シークレットウィンドウで `/api/items` → 401
+3. `APP_DEV_BANNER=false` を設定して起動し直す → 目印が消える
+4. `SERVER_PORT=8081` を設定して起動 → 8081 番で開く
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| ログインせずに `/api/items` | 401（本文なし） |
+| `/api/items?status=BROKEN`（無い状態名） | 400（ログイン済みのブラウザではエラー画面「エラーが発生しました／エラー番号: 400」） |
+| `SPRING_PROFILES_ACTIVE=prod` だけを設定して起動（`DB_HOST` などは無し） | 起動に失敗し、端末に `Driver org.postgresql.Driver claims to not accept jdbcUrl` または `UnknownHostException` 系のエラー（制作時は文言を確かめていない。収録時に実際の表示を確認する） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- API は一覧の取得（GET）だけ。登録や貸出の API は作らない。API のエラーは JSON の形に整えていない（400 などは Spring Boot の既定の JSON か、ブラウザならエラー画面）
+- 開発編の間に Render に置いたアプリは `dev` プロファイル（H2・メモリ内）で動く。再起動のたびにデータが初期の4件に戻る → 公開・運用編 第1〜4回で Neon につなぐ
+- 本番で `ddl-auto=update` のまま → 公開・運用編 第5回で注意点、第10回で Flyway に切り替え
+- 業務イベントのログが無い → 公開・運用編 第7回

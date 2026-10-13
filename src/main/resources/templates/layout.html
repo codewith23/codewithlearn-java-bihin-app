@@ -10,6 +10,8 @@
 <body>
 <header th:fragment="header" class="site-header">
 	<a th:href="@{/}" class="brand">備品アプリ</a>
+	<!-- 設定 app.dev-banner が true のときだけ目印を出す（dev では出て、prod では出ない） -->
+	<span class="env-label" th:if="${@environment.getProperty('app.dev-banner') == 'true'}">開発用（データは再起動で消えます）</span>
 	<nav>
 		<a th:href="@{/}">トップ</a>
 		<a th:href="@{/items}">備品一覧</a>

@@ -26,4 +26,10 @@ class HomeControllerTest {
 			.andExpect(content().string(org.hamcrest.Matchers.containsString("備品アプリ")));
 	}
 
+	@Test
+	void 開発用のプロファイルではヘッダーに目印が出る() throws Exception {
+		mockMvc.perform(get("/"))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("開発用（データは再起動で消えます）")));
+	}
+
 }

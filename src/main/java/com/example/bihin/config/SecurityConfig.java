@@ -3,11 +3,15 @@ package com.example.bihin.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 // ログインと権限の設定。「どの URL にログインが要るか」「どの URL が管理者だけか」を決める
 // @EnableMethodSecurity: Service のメソッドに付けた @PreAuthorize を有効にする
@@ -33,7 +37,13 @@ public class SecurityConfig {
 				.loginPage("/login")
 				.defaultSuccessUrl("/"))
 			.logout(logout -> logout
-				.logoutSuccessUrl("/login?logout"));
+				.logoutSuccessUrl("/login?logout"))
+			// ログインしていないとき: API（/api/**）は 401 を返し、それ以外（画面）はログイン画面へ送る
+			.exceptionHandling(ex -> ex
+				.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+						PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+				.defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
+						PathPatternRequestMatcher.withDefaults().matcher("/**")));
 		return http.build();
 	}
 

@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-21` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22` で残しています。
 
 ## 起動
 
@@ -852,3 +852,63 @@ Neon の `test` ブランチでの実行は、制作時には確かめていま�
 | 同時更新のテストが、`@Version` があっても無くても緑 | テストクラスに `@Transactional` を付けた（全体が1つのトランザクションになる） | 付けない。データが残るので、テストごとに違う管理番号を使う |
 | `try / catch` を `LoanService.borrow` の中に書いたが捕まらない | 楽観ロックの失敗は、メソッドを抜けて確定するときに起きる | Controller（Service を呼ぶ側）で捕まえる |
 | 負けた側に 500 のエラー画面が出る | Controller で `ObjectOptimisticLockingFailureException` を捕まえていない | `catch` を足す。捕まえていない場面は 409 の画面になる（`GlobalExceptionHandler`） |
+
+---
+
+## 第22回（j3-22）REST API と設定の切り替え
+
+開発編の最後です。2つのことをします。画面とは別の入口（JSON を返す API）を1つ足すことと、設定を「どの環境でも共通」「開発用」「本番用」に分けることです。
+
+### この回で変えた箇所
+- `web/ItemApiController.java`: `@RestController`。`GET /api/items`（`q`・`status` で絞り込み）が備品の一覧を JSON で返す
+- `web/ItemResponse.java`: API で返す1件の形（`record`）。`id`・`name`・`assetCode`・`category`・`status`・`statusLabel`
+- `config/SecurityConfig.java`: ログインしていないとき、`/api/**` は 401 を返し、画面はログイン画面へ送る
+- `application.properties`: 共通の設定だけにし、`spring.profiles.default=dev` を追加
+- `application-dev.properties`（新規）: 開発用。`app.dev-banner=true`、`spring.thymeleaf.cache=false`
+- `application-prod.properties`: `app.dev-banner=false` を追加
+- `templates/layout.html`: `app.dev-banner` が `true` のとき、ヘッダーに黄色い「開発用（データは再起動で消えます）」
+- `ItemApiTest`（4本）・`ProfileTest`（3本）、`HomeControllerTest` に1本
+
+### `@Controller` と `@RestController`
+| | `@Controller`（画面） | `@RestController`（API） |
+|---|---|---|
+| 戻り値 | テンプレート名（`"items/list"`） | 返すデータそのもの（`List<ItemResponse>`） |
+| 応答 | HTML | JSON（Spring が変換する） |
+| 使う人 | ブラウザで見る人 | ほかのプログラム（別のアプリ、スマホアプリ、JavaScript） |
+
+どちらも同じ `ItemService.search` を呼びます。3層に分けてあるので、入口が増えても業務のルールは1か所のままです。
+Entity（`Item`）をそのまま返さず `ItemResponse` に詰め替えるのは、外に見せる項目を自分で決めるためです（備考や版番号、あとから足す列が、知らないうちに外へ出ない）。
+
+### プロファイルと設定ファイル
+| ファイル | 読まれるとき | 入れるもの |
+|---|---|---|
+| `application.properties` | いつも | どの環境でも同じ設定 |
+| `application-dev.properties` | プロファイルが `dev` のとき（何も指定しないとき） | 開発用の設定。データベースは指定なし＝組み込みの H2 |
+| `application-prod.properties` | `SPRING_PROFILES_ACTIVE=prod` のとき | 本番用。接続先は環境変数から組み立てる |
+
+同じ名前の設定が両方にあれば、プロファイル側が勝ちます。さらに**環境変数はファイルより優先**されます。Spring Boot は環境変数の名前を「大文字・`_` 区切り」から設定の名前に読み替えるので、ファイルを書き換えずに上書きできます。
+
+| 設定の名前 | 上書きする環境変数 |
+|---|---|
+| `server.port` | `SERVER_PORT`（このアプリは `PORT` も読む。`server.port=${PORT:8080}`） |
+| `app.dev-banner` | `APP_DEV_BANNER` |
+| `spring.profiles.active` | `SPRING_PROFILES_ACTIVE` |
+
+秘密の値（パスワード）は、どのファイルにも書きません。環境変数だけで渡します（公開・運用編 第2回で詳しく扱います）。
+
+### 確認手順
+1. 起動してログイン → ヘッダーに黄色い「開発用（データは再起動で消えます）」
+2. ログインしたブラウザで http://localhost:8080/api/items → JSON の一覧。`?q=カメラ`、`?status=AVAILABLE` で絞れる
+3. シークレットウィンドウ（ログインしていない）で同じ URL → 401（ログイン画面へは送られない）
+4. 環境変数で上書き: `set APP_DEV_BANNER=false`（PowerShell は `$env:APP_DEV_BANNER="false"`）を設定して起動し直す → 目印が消える。確かめたら `set APP_DEV_BANNER=` で消す
+5. `set SERVER_PORT=8081` で起動 → http://localhost:8081 で開ける
+6. `mvnw.cmd test` が緑（テスト123件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `application-dev.properties` に書いた日本語が画面で文字化けする | `.properties` の**値**は UTF-8 として読まれない（コメントは問題ない） | 値には日本語を書かない。この教材は「出す／出さない」を `true`／`false` で持ち、文言はテンプレートに書いている |
+| API が JSON ではなく 500（`LazyInitializationException` など） | Entity をそのまま返した | `ItemResponse` に詰め替える |
+| API にログインなしでアクセスすると HTML（ログイン画面）が返る | `exceptionHandling` の設定が無い | `SecurityConfig` の `defaultAuthenticationEntryPointFor` を確認 |
+| 画面まで 401 になった | `/api/**` 用の設定だけを書いた（1つだけだと全体の既定になる） | 画面用（`/**` → ログイン画面）も並べて書く |
+| `prod` で起動したら `Failed to configure a DataSource`／接続エラー | `DB_HOST` などの環境変数が無い | ローカルでは `dev` のまま使う。`prod` は公開・運用編 第1回から |
