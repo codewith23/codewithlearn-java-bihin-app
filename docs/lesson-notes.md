@@ -565,3 +565,39 @@
 - `j4-08` までのタグは、`mvnw` に実行の許可が付いていない（Mac / Linux では `chmod +x mvnw` が要る）。過去のタグは打ち直していない。README の「起動」に注記を足した
 - デプロイ前に Render 側でテストは走らない（Dockerfile は `-DskipTests`）。`main` に直接 push すれば、赤いコードも本番に出る
 - スキーマの変更を伴うデプロイの戻し方 → 第10回
+
+---
+
+## 公開・運用編 第10回（j4-10）Flyway とバックアップ
+
+開始タグ `j4-09` → 終了タグ `j4-10`。テスト 144件。**PostgreSQL（Neon）でのマイグレーションの適用・バックアップ・復元は未検証。**
+
+### 中心になるコード
+- `src/main/resources/db/migration/V1__create_tables.sql` 17〜27行: `create table items (` — いまのテーブルを SQL に書き起こしたもの（全5テーブル。1〜46行）
+- `src/main/resources/db/migration/V2__add_users_created_at.sql` 1〜11行: `alter table users add column created_at` — 列の追加を3段に分ける
+- `src/main/java/com/example/bihin/domain/AppUser.java` 36〜38行: `private LocalDateTime createdAt;` — SQL に合わせて Entity に足した列
+- `src/main/resources/application.properties` 18〜25行: `spring.jpa.hibernate.ddl-auto=validate` — 作るのは Flyway、Hibernate は確かめるだけ。既存の DB は V1 適用済みとみなす
+- `src/test/java/com/example/bihin/config/MigrationTest.java` 25〜31行: `containsExactly("1", "2")` — 番号順にすべて適用されていること
+
+### 起動して見える画面の変化
+- 起動ログに Flyway の行（`Migrating schema "PUBLIC" to version "1 - create tables"` → `"2 - add users created at"` → `Successfully applied 2 migrations to schema "PUBLIC", now at version v2`）
+- 利用者管理（`/admin/users`）に「登録日」の列
+
+### 確かめる操作手順
+1. 起動してログの Flyway の行を読む
+2. `admin` で利用者管理を開き、登録日を見せる
+3. 2つの SQL ファイルと `AppUser.java` を並べて、列と Entity の対応を見せる
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `V2` の `created_at` を3か所とも `created` に書き換えて起動（H2 は毎回空なので、書き換えた SQL がそのまま適用される） | 起動に失敗。`Schema validation: missing column [created_at] in table [users]`（制作時に確認） |
+| ファイルに残る DB（例: 環境変数 `SPRING_DATASOURCE_URL=jdbc:h2:file:./tmpdb` で1回起動して止める）で、適用済みの `V1` の末尾にコメントを1行足して起動 | 起動に失敗。`Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1`（制作時に H2 のファイル DB で確認。メモリ DB では再現できない） |
+| `application.properties` の `ddl-auto` を `update` に戻す | 動くが、SQL に書いていない列を Hibernate が勝手に足すようになる（Flyway の記録と実物がずれる） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- V1 は「`ddl-auto=update` が PostgreSQL に作っていたはずの形」を手で書き起こしたもの。実際に Neon にあるテーブルと型が一致するかは未検証（`validate` で止まる可能性がある箇所: 日時の列の精度、`version` の NULL 可否）。本番に出す前に Neon の枝で必ず試す
+- 第21回で足した `items.version` は、既存の行では空（NULL）のまま。V1 でも NULL を許している。既存の行に 0 を入れる SQL（`update items set version = 0 where version is null`）は、マイグレーションに入れていない（H2 では不要で、PostgreSQL で未検証のため）。必要なら V3 として足す
+- 「未返却の貸出は備品ごとに1件」「同じ備品の予約は重ならない」は DB の制約にしていない（アプリと楽観ロックで守っている）
+- マイグレーションの巻き戻し（down）は扱わない。戻すときは、次の番号で打ち消す SQL を書くか、バックアップから復元する
+- 登録日時（`created_at`）は、動かしている機械の時刻帯で記録される → 第11回

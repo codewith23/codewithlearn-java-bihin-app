@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-09` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-10` で残しています。
 
 ## 起動
 
@@ -1371,3 +1371,62 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 | Actions が動かない | ファイルの置き場所が `.github/workflows/` でない／YAML の字下げ | 場所と字下げ（スペース2つ）を確認 |
 | 自分の PC では緑、Actions では赤 | 自分の PC にだけある前提（`.env`、時刻帯、OS の違い）に頼ったテスト | テストの中で前提を固定する（時計は `FixedClockConfig`） |
 | テストが赤なのにマージできてしまう | ブランチの保護を設定していない | リポジトリの設定で、`test` を必須のチェックにする |
+
+---
+
+## 公開・運用編 第10回（j4-10）Flyway とバックアップ
+
+ここまで、テーブルは `ddl-auto=update`（Entity を見て自動で足す）に任せてきました。便利ですが、「いつ・何を・どう変えたか」が残らず、列の削除や既存データの埋め直しはできません。テーブルの変更を **番号を付けた SQL ファイル**として残し、順番に適用する仕組み（Flyway）に切り替えます。
+
+### この回で変えた箇所
+- `pom.xml`: `spring-boot-starter-flyway`、`flyway-database-postgresql`（runtime）、テスト用 `spring-boot-starter-flyway-test`（Spring Boot 4.1.1 でこの名前。Flyway 12.4.0）
+- `src/main/resources/db/migration/V1__create_tables.sql`: いまのテーブル5つを SQL に書き起こしたもの
+- `src/main/resources/db/migration/V2__add_users_created_at.sql`: 列の追加の例。`users` に `created_at` を足す
+- `domain/AppUser.java`: `createdAt`（`@PrePersist` で設定）。`templates/admin/users.html`: 「登録日」の列
+- `application.properties`: `spring.jpa.hibernate.ddl-auto=validate`、`spring.flyway.baseline-on-migrate=true`・`baseline-version=1`
+- `src/test/resources/application-test.properties`: `ddl-auto=create-drop` をやめた（テストでも Flyway がテーブルを作る）
+- `MigrationTest`（2本）
+
+### Flyway のしくみ
+- 起動のたびに、`db/migration` の `V<番号>__<説明>.sql` を番号順に見て、まだ適用していないものだけを実行する
+- 適用した記録は、DB の中の `flyway_schema_history` テーブルに残る（番号・ファイル名・日時・内容のチェックサム）
+- **一度適用したファイルは書き換えない**。直したいときは、次の番号のファイルを足す（書き換えると、チェックサムが合わず起動が止まる）
+- `ddl-auto=validate` は、Flyway が作ったテーブルと Entity が合っているかを起動時に確かめる。合わなければ起動しない（本番で気づく前に、自分の PC とテストで気づける）
+
+### 列の追加を本番に出す手順（`created_at` の例）
+1. ブランチを作る
+2. `V2__add_users_created_at.sql` を書く。すでに行があるテーブルに「空を許さない列」を足すので、3段に分ける（空を許して足す → 既存の行に値を入れる → 空を許さないようにする）
+3. Entity に `createdAt` を足す
+4. `mvnw.cmd test`。SQL と Entity が合っていなければ、`validate` が起動を止めてテストが赤になる
+5. Pull Request → Actions が緑 → マージ → Render が自動でデプロイ。起動時に Flyway が V2 を本番の DB に適用する
+6. Neon の画面で、`users` に列が増え、`flyway_schema_history` に行が増えたことを確かめる
+
+### すでに動いている本番 DB への入れ方
+第9回までの版で動いていた本番の DB には、テーブルはあるが `flyway_schema_history` がありません。そのまま V1 を実行すると「テーブルはすでにある」で失敗します。
+`spring.flyway.baseline-on-migrate=true` と `baseline-version=1` は、「テーブルがすでにある DB は、V1 まで適用済みとみなして V2 から始める」という指定です。空の DB（自分の PC の H2、新しく作ったブランチ）では V1 から実行されます。
+**PostgreSQL（Neon）での適用は、制作時には確かめていません（未検証）。** 本番に出す前に、Neon で本番ブランチから枝（ブランチ）を作り、そこに自分の PC からつないで起動して確かめてください。特に、`ddl-auto=update` が作った列の型と V1 の定義が食い違うと、`validate` で起動が止まります。
+
+### バックアップと復元
+スキーマを変える前に、戻せる状態を作ります。
+| 方法 | すること | 向いている場面 |
+|---|---|---|
+| Neon のブランチ | 本番ブランチの「今」から枝を作る。データごとコピーされる | 変更の前に取っておく／変更を試す場所にする |
+| Neon の復元（過去の時点に戻す） | 画面から、ブランチを過去の時点に戻す。戻せる期間はプランによる | 変更に失敗した直後 |
+| `pg_dump` | `pg_dump "postgresql://<ユーザー名>@<ホスト名>/<データベース名>?sslmode=require" > backup.sql`（パスワードは聞かれてから入力）。SQL のファイルとして手元に残す | Neon の外にも控えを持ちたいとき |
+
+`backup.sql` には利用者のデータ（パスワードのハッシュを含む）が入ります。リポジトリに入れない・共有しない。**これらの操作は未検証**（Neon の画面の名前や無料プランで戻せる期間は、公式ページで確かめてください）。
+
+### 確認手順
+1. 起動 → ログに `Migrating schema "PUBLIC" to version "1 - create tables"`、`"2 - add users created at"`、`Successfully applied 2 migrations`
+2. `admin` で「利用者管理」→「登録日」の列
+3. `mvnw.cmd test` が緑（テスト144件）
+4. `V2__add_users_created_at.sql` の `created_at` を3か所とも `created` に書き換えて `mvnw.cmd test` → `Schema validation: missing column [created_at] in table [users]` で赤になる。元に戻す
+
+### 想定失敗と復帰
+制作時に実際に起こして確かめたものだけを載せています。
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 起動・テストが `Schema validation: missing column [created_at] in table [users]` で止まる | SQL と Entity が合っていない（SQL の列名の誤り、SQL を書かずに Entity だけ変えた） | まだどこにも適用していないファイルなら直す。適用済みなら、次の番号のファイルで直す |
+| 起動が `Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1` で止まる | 適用済みのファイルを書き換えた（コメントを1行足しただけでも起きる。ファイルに残る DB で確認） | ファイルを元に戻す。変更は次の番号で |
+
+起こして確かめていない注意点: ファイル名は `V<番号>__<説明>.sql`（`_` は2つ）、置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。ファイルの名前を変えた・消したときは、`target` フォルダに古いファイルが残ることがあるので `mvnw.cmd clean` をしてから確かめる。

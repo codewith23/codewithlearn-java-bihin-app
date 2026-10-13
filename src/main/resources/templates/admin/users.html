@@ -8,11 +8,12 @@
 	<p th:if="${message}" th:text="${message}" class="flash">佐藤 さんの権限を変更しました</p>
 	<p th:if="${error}" th:text="${error}" class="flash flash-error">自分自身の権限は変えられません</p>
 	<table>
-		<tr><th>利用者名</th><th>表示名</th><th>権限</th><th></th></tr>
+		<tr><th>利用者名</th><th>表示名</th><th>権限</th><th>登録日</th><th></th></tr>
 		<tr th:each="u : ${users}">
 			<td th:text="${u.username}">sato</td>
 			<td th:text="${u.displayName}">佐藤</td>
 			<td th:text="${u.admin} ? '管理者' : '利用者'">利用者</td>
+			<td th:text="${#temporals.format(u.createdAt, 'yyyy/MM/dd')}">2026/10/07</td>
 			<td>
 				<!-- 自分自身の行にはボタンを出さない（送られてきても Service で止める） -->
 				<form th:unless="${u.id == me.id}" th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post">
