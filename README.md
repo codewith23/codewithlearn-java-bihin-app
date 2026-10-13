@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-17` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-18` で残しています。
 
 ## 起動
 
@@ -645,3 +645,58 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 | 正しいはずのパスワードで入れない | 起動し直してランダムな値が変わった／環境変数を設定した端末と起動した端末が違う | 端末の表示を見直す。`APP_PASSWORD` を設定した同じ端末で起動する |
 | CSS が当たらないログイン画面 | `/css/**` を `permitAll` にしていない | `SecurityConfig` の `requestMatchers` を確認 |
 | Render で Deploy failed（生存確認に失敗） | `/actuator/health` にログインが必要になっている | `permitAll` に `/actuator/health` を入れる |
+
+---
+
+## 第18回（j3-18）権限
+
+ログイン（認証＝だれか）の次は、権限（認可＝その人に何を許すか）です。3つの層で守ります。
+
+### この回で変えた箇所
+- `pom.xml`: `thymeleaf-extras-springsecurity6`（テンプレートで `sec:authorize` を使うためのライブラリ。Spring Boot 4.1.1 でこの名前のまま動くことを確認済み）
+- `config/SecurityConfig.java`: URL の保護（`/admin/**` と、備品の登録・編集・削除の URL は `hasRole("ADMIN")`）。`@EnableMethodSecurity`
+- `service/ItemService.java`: `create`・`update`・`delete` に `@PreAuthorize("hasRole('ADMIN')")`
+- `service/LoanService.java`: `giveBack(loanId, actor)`。借りた本人か管理者でなければ `AccessDeniedException`（→ 403）
+- `service/ReservationService.java`: `cancel(reservationId, actor)`。予約した本人か管理者だけ
+- `service/AppUserService.java`: `all`・`changeRole`（どちらも `@PreAuthorize`）。自分自身の権限は変えられない（`OwnRoleChangeException`）
+- `domain/AppUser.java`: `isAdmin()`・`setRole`
+- `web/AdminUserController.java`・`templates/admin/users.html`: 利用者管理（`GET /admin/users`、`POST /admin/users/{id}/role`）
+- `templates/layout.html`: ナビの「利用者管理」を `sec:authorize="hasRole('ADMIN')"` で管理者にだけ出す。ログイン中の利用者名（`sec:authentication="name"`）
+- `templates/items/list.html`・`detail.html`: 「新しい備品を登録する」「編集する」「削除する」は管理者だけ。「返却する」「取り消す」は本人か管理者だけ（`th:if="${me.admin or …}"`）
+- `PermissionTest`（12本）。備品を登録・編集するテストは `@WithMockUser(username = "admin", roles = "ADMIN")` に変更
+
+### 3つの層
+| 層 | 書く場所 | 役割 |
+|---|---|---|
+| 画面の出し分け | テンプレートの `sec:authorize`・`th:if` | 使えないボタンを見せない（親切）。**守りにはならない**（URL を直接たたけば送れる） |
+| URL の保護 | `SecurityConfig` の `requestMatchers(...).hasRole(...)` | その URL に来たリクエストを入口で止める |
+| メソッドの保護 | Service の `@PreAuthorize`、または Service の中の `if` | URL の書き漏らしがあっても、業務の入口で止める。「本人か管理者」のようにデータを見ないと決まらない条件はここに書く |
+
+`hasRole("ADMIN")` は、内部では `ROLE_ADMIN` という名前の権限を持っているかを見ます。`LoginUserDetailsService` の `.roles(user.getRole())` が `ROLE_` を付けて渡しています。
+
+### 権限の表（設計メモ `docs/design.md` の 4）
+| 操作 | 利用者（USER） | 管理者（ADMIN） |
+|---|---|---|
+| 備品を見る・借りる・予約する | ○ | ○ |
+| 返す・予約を取り消す | 自分の分だけ | すべて |
+| 備品の登録・編集・削除 | ×（403） | ○ |
+| 利用者管理 | ×（403） | ○ |
+
+### 確認手順
+1. `sato` でログイン → 一覧に「新しい備品を登録する」が無い。詳細に「編集する」「削除する」が無い。ナビに「利用者管理」が無い
+2. アドレスバーに `/items/new` や `/admin/users` を直接入れる → 403（この回の時点では白いエラー画面。第19回で整える）
+3. `sato` で何か借りる → ログアウト → `tanaka` でログイン → その備品の詳細に「返却する」が出ない
+4. `admin` でログイン → 同じ詳細に「返却する」が出て、返却できる
+5. `admin` で「利用者管理」→ 佐藤の行の「管理者にする」→「佐藤 さんの権限を変更しました」。自分（admin）の行にはボタンが無い
+6. `sato` でログインし直す →「新しい備品を登録する」が出る（権限の変更は次のログインから有効）
+7. `mvnw.cmd test` が緑（テスト92件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `sec:authorize` を書いたのに全員に見える | `thymeleaf-extras-springsecurity6` が依存に無い／`xmlns:sec` の書き間違い | `pom.xml` を確認。属性がそのまま HTML に出ていれば、ライブラリが効いていない |
+| 管理者なのに 403 | `hasRole("ROLE_ADMIN")` と書いた（`ROLE_` が二重になる） | `hasRole("ADMIN")`。テストは `@WithMockUser(roles = "ADMIN")` |
+| `@PreAuthorize` が効かない | `@EnableMethodSecurity` が無い | `SecurityConfig` に付ける |
+| 備品を登録するテストが `AccessDeniedException` | `@WithMockUser` の既定の権限は `USER` | `roles = "ADMIN"` を付ける |
+| 利用者なのに `/items/3` への POST が通る | `requestMatchers` の順番。広い条件（`anyRequest`）を先に書いた | 狭い条件を上に、`anyRequest()` は最後に |
+| 権限を変えたのに画面が変わらない | ログイン時の権限をセッションが覚えている | ログインし直す |

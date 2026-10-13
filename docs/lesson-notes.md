@@ -93,3 +93,42 @@
 - 無い id・重複した管理番号・貸出のある備品の削除・CSRF エラーは白いエラー画面 → 第19回
 - ログインの試行回数の制限、パスワードの変更・再設定、利用者の登録は、この講座では作らない（README に「足りないもの」として明記）
 - 第16回までの「`userId` を付けずに POST すると 500」「他人の名前で借りられる」は、この回で解消（`LoanControllerTest` の「借りる人はフォームではなくログインした本人になる」）
+
+---
+
+## 第18回（j3-18）権限
+
+開始タグ `j3-17` → 終了タグ `j3-18`。テスト 92件。
+
+### 中心になるコード
+- `src/main/java/com/example/bihin/config/SecurityConfig.java` 21〜30行: `.requestMatchers("/admin/**").hasRole("ADMIN")` — URL の保護。上から順に当てはめる
+- `src/main/java/com/example/bihin/service/ItemService.java` 47〜49行: `@PreAuthorize("hasRole('ADMIN')")` — メソッドの保護（`SecurityConfig` 15行の `@EnableMethodSecurity` とセット）
+- `src/main/java/com/example/bihin/service/LoanService.java` 80〜97行: `public Loan giveBack(Long loanId, AppUser actor)` — 「本人か管理者」をデータを見て判断し、違えば `AccessDeniedException`
+- `src/main/resources/templates/items/detail.html` 22〜29行: `sec:authorize="hasRole('ADMIN')"` — 画面の出し分け（編集・削除）
+- `src/main/resources/templates/items/detail.html` 39〜41行: `me.admin or currentLoan.user.id == me.id` — 「返却する」を本人か管理者にだけ出す
+- `src/main/java/com/example/bihin/service/AppUserService.java` 34〜47行: `public AppUser changeRole(` — 権限の変更。自分自身は変えられない
+
+### 起動して見える画面の変化
+- ヘッダーの右に、ログイン中の利用者名（`sato` など）
+- `admin` のときだけ: ナビに「利用者管理」、一覧に「新しい備品を登録する」、詳細に「編集する」「削除する」
+- 利用者管理（`/admin/users`）: 利用者名・表示名・権限（管理者／利用者）の表と、「管理者にする」「利用者にする」ボタン（自分の行には無い）
+- 詳細の「返却する」「取り消す」は、本人か管理者にだけ出る
+
+### 確かめる操作手順
+1. `sato` でログイン → 一覧・詳細・ナビに管理者用のリンクが無いことを見せる
+2. `sato` で借りる → `tanaka` でログイン → 同じ詳細に「返却する」が無い → `admin` でログイン →「返却する」で返せる
+3. `admin` で「利用者管理」→ 佐藤を「管理者にする」→ `sato` でログインし直すと管理者用のリンクが出る（終わったら「利用者にする」で戻す）
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `sato` でアドレスバーに `/items/new`・`/items/1/edit`・`/admin/users` | 403（この回の時点では白いエラー画面） |
+| `tanaka` で、`sato` が借りた貸出の返却を直接 POST（開発者ツールでフォームを書き換える。テストでは `PermissionTest` の「他人が借りた備品は返却できずボタンも出ない」） | 403。貸出は返却されない |
+| `admin` で自分の権限を変える POST を直接送る | 自分自身の権限は変えられません（赤いフラッシュ） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- 403・404・500 が白いエラー画面（Whitelabel Error Page）のまま → 第19回
+- 重複した管理番号の登録、貸出・予約のある備品の削除が 500 → 第19回
+- 「借りる」を同時に送ると二重に貸出が保存されることがある → 第21回
+- 権限を変えても、相手がログインし直すまで反映されない（セッションが権限を覚えている）。この講座ではそのままにする（画面に注記あり）
+- 管理者が全員「利用者」になると戻せない事態は、「自分自身の権限は変えられない」ルールで防いでいる（管理者が2人いて互いに外すことはできる。その場合は DB を直接直す）

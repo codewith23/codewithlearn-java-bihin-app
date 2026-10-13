@@ -17,11 +17,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 // 編集画面からの状態変更が、設計メモの状態遷移（利用可能 ⇄ 貸出中、利用可能 → 廃棄）を壊さないこと
 @SpringBootTest
+@WithMockUser(username = "admin", roles = "ADMIN")
 @Import(FixedClockConfig.class)
 @Transactional
 class ItemStatusChangeTest {
@@ -119,7 +121,7 @@ class ItemStatusChangeTest {
 		// 画面からは起こせないが、DB に直接こうなっていた場合でも生き返らせない
 		item.setStatus(ItemStatus.RETIRED);
 
-		loanService.giveBack(loan.getId());
+		loanService.giveBack(loan.getId(), sato);
 
 		assertThat(loan.isReturned()).isTrue();
 		assertThat(item.getStatus()).isEqualTo(ItemStatus.RETIRED);

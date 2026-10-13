@@ -16,6 +16,7 @@ import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.LoanRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,9 +77,13 @@ public class LoanService {
 		return (dueDate != null) ? dueDate : defaultDueDate();
 	}
 
-	// 返す: 二重返却を止めてから、利用可能に戻す
-	public Loan giveBack(Long loanId) {
+	// 返す: 本人か管理者かを確かめ、二重返却を止めてから、利用可能に戻す
+	public Loan giveBack(Long loanId, AppUser actor) {
 		Loan loan = loans.findById(loanId).orElseThrow();
+		boolean mine = loan.getUser().getId().equals(actor.getId());
+		if (!mine && !actor.isAdmin()) {
+			throw new AccessDeniedException("自分が借りた備品だけ返却できます");
+		}
 		if (loan.isReturned()) {
 			throw new LoanAlreadyReturnedException(loan);
 		}

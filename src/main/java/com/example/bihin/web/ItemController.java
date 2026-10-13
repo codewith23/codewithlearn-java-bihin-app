@@ -1,9 +1,11 @@
 package com.example.bihin.web;
 
+import java.security.Principal;
 import java.util.List;
 
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.service.AppUserService;
 import com.example.bihin.service.InvalidStatusChangeException;
 import com.example.bihin.service.ItemService;
 import com.example.bihin.service.LoanService;
@@ -33,13 +35,16 @@ public class ItemController {
 
 	private final ReservationService reservationService;
 
+	private final AppUserService userService;
+
 	private final TodayService todayService;
 
 	public ItemController(ItemService itemService, LoanService loanService,
-			ReservationService reservationService, TodayService todayService) {
+			ReservationService reservationService, AppUserService userService, TodayService todayService) {
 		this.itemService = itemService;
 		this.loanService = loanService;
 		this.reservationService = reservationService;
+		this.userService = userService;
 		this.todayService = todayService;
 	}
 
@@ -66,7 +71,9 @@ public class ItemController {
 	}
 
 	@GetMapping("/items/{id}")
-	public String detail(@PathVariable Long id, Model model) {
+	public String detail(@PathVariable Long id, Principal principal, Model model) {
+		// me: 「返却する」「取り消す」を本人か管理者にだけ出すために渡す
+		model.addAttribute("me", userService.getByUsername(principal.getName()));
 		model.addAttribute("item", itemService.get(id));
 		model.addAttribute("currentLoan", loanService.currentLoanOf(id).orElse(null));
 		model.addAttribute("loans", loanService.historyOf(id));

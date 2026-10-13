@@ -94,7 +94,7 @@ class LoanServiceTest {
 	void 返却すると利用可能に戻り返却日が入る() {
 		Loan loan = loanService.borrow(item.getId(), sato.getId(), null);
 
-		loanService.giveBack(loan.getId());
+		loanService.giveBack(loan.getId(), sato);
 
 		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
 		assertThat(loan.getReturnedAt()).isEqualTo(TODAY);
@@ -104,9 +104,9 @@ class LoanServiceTest {
 	@Test
 	void 二重に返却はできない() {
 		Loan loan = loanService.borrow(item.getId(), sato.getId(), null);
-		loanService.giveBack(loan.getId());
+		loanService.giveBack(loan.getId(), sato);
 
-		assertThatThrownBy(() -> loanService.giveBack(loan.getId()))
+		assertThatThrownBy(() -> loanService.giveBack(loan.getId(), sato))
 			.isInstanceOf(LoanAlreadyReturnedException.class)
 			.hasMessage("この貸出はすでに返却されています");
 	}

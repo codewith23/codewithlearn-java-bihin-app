@@ -147,3 +147,7 @@ label {
 .site-header .logout {
 	margin-left: auto;
 }
+
+.site-header .logout span {
+	margin-right: 0.75rem;
+}

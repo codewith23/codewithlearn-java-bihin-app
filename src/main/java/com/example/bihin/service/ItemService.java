@@ -10,6 +10,7 @@ import com.example.bihin.repository.ItemRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,8 @@ public class ItemService {
 		return categories.findAll();
 	}
 
+	// 登録・編集・削除は管理者だけ。URL の設定をすり抜けても、ここで止まる
+	@PreAuthorize("hasRole('ADMIN')")
 	public Item create(String name, String assetCode, Long categoryId, ItemStatus status, String note) {
 		if (status == ItemStatus.ON_LOAN) {
 			throw new InvalidStatusChangeException("「貸出中」にできるのは、詳細画面の「借りる」だけです");
@@ -55,6 +58,7 @@ public class ItemService {
 	}
 
 	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
+	@PreAuthorize("hasRole('ADMIN')")
 	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note) {
 		Item item = get(id);
 		checkStatusChange(item.getStatus(), status);
@@ -82,6 +86,7 @@ public class ItemService {
 		}
 	}
 
+	@PreAuthorize("hasRole('ADMIN')")
 	public void delete(Long id) {
 		repository.deleteById(id);
 	}

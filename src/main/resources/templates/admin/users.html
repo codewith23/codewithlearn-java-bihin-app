@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('利用者管理')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+	<h1>利用者管理</h1>
+	<p th:if="${message}" th:text="${message}" class="flash">佐藤 さんの権限を変更しました</p>
+	<p th:if="${error}" th:text="${error}" class="flash flash-error">自分自身の権限は変えられません</p>
+	<table>
+		<tr><th>利用者名</th><th>表示名</th><th>権限</th><th></th></tr>
+		<tr th:each="u : ${users}">
+			<td th:text="${u.username}">sato</td>
+			<td th:text="${u.displayName}">佐藤</td>
+			<td th:text="${u.admin} ? '管理者' : '利用者'">利用者</td>
+			<td>
+				<!-- 自分自身の行にはボタンを出さない（送られてきても Service で止める） -->
+				<form th:unless="${u.id == me.id}" th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post">
+					<input type="hidden" name="role" th:value="${u.admin} ? 'USER' : 'ADMIN'">
+					<button type="submit" th:text="${u.admin} ? '利用者にする' : '管理者にする'">管理者にする</button>
+				</form>
+			</td>
+		</tr>
+	</table>
+	<p><small>権限の変更は、その人が次にログインしたときから有効になります。</small></p>
+</main>
+</body>
+</html>

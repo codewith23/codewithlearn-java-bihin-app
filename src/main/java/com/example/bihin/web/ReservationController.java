@@ -62,9 +62,10 @@ public class ReservationController {
 
 	@PostMapping("/reservations/{id}/cancel")
 	public String cancel(@PathVariable Long id, @RequestParam Long itemId,
-			RedirectAttributes ra) {
+			Principal principal, RedirectAttributes ra) {
+		AppUser me = userService.getByUsername(principal.getName());
 		try {
-			reservationService.cancel(id);
+			reservationService.cancel(id, me);
 			ra.addFlashAttribute("message", "予約を取り消しました");
 		} catch (InvalidReservationException e) {
 			ra.addFlashAttribute("error", e.getMessage());

@@ -63,4 +63,12 @@ public class AppUser {
 		return role;
 	}
 
+	public void setRole(String role) {
+		this.role = role;
+	}
+
+	public boolean isAdmin() {
+		return "ADMIN".equals(role);
+	}
+
 }

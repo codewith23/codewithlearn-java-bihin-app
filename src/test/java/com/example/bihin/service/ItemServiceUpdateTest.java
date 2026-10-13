@@ -12,9 +12,11 @@ import com.example.bihin.repository.ItemRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 
 // 本物の Service と H2 で、更新日時が自動で変わることを確かめる
 @SpringBootTest
+@WithMockUser(username = "admin", roles = "ADMIN")
 class ItemServiceUpdateTest {
 
 	@Autowired

@@ -13,6 +13,7 @@ import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,9 +67,13 @@ public class ReservationService {
 		}
 	}
 
-	// 取り消す: 「予約中」のものだけ取り消せる
-	public Reservation cancel(Long reservationId) {
+	// 取り消す: 本人か管理者だけ。「予約中」のものだけ取り消せる
+	public Reservation cancel(Long reservationId, AppUser actor) {
 		Reservation reservation = reservations.findById(reservationId).orElseThrow();
+		boolean mine = reservation.getUser().getId().equals(actor.getId());
+		if (!mine && !actor.isAdmin()) {
+			throw new AccessDeniedException("自分の予約だけ取り消せます");
+		}
 		if (!reservation.isActive()) {
 			throw new InvalidReservationException("この予約はすでに" + reservation.getStatus().label() + "になっています");
 		}

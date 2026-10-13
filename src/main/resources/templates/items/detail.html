@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head('備品詳細')}"></head>
 <body>
 <header th:replace="~{layout :: header}"></header>
@@ -19,10 +19,11 @@
 		<tr><th>登録日時</th><td th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
 		<tr><th>更新日時</th><td th:text="${#temporals.format(item.updatedAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
 	</table>
-	<p>
+	<!-- 編集と削除は管理者にだけ見せる。見せないだけでは守れないので、URL とメソッドの保護も必ず付ける -->
+	<p sec:authorize="hasRole('ADMIN')">
 		<a th:href="@{/items/{id}/edit(id=${item.id})}">編集する</a>
 	</p>
-	<form th:action="@{/items/{id}/delete(id=${item.id})}" method="post"
+	<form sec:authorize="hasRole('ADMIN')" th:action="@{/items/{id}/delete(id=${item.id})}" method="post"
 			onsubmit="return confirm('削除しますか？');">
 		<button type="submit">削除する</button>
 	</form>
@@ -35,7 +36,9 @@
 			返却期限: <span th:text="${#temporals.format(currentLoan.dueDate, 'yyyy/MM/dd')}">2026/10/14</span>
 			<span class="badge overdue" th:if="${currentLoan.isOverdue(today)}">延滞</span>
 		</p>
-		<form th:action="@{/loans/{id}/return(id=${currentLoan.id})}" method="post">
+		<!-- 返却は借りた本人か管理者だけ -->
+		<form th:if="${me.admin or currentLoan.user.id == me.id}"
+				th:action="@{/loans/{id}/return(id=${currentLoan.id})}" method="post">
 			<input type="hidden" name="itemId" th:value="${item.id}">
 			<button type="submit">返却する</button>
 		</form>
@@ -61,7 +64,8 @@
 			<td th:text="${#temporals.format(r.endDate, 'yyyy/MM/dd')}">2026/10/22</td>
 			<td th:text="${r.user.displayName}">田中</td>
 			<td>
-				<form th:action="@{/reservations/{id}/cancel(id=${r.id})}" method="post">
+				<form th:if="${me.admin or r.user.id == me.id}"
+						th:action="@{/reservations/{id}/cancel(id=${r.id})}" method="post">
 					<input type="hidden" name="itemId" th:value="${item.id}">
 					<button type="submit">取り消す</button>
 				</form>

@@ -44,9 +44,10 @@ public class LoanController {
 
 	@PostMapping("/loans/{id}/return")
 	public String giveBack(@PathVariable Long id, @RequestParam Long itemId,
-			RedirectAttributes ra) {
+			Principal principal, RedirectAttributes ra) {
+		AppUser me = userService.getByUsername(principal.getName());
 		try {
-			loanService.giveBack(id);
+			loanService.giveBack(id, me);
 			ra.addFlashAttribute("message", "返却しました");
 		} catch (LoanAlreadyReturnedException e) {
 			String msg = e.getMessage();

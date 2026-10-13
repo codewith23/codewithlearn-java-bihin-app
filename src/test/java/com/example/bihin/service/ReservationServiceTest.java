@@ -102,7 +102,7 @@ class ReservationServiceTest {
 		Reservation first = reservationService.reserve(item.getId(), sato.getId(), TODAY.plusDays(3),
 				TODAY.plusDays(5));
 
-		reservationService.cancel(first.getId());
+		reservationService.cancel(first.getId(), sato);
 
 		assertThat(first.getStatus()).isEqualTo(ReservationStatus.CANCELLED);
 		Reservation again = reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(3),
@@ -113,9 +113,9 @@ class ReservationServiceTest {
 	@Test
 	void 取り消した予約はもう一度取り消せない() {
 		Reservation r = reservationService.reserve(item.getId(), sato.getId(), TODAY, TODAY);
-		reservationService.cancel(r.getId());
+		reservationService.cancel(r.getId(), sato);
 
-		assertThatThrownBy(() -> reservationService.cancel(r.getId()))
+		assertThatThrownBy(() -> reservationService.cancel(r.getId(), sato))
 			.isInstanceOf(InvalidReservationException.class)
 			.hasMessage("この予約はすでに取消になっています");
 	}
