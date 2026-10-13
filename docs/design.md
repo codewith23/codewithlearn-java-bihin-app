@@ -11,9 +11,9 @@
 | 画面 | URL | 誰が | 内容 | 作る回 |
 |---|---|---|---|---|
 | ログイン | `/login` | 全員 | 利用者名とパスワード | 第17回 |
-| トップ | `/` | ログイン済み | 貸出中・延滞の注意 | 第15・16回 |
+| トップ | `/` | ログイン済み | 全員の貸出中の一覧と、延滞の注意（自分の分は「自分の履歴」） | 第15回 |
 | 備品一覧 | `/items` | ログイン済み | 検索（名前・状態）、並べ替え、ページ送り | 第9・11・13回 |
-| 備品詳細 | `/items/{id}` | ログイン済み | 情報、現在の状態、貸出履歴、「借りる」「返す」 | 第11・15回 |
+| 備品詳細 | `/items/{id}` | ログイン済み | 情報、現在の状態、予約状況、貸出履歴、「借りる」「返す」「予約する」 | 第11・15・16回 |
 | 備品登録・編集 | `/items/new`・`/items/{id}/edit` | 管理者 | 名前・管理番号・カテゴリ・状態・備考 | 第9・12・14回 |
 | 貸出 | `POST /items/{id}/loans` | ログイン済み | 返却期限を指定して借りる | 第15回 |
 | 返却 | `POST /loans/{id}/return` | 借りた本人・管理者 | 返却を記録 | 第15回 |
@@ -30,9 +30,9 @@
 
 | テーブル | Entity | 主な列 | 備考 |
 |---|---|---|---|
-| `items` | `Item` | `id`, `name`, `asset_code`（管理番号・一意）, `category_id`, `status`（`AVAILABLE`／`ON_LOAN`／`RETIRED`）, `note`, `created_at`, `updated_at`, `version` | `category_id` は第14回、`updated_at` は第12回、`version` は第21回 |
+| `items` | `Item` | `id`, `name`, `asset_code`（管理番号・一意）, `category_id`, `status`（`AVAILABLE`／`ON_LOAN`／`RETIRED`）, `note`, `created_at`, `updated_at`, `version` | `category_id` は第14回、`updated_at` は第12回、`version` は第21回。貸出や予約の記録がある備品は削除できない（第19回） |
 | `categories` | `Category` | `id`, `name`（一意） | 第14回 |
-| `users` | `AppUser` | `id`, `username`（一意）, `password_hash`, `display_name`, `role`（`USER`／`ADMIN`）, `created_at` | 第14回で作る。`password_hash` は第17回 |
+| `users` | `AppUser` | `id`, `username`（一意）, `password_hash`, `display_name`, `role`（`USER`／`ADMIN`）, `created_at` | 第14回で作る。`password_hash` は第17回、`created_at` は公開・運用編 第10回（マイグレーション V2） |
 | `loans` | `Loan` | `id`, `item_id`, `user_id`, `loaned_at`, `due_date`, `returned_at`（null＝貸出中） | 第15回。延滞は「`due_date` が今日より前 かつ `returned_at` が null」で計算（状態として持たない） |
 | `reservations` | `Reservation` | `id`, `item_id`, `user_id`, `start_date`, `end_date`, `status`（`ACTIVE`／`FULFILLED`／`CANCELLED`）, `created_at` | 第16回 |
 
@@ -56,19 +56,21 @@ AVAILABLE ──借りる──▶ ON_LOAN ──返す──▶ AVAILABLE
 AVAILABLE ──廃棄する（管理者）──▶ RETIRED（終端。貸出・予約不可）
 ```
 
+編集画面で変えてよい状態は「利用可能 → 廃棄」だけ（第16回）。利用可能 ⇄ 貸出中 は「借りる」「返却する」だけが変える。
+
 予約（`reservations.status`、第16回）:
 
 ```
 ACTIVE ──期間内に本人が借りた──▶ FULFILLED
-ACTIVE ──取り消した／期間が過ぎた──▶ CANCELLED
+ACTIVE ──取り消した──▶ CANCELLED
 ```
 
-第16回で決めたこと: 「期間が過ぎた」予約は状態を書き換えず、終了日と今日を比べて画面に「（期間終了）」と表示する（延滞と同じ考え方）。
+「期間が過ぎた」予約は状態を書き換えず（ACTIVE のまま）、終了日と今日を比べて画面に「（期間終了）」と表示する（延滞と同じ考え方。第16回）。
 
 業務ルール（Service で守り、JUnit で確かめる）:
 
 1. 借りられるのは `AVAILABLE` の備品だけ。`ON_LOAN`・`RETIRED` への貸出は例外で止める（第15回）
-2. 借りようとする期間が他人の `ACTIVE` な予約と重なるときは借りられない。自分の予約と重なるときは借りられ、その予約は `FULFILLED` になる（第16回）
+2. 借りようとする期間（今日〜返却期限）が他人の `ACTIVE` な予約と重なるときは借りられない。自分の予約と重なるときは借りられ、その予約は `FULFILLED` になる（第16回）。返却期限は今日以降（完成形 `final`）
 3. 同じ備品の `ACTIVE` な予約どうしは期間が重ならない（第16回）
 4. 返却は借りた本人か管理者だけ。返却済みの貸出は再度返却できない（第15回・第18回）
 5. 2人が同時に同じ備品を借りようとしたら、片方は失敗して画面にその旨が出る（第21回）

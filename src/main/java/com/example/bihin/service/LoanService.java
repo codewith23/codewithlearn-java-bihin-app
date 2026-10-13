@@ -61,6 +61,10 @@ public class LoanService {
 		}
 		LocalDate today = LocalDate.now(clock);
 		LocalDate due = dueOrDefault(dueDate);
+		// 返却期限が今日より前だと、下の「今日〜返却期限」が期間として成り立たず、予約の確認をすり抜ける
+		if (due.isBefore(today)) {
+			throw new InvalidDueDateException();
+		}
 		// 借りる期間（今日〜返却期限）と重なる予約を確かめる
 		List<Reservation> overlapping =
 				reservations.findActiveOverlapping(itemId, today, due);

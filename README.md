@@ -6,10 +6,11 @@ Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終
 ## 起動
 
 ```
-mvnw.cmd spring-boot:run        （Windows）
+.\mvnw.cmd spring-boot:run        （Windows）
 ./mvnw spring-boot:run          （Mac / Linux）
 ```
 
+Windows は PowerShell でもコマンドプロンプトでも `.\mvnw.cmd <引数>` と打ちます（PowerShell では、先頭の `.\` が無いと「認識されません」になる）。`-D` で始まる引数は `"-Dtest=LoanServiceTest"` のように引用符で囲みます（PowerShell は、囲まないと `.` の所で引数を切ってしまう）。
 ブラウザで http://localhost:8080 を開きます。初回は依存ライブラリのダウンロードで数分かかります。
 Mac / Linux で `./mvnw: Permission denied` と出るときは、`chmod +x mvnw` を1回実行してください（`j4-08` までのタグは、`mvnw` に実行の許可が付いていません。`j4-09` から付けています）。
 止めるときは端末で `Ctrl + C`。
@@ -17,7 +18,7 @@ Mac / Linux で `./mvnw: Permission denied` と出るときは、`chmod +x mvnw`
 ## テスト
 
 ```
-mvnw.cmd test                   （Windows）
+.\mvnw.cmd test                   （Windows）
 ./mvnw test                     （Mac / Linux）
 ```
 
@@ -29,8 +30,10 @@ git checkout main       ← 最新
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
+**タグを切り替えたら、起動やテストの前に `.\mvnw.cmd clean`（Mac / Linux は `./mvnw clean`）を実行してください。** 前のタグでビルドした画面のファイルなどが `target` フォルダに残り、そのタグではまだ作っていない画面が開けてしまうことがあります。
 
-タグ `j4-11-start` は、公開・運用編 第11回の演習用に**意図的に不具合を入れた版**です（直した版が `j4-11`＝`main`）。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
+タグ `j4-11-start` は、公開・運用編 第11回の演習用に**意図的に不具合を入れた版**です（直した版が `j4-11`）。
+タグ **`final`** は、最終回（`j4-11`）の後に見つかった穴を塞いだ完成形です（完成見本として使う。内容はこのファイルの最後の節）。`main` の最新は `final` と同じか、それより新しい状態です。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
 
 ## 公開用のファイル（第1回から同梱）
 
@@ -60,15 +63,15 @@ git checkout main       ← 最新
 - `application.properties`: ポートは環境変数 `PORT`（無ければ 8080）、`/actuator/health` を公開
 
 ### 確認手順
-1. `mvnw.cmd spring-boot:run` で起動
+1. `.\mvnw.cmd spring-boot:run` で起動
 2. http://localhost:8080 に「備品アプリ」と出る
 3. http://localhost:8080/actuator/health に `{"status":"UP"}` と出る（Render がこの URL で生存確認する）
-4. `mvnw.cmd test` が緑になる（テスト2件）
+4. `.\mvnw.cmd test` が緑になる（テスト2件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `JAVA_HOME` が無いと言われる | JDK 21 が入っていない／パスが通っていない | 準備編の第2回の手順で JDK を入れ直す |
+| `JAVA_HOME` が無いと言われる | JDK 21 が入っていない／パスが通っていない | 準備編の第3回の手順で JDK を入れ直す |
 | `Port 8080 was already in use` | 前回の起動が残っている | 端末で `Ctrl + C`、または `set PORT=8081` で別ポート |
 | 画面が真っ白／404 | `templates/index.html` の置き場所が違う | `src/main/resources/templates/` の直下にあるか確認 |
 | 動画と自分のコードが違う | AI の出力や手入力のずれ | `git checkout j3-01` でこの回の終了状態に戻せる |
@@ -90,7 +93,7 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 
 ### 確認手順
 1. 起動して http://localhost:8080 に「今日は 2026/10/07 です。」のように今日の日付が出る
-2. `mvnw.cmd test` が緑（テスト4件。`TodayServiceTest` は Spring を起動しない単体テスト）
+2. `.\mvnw.cmd test` が緑（テスト4件。`TodayServiceTest` は Spring を起動しない単体テスト）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -111,14 +114,14 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 1. http://localhost:8080/items に4件出る
 2. http://localhost:8080/items?q=カメラ で「デジタルカメラ」だけになる
 3. http://localhost:8080/items/1 でプロジェクターの詳細が出る
-4. `mvnw.cmd test` が緑（テスト7件）
+4. `.\mvnw.cmd test` が緑（テスト7件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `/items/5` で 500 エラー | 無い id を `orElseThrow()` している | この回はそのまま（404 の出し分けは第19回）。id は 1〜4 で試す |
 | `TemplateInputException: Error resolving template [items/list]` | テンプレートの置き場所か戻り値の文字列が違う | `templates/items/list.html` と `return "items/list"` を突き合わせる |
-| 検索語が文字化けする | ファイルの文字コードが UTF-8 でない | VS Code 右下の文字コードを UTF-8 にして保存し直す |
+| 備品の名前や画面の見出しが、読めない文字になる | ファイルの文字コードが UTF-8 でない | VS Code 右下の文字コードを UTF-8 にして保存し直す |
 
 ---
 
@@ -132,14 +135,14 @@ Spring に任せると、作り方を一か所（`ClockConfig`）に集められ
 ### 確認手順
 1. どの画面にも青いヘッダー「備品アプリ」とナビが出る
 2. http://localhost:8080/items?q=存在しない で「該当する備品はありません。」と出る
-3. `mvnw.cmd test` が緑（テスト8件）
+3. `.\mvnw.cmd test` が緑（テスト8件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | CSS が効かない | パスが `/static/css/app.css` になっている | `th:href="@{/css/app.css}"`（`static` は URL に含めない） |
-| `Error resolving fragment` | `layout :: head` の名前か引数の数が違う | `th:fragment="head(title)"` と呼び出し側の `head('備品一覧')` を揃える |
-| 見出しが二重に出る | `th:replace` ではなく `th:insert` を使った | `th:replace` は要素ごと置き換える。この教材は `th:replace` で統一 |
+| 画面が 500 になり、ログに `Cannot resolve fragment. Signature …` | `layout :: head` に渡す引数の数が違う | `th:fragment="head(title)"` と呼び出し側の `head('備品一覧')` を揃える |
+| `<header>` の中にもう1つ `<header>` が入る（タグが入れ子になる。見た目はほぼ同じ） | `th:replace` ではなく `th:insert` を使った | `th:replace` は要素ごと置き換える。この教材は `th:replace` で統一 |
 
 ---
 
@@ -160,7 +163,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 1. http://localhost:8080/items/new で名前と管理番号を入れて登録 → 一覧に戻り「登録しました」が出て、件数が5件になる
 2. 一覧で再読み込みしても件数が増えない（PRG の効果）
 3. アプリを再起動すると4件に戻る（メモリ上なので消える。DB は第8回）
-4. `mvnw.cmd test` が緑（テスト9件）
+4. `.\mvnw.cmd test` が緑（テスト9件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -185,14 +188,15 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. 名前を空にして登録 → 登録画面のまま「名前を入力してください」が赤字で出る
 2. 名前に51文字入れると「名前は50文字以内です」
-3. `mvnw.cmd test` が緑（テスト10件）
+3. `.\mvnw.cmd test` が緑（テスト10件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| 空でも登録できてしまう | `@Valid` が無い／`spring-boot-starter-validation` が無い | 両方を確認。`pom.xml` を変えたら VS Code で再読み込み |
+| 空でも登録できてしまう | `@Valid` が無い | `@Valid` を付ける |
+| コンパイルが通らない（`パッケージjakarta.validationは存在しません`） | `spring-boot-starter-validation` が `pom.xml` に無い | 依存を足す。`pom.xml` を変えたら VS Code で再読み込み |
 | `BindingResult` を付けたのに 400 エラー | `BindingResult` の引数がフォームの直後にない | 引数の並びは「`@Valid` フォーム → `BindingResult`」の順。間に他の引数を挟まない |
-| エラー文言が英語の `must not be blank` | `message` を書いていない | `@NotBlank(message = "…")` を付ける |
+| エラー文言が「空白は許可されていません」のような既定の文（英語のブラウザでは `must not be blank`） | `message` を書いていない | `@NotBlank(message = "…")` を付ける |
 
 ---
 
@@ -220,14 +224,13 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 
 ### 確認手順
 1. 画面の動きは第6回と同じ（一覧・検索・詳細・登録・入力チェック）
-2. `mvnw.cmd test` が緑（テスト13件）
+2. `.\mvnw.cmd test` が緑（テスト13件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `package com.example.bihin.service does not exist` | ファイルを動かしたのに `package` 行が古い | 各ファイルの1行目をフォルダに合わせる。VS Code の「移動」機能を使うと自動で直る |
+| `パッケージcom.example.bihin.serviceは存在しません`（英語の環境では `package … does not exist`）など、パッケージに関するコンパイルエラー | ファイルを動かしたのに `package` 行が古い | 各ファイルの1行目をフォルダに合わせる。VS Code の「移動」機能を使うと自動で直る |
 | `No qualifying bean of type 'ItemRepository'` | `InMemoryItemRepository` に `@Repository` が無い | 注釈を付ける |
-| `Mockito cannot mock this class` | `ItemRepository` を `final` クラスにした | インターフェースのままにする |
 
 ---
 
@@ -260,7 +263,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 1. 起動して http://localhost:8080/items に4件出る（`DataInitializer` が入れた）
 2. 登録した備品は再起動すると消える（H2 のメモリ DB だから）
 3. 同じ管理番号で2回登録すると 500 エラー（`unique` 制約。画面での扱いは第19回）
-4. `mvnw.cmd test` が緑（テスト15件）
+4. `.\mvnw.cmd test` が緑（テスト15件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -295,7 +298,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. 詳細 → 編集する → 名前を変えて更新 → 詳細に「更新しました」
 2. 詳細 → 削除する → 確認ダイアログ → 一覧に「削除しました」、件数が減る
-3. `mvnw.cmd test` が緑（テスト17件）
+3. `.\mvnw.cmd test` が緑（テスト17件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -321,13 +324,12 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. `docs/design.md` を読み、自分の言葉で状態遷移図を描いてみる（記述演習）
 2. 起動して `/items` が今までどおり動く（`ddl-auto=update` が `status`・`note` 列を足す）
-3. `mvnw.cmd test` が緑（テスト17件。この回はテストを足していない）
+3. `.\mvnw.cmd test` が緑（テスト17件。この回はテストを足していない）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| 起動時に `NULL not allowed for column "STATUS"` | H2 ではなく永続 DB に古い行が残っている | ローカルは H2 のメモリ DB なので再起動で消える。Neon の開発ブランチなら `items` を空にしてから起動 |
-| `label()` が見つからない | enum にメソッドを書いていない | `ItemStatus` を見直す |
+| 起動時のログに `NULL not allowed for column "STATUS"` の警告が出て（起動は止まらない）、そのあと `/items` が 500 | H2 ではなく永続 DB に、状態の列が無かったころの行が残っている | ローカルは H2 のメモリ DB なので再起動で消える。Neon の開発ブランチなら `items` を空にしてから起動 |
 
 ---
 
@@ -346,7 +348,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. 詳細に「利用可能」のバッジと登録日時が出る
 2. 一覧に状態の列が出る
-3. `mvnw.cmd test` が緑（テスト18件）
+3. `.\mvnw.cmd test` が緑（テスト18件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -373,7 +375,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. 登録画面に「状態」の選択肢（利用可能／貸出中／廃棄）と「備考」が出る
 2. 編集で状態を「廃棄」にして更新 → 詳細のバッジが灰色の「廃棄」になり、更新日時が進む
-3. `mvnw.cmd test` が緑（テスト19件）
+3. `.\mvnw.cmd test` が緑（テスト19件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -405,7 +407,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 1. 一覧で状態を「廃棄」にして検索 → 「該当する備品はありません。」
 2. 列見出し「名前」をクリック → 名前順に並ぶ
 3. 固定値は4件なので画面で2ページ目は見えない。`/items?size=2` で「1 / 2 ページ」と「次へ」が出る
-4. `mvnw.cmd test` が緑（テスト24件）
+4. `.\mvnw.cmd test` が緑（テスト24件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -439,7 +441,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 1. 登録画面にカテゴリの選択肢（映像機器／撮影機材／工具）が出る。未選択で登録すると「カテゴリを選んでください」
 2. 一覧と詳細にカテゴリ名が出る
 3. ログに出る SQL を見る（`application.properties` に `spring.jpa.show-sql=true` を一時的に足す）。一覧で `items` と `categories` を `join` している1本の SQL が出る
-4. `mvnw.cmd test` が緑（テスト28件）
+4. `.\mvnw.cmd test` が緑（テスト28件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -492,13 +494,13 @@ public Loan borrow(Long itemId, Long userId,
 - 返却の `POST /loans/{id}/return` は hidden の `itemId` を一緒に送り、戻り先の詳細画面を決める
 
 ### 確認手順
-1. 詳細で「借りる人」に佐藤、返却期限を今日より前の日にして「借りる」→「貸し出しました」。バッジが「貸出中」になり、「現在の貸出」に赤い「延滞」
+1. 詳細で「借りる人」に佐藤、返却期限を今日より前の日にして「借りる」→「貸し出しました」。バッジが「貸出中」になり、「現在の貸出」に赤い「延滞」（**この手順が使えるのはタグ `j3-15`〜`j4-11`**。`final` では返却期限に過去の日を指定できないので、延滞の確かめ方は最後の「完成形（final）」の節を参照）
 2. トップに「延滞 1 件があります」と貸出中の一覧
 3. もう一度借りようとする（別タブで詳細を開いて送信）→「この備品は貸出中のため借りられません」
 4. 「返却する」→「返却しました」。バッジが「利用可能」、履歴に返却日
 5. 借りた状態で、同じ備品の詳細を2つのタブで開く。片方で「返却する」→ もう片方（古い画面のまま）でも「返却する」→「この貸出はすでに返却されています」
 6. 編集で状態を「廃棄」にして「借りる」フォームが消えることを確認
-7. `mvnw.cmd test` が緑（テスト39件）
+7. `.\mvnw.cmd test` が緑（テスト39件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -567,7 +569,7 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 5. 「返却する」のあと、借りる人を田中、返却期限を5日後にして「借りる」→ 借りられ、「予約状況」から田中の予約が消える。ナビの「自分の履歴」で田中を選ぶと、その予約が「貸出済み」
 6. 「自分の履歴」で佐藤を選び、予約を「取り消す」→ 状態が「取消」
 7. 何かを借りた状態で「編集する」→ 状態を「利用可能」にして更新 → 編集画面のまま「貸出中の備品の状態は、編集では変えられません（返却すると利用可能に戻ります）」
-8. `mvnw.cmd test` が緑（テスト71件）
+8. `.\mvnw.cmd test` が緑（テスト71件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -626,7 +628,9 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 ### 学習用の最小構成で、足りないもの
 - 利用者の登録画面・パスワードの変更や再設定が無い（初期の3人だけ。3人が同じ初期パスワード）
 - ログインの試行回数の制限が無い
-- 権限による出し分けはまだ無い（だれでも備品を編集・削除でき、他人の貸出を返却できる）。第18回で足す
+- 権限による出し分けはまだ無い（だれでも備品を編集・削除でき、他人の貸出を返却できる）。第18回で足す。第18回の権限の変更は、相手がログインし直すまで効かない
+- `j3-17`〜`j4-04` の版を公開先（Render）に置き、`APP_PASSWORD` を設定しないと、初期パスワード（3人共通）が Logs に出る。**Logs の画面を録画・共有しない**。`APP_PASSWORD` を設定しておく
+- ログイン画面へのリダイレクト先が `http://…/login` のような絶対 URL になる（自分の PC で確認）。Render のように手前で HTTPS を受ける構成では、いったん http の URL へ送られて1往復増える・Cookie に Secure が付かない、という見込み（Render では未確認）。対策の候補は `server.forward-headers-strategy` だが、自分の PC で `native`・`framework` を指定して `X-Forwarded-Proto: https` を付けても結果が変わらなかったため、効く設定を確かめられていない。`final` にも入れていない
 
 ### 確認手順
 1. `APP_PASSWORD` を設定して起動（または、設定せずに起動して端末に出た値を控える）
@@ -636,7 +640,7 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 5. 備品の詳細で「借りる」→ 借りる人の選択が無く、佐藤として貸し出される。「自分の履歴」に出る
 6. 「ログアウト」→ ログイン画面に「ログアウトしました」。`tanaka` でログインすると「自分の履歴」は空
 7. http://localhost:8080/actuator/health はログインなしで見られる（Render の生存確認用）
-8. `mvnw.cmd test` が緑（テスト80件）
+8. `.\mvnw.cmd test` が緑（テスト80件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -692,7 +696,7 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 4. `admin` でログイン → 同じ詳細に「返却する」が出て、返却できる
 5. `admin` で「利用者管理」→ 佐藤の行の「管理者にする」→「佐藤 さんの権限を変更しました」。自分（admin）の行にはボタンが無い
 6. `sato` でログインし直す →「新しい備品を登録する」が出る（権限の変更は次のログインから有効）
-7. `mvnw.cmd test` が緑（テスト92件）
+7. `.\mvnw.cmd test` が緑（テスト92件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -735,7 +739,7 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 3. `sato` でログイン → `/admin/users` →「この操作はできません」（エラー番号: 403）
 4. `admin` で、管理番号 `PJ-001` の備品をもう1つ登録 → 登録画面のまま「管理番号 PJ-001 はすでに使われています」
 5. `admin` で、貸出の履歴がある備品を「削除する」→ 詳細に赤いフラッシュ「貸出や予約の記録がある備品は削除できません。…」
-6. `mvnw.cmd test` が緑（テスト98件）
+6. `.\mvnw.cmd test` が緑（テスト98件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -771,8 +775,8 @@ Service の偽物は `@MockitoBean`（`org.springframework.test.context.bean.ove
 
 ### テスト用プロファイルと接続先
 `ReservationRepositoryTest` は `@ActiveProfiles("test")` と `@AutoConfigureTestDatabase(replace = Replace.NONE)` を付け、接続先を `application-test.properties` から取ります。
-- 何も設定しなければ、メモリ内の H2（`mvnw.cmd test` はこれで通る）
-- Neon の `test` ブランチで確かめたいときは、環境変数 `TEST_DB_URL`・`TEST_DB_USER`・`TEST_DB_PASSWORD` を渡してから `mvnw.cmd test -Dtest=ReservationRepositoryTest`
+- 何も設定しなければ、メモリ内の H2（`.\mvnw.cmd test` はこれで通る）
+- Neon の `test` ブランチで確かめたいときは、環境変数 `TEST_DB_URL`・`TEST_DB_USER`・`TEST_DB_PASSWORD` を渡してから `.\mvnw.cmd test "-Dtest=ReservationRepositoryTest"`
 
 ```
 set TEST_DB_URL=jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require
@@ -785,10 +789,10 @@ set TEST_DB_PASSWORD=<パスワード>
 Neon の `test` ブランチでの実行は、制作時には確かめていません（未検証）。
 
 ### 確認手順
-1. `mvnw.cmd test` が緑（テスト109件）
-2. `mvnw.cmd test -Dtest=LoanServiceUnitTest` → Spring のロゴが出ずにすぐ終わる
-3. `mvnw.cmd test -Dtest=ItemControllerWebMvcTest` → 起動ログに JPA（Hibernate）の行が出ない
-4. `LoanService.borrow` の `if (item.getStatus() != ItemStatus.AVAILABLE)` を `==` に書き換えて `mvnw.cmd test` → 赤くなるテストの名前を読み、どのルールが壊れたか分かることを確かめて、元に戻す
+1. `.\mvnw.cmd test` が緑（テスト109件）
+2. `.\mvnw.cmd test "-Dtest=LoanServiceUnitTest"` → Spring のロゴが出ずにすぐ終わる
+3. `.\mvnw.cmd test "-Dtest=ItemControllerWebMvcTest"` → 起動ログに JPA（Hibernate）の行が出ない
+4. `LoanService.borrow` の `if (item.getStatus() != ItemStatus.AVAILABLE)` を `==` に書き換えて `.\mvnw.cmd test` → 赤くなるテストの名前を読み、どのルールが壊れたか分かることを確かめて、元に戻す
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -844,9 +848,9 @@ Neon の `test` ブランチでの実行は、制作時には確かめていま�
 1. ブラウザのウィンドウを2つ開き（片方はシークレットウィンドウ）、`sato` と `tanaka` でログインして、同じ備品（利用可能）の詳細を両方で開く
 2. `sato` の画面で「借りる」→「貸し出しました」
 3. `tanaka` の画面は古いまま（「借りる」フォームが残っている）。そのまま「借りる」→「この備品は貸出中のため借りられません」（佐藤の確定後に読むので、こちらは `if` で止まる）
-4. 本当に「同時」の場合は手では再現しにくいので、テストで確かめる: `mvnw.cmd test -Dtest=ConcurrencyTest` → 「十二人が同時に借りても貸出は一件だけ」が緑
+4. 本当に「同時」の場合は手では再現しにくいので、テストで確かめる: `.\mvnw.cmd test "-Dtest=ConcurrencyTest"` → 「十二人が同時に借りても貸出は一件だけ」が緑
 5. `Item.java` の `@Version` をコメントにして同じテスト → 赤（貸出が複数できる）。元に戻す
-6. `mvnw.cmd test` が緑（テスト115件）
+6. `.\mvnw.cmd test` が緑（テスト115件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -905,7 +909,7 @@ Entity（`Item`）をそのまま返さず `ItemResponse` に詰め替えるの�
 3. シークレットウィンドウ（ログインしていない）で同じ URL → 401（ログイン画面へは送られない）
 4. 環境変数で上書き: `set APP_DEV_BANNER=false`（PowerShell は `$env:APP_DEV_BANNER="false"`）を設定して起動し直す → 目印が消える。確かめたら `set APP_DEV_BANNER=` で消す
 5. `set SERVER_PORT=8081` で起動 → http://localhost:8081 で開ける
-6. `mvnw.cmd test` が緑（テスト123件）
+6. `.\mvnw.cmd test` が緑（テスト123件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -943,7 +947,7 @@ postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベー
 
 | 環境変数 | 入れる値 | どこに書くか |
 |---|---|---|
-| `DB_HOST` | `<ホスト名>`（`ep-…neon.tech`）。**本番ブランチ（main）のもの**。ブランチごとに違う | `render.yaml` |
+| `DB_HOST` | `<ホスト名>`（`ep-…neon.tech`）。**本番ブランチ（main）のもの**。ブランチごとに違う。Neon の画面で接続プール（Connection pooling）を切った表示にし、名前に `-pooler` が**付かない**ほうを使う（未検証・注意: Flyway や起動時のテーブル操作は、プール経由だと失敗することがある） | `render.yaml` |
 | `DB_PORT` | `5432` | `render.yaml` |
 | `DB_NAME` | `<データベース名>` | `render.yaml` |
 | `DB_USER` | `<ユーザー名>` | `render.yaml` |
@@ -978,7 +982,7 @@ postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベー
 無料プランの上限（ブランチ数・容量・計算時間）は変わることがあるので、Neon の公式ページで確かめてください。
 
 ### 確認手順
-1. `mvnw.cmd test` が緑（テスト125件）
+1. `.\mvnw.cmd test` が緑（テスト125件）
 2. `ProfileTest` の「prodでは接続先を環境変数から組み立て…」を読み、5つの値から `jdbc:postgresql://…?sslmode=require` が組み立てられることを確かめる
 3. （任意）自分の PC から開発ブランチにつなぐ: `DB_HOST` などを**開発ブランチの値**で環境変数に設定し、`SPRING_PROFILES_ACTIVE=prod` で起動 → 起動ログに `HikariPool-1 - Start completed.`。**未検証**（制作時は Neon に接続していない）
 
@@ -1018,7 +1022,7 @@ APP_PASSWORD=自分で決めた値
 ```
 
 これで、起動のたびに環境変数を設定しなくても同じパスワードでログインできます。`git status` に `.env` が出ないことを確かめてください（`.gitignore` に入っているので出ません）。
-開発ブランチの PostgreSQL につなぐときは、`.env` に `DB_HOST` などを**開発ブランチの値**で書き、`mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod` で起動します（未検証）。
+開発ブランチの PostgreSQL につなぐときは、`.env` に `DB_HOST` などを**開発ブランチの値**で書き、`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=prod"` で起動します（未検証）。
 OS の環境変数と `.env` の両方に同じ名前があれば、OS の環境変数が勝ちます。Render には `.env` が無いので、この行は何もしません（`optional:`）。
 
 ### 漏らしてしまったら
@@ -1033,7 +1037,7 @@ OS の環境変数と `.env` の両方に同じ名前があれば、OS の環境
 ### 確認手順
 1. `.env` を作って `APP_PASSWORD=…` を書き、環境変数を設定せずに起動 → 端末に「自動で作りました」の行が出ず、書いた値でログインできる
 2. `git status` に `.env` が出ない
-3. `mvnw.cmd test` が緑（テスト128件）
+3. `.\mvnw.cmd test` が緑（テスト128件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -1078,12 +1082,12 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 ### 確認手順
 1. `Dockerfile` を上から読み、コメントと命令を対応させる
 2. Docker が入っていれば（無くてもよい）: `docker build -t bihin .` → `docker run --rm -e PORT=8080 -p 8080:8080 bihin` → http://localhost:8080 。**制作時は Docker でのビルドを実行していない（未検証）**。同じ命令（jar の展開・クラスの記録・`PORT` だけを渡した起動）を Docker なしで順に実行し、動くことは確かめた
-3. `mvnw.cmd test` が緑（テスト128件。この回はテストを足していない）
+3. `.\mvnw.cmd test` が緑（テスト128件。この回はテストを足していない）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| ビルドログの `[build 6/6]` で止まる | アプリが `dev` プロファイルで起動できない（設定の誤り、起動時に必ず外部へつなぐ処理を足した） | 自分の PC で、環境変数なしで `mvnw.cmd spring-boot:run` が起動するか確かめる |
+| ビルドログの `[build 6/6]` で止まる | アプリが `dev` プロファイルで起動できない（設定の誤り、起動時に必ず外部へつなぐ処理を足した） | 自分の PC で、環境変数なしで `.\mvnw.cmd spring-boot:run` が起動するか確かめる |
 | `[build 1/6]` で止まる | `FROM` のイメージ名・タグの誤り | `eclipse-temurin:21-jdk` |
 | 起動後に Render の生存確認が通らない | `PORT` を読んでいない／`/actuator/health` にログインが必要 | `server.port=${PORT:8080}`、`SecurityConfig` の `permitAll` |
 | メモリ不足で再起動を繰り返す | `JAVA_TOOL_OPTIONS` のメモリの設定を消した | 元に戻す |
@@ -1109,14 +1113,16 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 | `DB_HOST`・`DB_PORT`・`DB_NAME`・`DB_USER`・`DB_PARAMS` | 接続先。秘密ではないのでファイルに書く（第1回で自分の値に書き換えたもの） |
 | `DB_PASSWORD` の `sync: false` | 値はファイルに書かず、Render の画面で入力する |
 
-`APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。第5回で、Render の Environment に手で足します。
+`APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。**この回（`j4-04`）で公開した時点では、まだだれもログインできません**（初期パスワードはだれも決めていない値）。第5回で、Render の Environment に `APP_PASSWORD` を手で足して、ログインできるようにします。
+
+生存確認についての注意（未検証）: `/actuator/health` は DB につながるかどうかも含めて答えます。Neon は使わないと休止するので、その間の生存確認が遅れたり失敗したりして、デプロイの失敗や再起動につながる可能性があります。困ったときは、`render.yaml` の `healthCheckPath` を `/actuator/health/liveness`（アプリ自身が動いているかだけを答える。ログインなしで `{"status":"UP"}` が返ることを自分の PC で確認）に変えます。この教材の `render.yaml` は、撮影済みの手順に合わせて `/actuator/health` のままにしています。
 
 ### 手順
 1. **`render.yaml` の `REPLACE-WITH-YOUR-…` の3か所を、自分の Neon の本番ブランチの値に書き換えて push してあること**を確かめる（第1回の手順3〜4）。書き換えずに進めると、起動の段階で失敗する
 2. Render の画面で New → Blueprint → 自分のリポジトリを Connect → 読み取り結果を確認
 3. `DB_PASSWORD` の入力欄に、Neon の本番ブランチのパスワードを入れる → Deploy Blueprint
 4. Build logs を読む。番号の付いた段（`[build 1/6]`〜）が Dockerfile の1段目。全部 DONE になったらビルドは終わり、続けてアプリの起動ログ（`Started BihinApplication in … seconds`）が出る
-5. 状態が Live になったら、公開 URL の `/actuator/health` が `{"status":"UP"}` を返すことを確かめる（返る JSON には `groups` の項目も付く）
+5. 状態が Live になったら、公開 URL の `/actuator/health` を開く。応答は `{"groups":["liveness","readiness"],"status":"UP"}`（自分の PC で確認した形。`status` が `UP` ならよい）
 6. 開発編の間に使っていた Web Service（H2 で動いていたもの）は、混同しないよう Render の画面で停止（Suspend）か削除する
 
 開発編の間の Web Service をそのまま使い続けたい場合は、Blueprint を使わず、その Web Service の Environment に `render.yaml` と同じ7つの環境変数を手で足す方法もあります。この教材は Blueprint で作り直す手順で進めます。
@@ -1125,7 +1131,7 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 Blueprint で作ったサービスは、接続したブランチ（`main`）に push があるたびに、ビルドと公開をやり直します。止めたいときはサービスの設定で切り替えます。
 
 ### 確認手順（自分の PC）
-1. `mvnw.cmd test` が緑（テスト128件）
+1. `.\mvnw.cmd test` が緑（テスト128件）
 2. `render.yaml` に `REPLACE-WITH-YOUR-` が残っていないこと（自分のリポジトリで）: `findstr REPLACE-WITH render.yaml` が何も出さない（Mac / Linux は `grep REPLACE-WITH render.yaml`）
 
 Render での公開そのものは、制作時にはこの版では行っていません（**未検証**。第1回より前の版での公開と Neon 接続は 2026-10-07 に確認済み）。
@@ -1188,7 +1194,7 @@ Render・Neon での確認は、制作時には行っていません（**未検�
 環境変数 `SPRING_JPA_HIBERNATE_DDL_AUTO` でも上書きできてしまうので、Render の Environment にこの名前を足さないこと。
 
 ### 確認手順（自分の PC）
-1. `mvnw.cmd test` が緑（テスト132件）
+1. `.\mvnw.cmd test` が緑（テスト132件）
 2. `DataInitializerTest` を読み、3つの状況と上の表を対応させる
 
 ### 想定失敗と復帰
@@ -1259,7 +1265,7 @@ log.info("貸出: loanId={} itemId={} assetCode={} userId={} dueDate={}",
 2. 貸出中の備品を、別のウィンドウの古い画面からもう一度借りる → `WARN … 貸出を断りました`
 3. 一覧で検索 → `DEBUG … 検索: q=…`（`dev` だから出る）
 4. `set LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN` で起動し直して借りる → `貸出:` の行が出なくなる。確かめたら設定を消す
-5. `mvnw.cmd test` が緑（テスト135件）
+5. `.\mvnw.cmd test` が緑（テスト135件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -1305,7 +1311,7 @@ Actuator は、動いているアプリの状態を URL で見せる仕組みで
 3. `admin` で http://localhost:8080/actuator/metrics → 名前の一覧。http://localhost:8080/actuator/metrics/jvm.memory.used → 数値
 4. `sato` で `/actuator/metrics` → 403 のエラー画面。ログインしていなければログイン画面へ
 5. http://localhost:8080/actuator/info → `{"app":{"name":"bihin","description":"…"}}`
-6. `mvnw.cmd test` が緑（テスト142件）
+6. `.\mvnw.cmd test` が緑（テスト142件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -1349,7 +1355,7 @@ Actuator は、動いているアプリの状態を URL で見せる仕組みで
 ### 問題が出たら戻す
 - Render の画面: Deploys の一覧から、前に成功したデプロイを選んで戻す（Rollback）。**コードは戻らない**ので、あとで `main` も直す
 - Git: 問題のコミットを打ち消すコミットを作る（`git revert <コミット>`）→ Pull Request → マージ。履歴は書き換えない
-- DB の形を変えた変更は、コードを戻すだけでは戻らない（第10回）
+- DB の形を変えた変更は、コードを戻すだけでは戻らない（第10回）。**Render のロールバックが戻すのはアプリだけで、DB（Neon）は戻らない**
 
 Render の画面の操作名・無料プランでのロールバックの可否は、制作時に確かめていません（**未検証**。公式ページで確認）。
 
@@ -1363,7 +1369,7 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 1. 自分の GitHub リポジトリに push → Actions のタブに `test` の実行が出て、緑になる
 2. ブランチを作り、テストが落ちる変更（例: `LoanService.DEFAULT_LOAN_DAYS` を 7 から 8 に）を push して Pull Request を作る → 赤い × と、失敗したテストの名前がログに出る → 元に戻すコミットを push → 緑
 3. 緑になった Pull Request をマージ → Render の Deploys に新しいデプロイが出る（未検証）
-4. `mvnw.cmd test` が緑（テスト142件。この回はテストを足していない）
+4. `.\mvnw.cmd test` が緑（テスト142件。この回はテストを足していない）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
@@ -1399,14 +1405,22 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 1. ブランチを作る
 2. `V2__add_users_created_at.sql` を書く。すでに行があるテーブルに「空を許さない列」を足すので、3段に分ける（空を許して足す → 既存の行に値を入れる → 空を許さないようにする）
 3. Entity に `createdAt` を足す
-4. `mvnw.cmd test`。SQL と Entity が合っていなければ、`validate` が起動を止めてテストが赤になる
+4. `.\mvnw.cmd test`。SQL と Entity が合っていなければ、`validate` が起動を止めてテストが赤になる
 5. Pull Request → Actions が緑 → マージ → Render が自動でデプロイ。起動時に Flyway が V2 を本番の DB に適用する
 6. Neon の画面で、`users` に列が増え、`flyway_schema_history` に行が増えたことを確かめる
 
 ### すでに動いている本番 DB への入れ方
 第9回までの版で動いていた本番の DB には、テーブルはあるが `flyway_schema_history` がありません。そのまま V1 を実行すると「テーブルはすでにある」で失敗します。
 `spring.flyway.baseline-on-migrate=true` と `baseline-version=1` は、「テーブルがすでにある DB は、V1 まで適用済みとみなして V2 から始める」という指定です。空の DB（自分の PC の H2、新しく作ったブランチ）では V1 から実行されます。
-**PostgreSQL（Neon）での適用は、制作時には確かめていません（未検証）。** 本番に出す前に、Neon で本番ブランチから枝（ブランチ）を作り、そこに自分の PC からつないで起動して確かめてください。特に、`ddl-auto=update` が作った列の型と V1 の定義が食い違うと、`validate` で起動が止まります。
+
+ここに落とし穴があります。**「V1 まで適用済みとみなす」だけで、本番のテーブルが V1 の SQL と同じ形かどうかは、だれも確かめません。** `ddl-auto=validate` が比べるのは「Entity と、いま実際にあるテーブル」で、V1 の SQL とは比べません。つまり、`ddl-auto=update` が作った本番のテーブルと、V1 から作った DB（自分の PC、新しいブランチ）の形が、黙ってずれたままになりえます。ずれは、あとのマイグレーション（片方でだけ失敗する）や、本番でだけ起きる不具合として現れます。
+
+未検証・注意（PostgreSQL と Render で起きそうな点。制作時には確かめていません）:
+- `ddl-auto=update` が PostgreSQL に作ったテーブルには、`status` の列に「決まった値だけを許す」check 制約が付いている可能性がある。V1 には書いていないので、本番（制約あり）と V1 から作った DB（制約なし）で形が違う。`ReservationStatus` などに値を足すと、本番でだけ保存に失敗しうる
+- Neon へは `-pooler` の付かないホスト名でつなぐ（第1回）
+- `baseline-on-migrate=true` は、本番に1回適用できたら設定から外す。付けたままだと、まちがって別の（テーブルのある）DB につないだときにも、黙って「適用済み」にしてしまう
+- Render のロールバックは DB を戻さない。マイグレーションを含むデプロイを戻すと、「新しい形の DB に、古いアプリ」がつながる。`validate` は列が増えただけなら通るが、列を消す・名前を変える変更では起動しなくなる
+- 本番に出す前に、Neon で本番ブランチから枝を作り、そこに自分の PC からつないで起動して確かめる。そのとき `pg_dump --schema-only` の結果を、V1 から作った DB のものと見比べる
 
 ### バックアップと復元
 スキーマを変える前に、戻せる状態を作ります。
@@ -1421,8 +1435,8 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 ### 確認手順
 1. 起動 → ログに `Migrating schema "PUBLIC" to version "1 - create tables"`、`"2 - add users created at"`、`Successfully applied 2 migrations`
 2. `admin` で「利用者管理」→「登録日」の列
-3. `mvnw.cmd test` が緑（テスト144件）
-4. `V2__add_users_created_at.sql` の `created_at` を3か所とも `created` に書き換えて `mvnw.cmd test` → `Schema validation: missing column [created_at] in table [users]` で赤になる。元に戻す
+3. `.\mvnw.cmd test` が緑（テスト144件）
+4. `V2__add_users_created_at.sql` の `created_at` を3か所とも `created` に書き換えて `.\mvnw.cmd test` → `Schema validation: missing column [created_at] in table [users]` で赤になる。元に戻す
 
 ### 想定失敗と復帰
 制作時に実際に起こして確かめたものだけを載せています。
@@ -1431,7 +1445,7 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 | 起動・テストが `Schema validation: missing column [created_at] in table [users]` で止まる | SQL と Entity が合っていない（SQL の列名の誤り、SQL を書かずに Entity だけ変えた） | まだどこにも適用していないファイルなら直す。適用済みなら、次の番号のファイルで直す |
 | 起動が `Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1` で止まる | 適用済みのファイルを書き換えた（コメントを1行足しただけでも起きる。ファイルに残る DB で確認） | ファイルを元に戻す。変更は次の番号で |
 
-起こして確かめていない注意点: ファイル名は `V<番号>__<説明>.sql`（`_` は2つ）、置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。ファイルの名前を変えた・消したときは、`target` フォルダに古いファイルが残ることがあるので `mvnw.cmd clean` をしてから確かめる。
+起こして確かめていない注意点: ファイル名は `V<番号>__<説明>.sql`（`_` は2つ）、置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。ファイルの名前を変えた・消したときは、`target` フォルダに古いファイルが残ることがあるので `.\mvnw.cmd clean` をしてから確かめる。
 
 ---
 
@@ -1449,8 +1463,8 @@ Render の画面の操作名・無料プランでのロールバックの可否�
 
 ### 進め方（この回でやること）
 1. **切り分ける**: 「いつも起きるか／時間帯で起きるか」「どの画面か」。Render の Logs の日時（`Z` で終わる＝UTC）と、報告の時刻（日本時間）を並べる
-2. **自分の PC で再現する**: 時刻に左右される不具合は、待って再現するのではなく、**テストで時刻を固定**して再現する。下のテストを `src/test/java/com/example/bihin/config/ClockZoneTest.java` として足し、`mvnw.cmd test -Dtest=ClockZoneTest` → 赤になることを確かめる
-3. **直す**: 原因は「業務の『今日』を決める時刻帯を、どこにも書いていない」こと。時刻帯を設定に書き、`ClockConfig` で使う
+2. **自分の PC で再現する**: 時刻に左右される不具合は、待って再現するのではなく、**テストで時刻を固定**して再現する。下のテストを `src/test/java/com/example/bihin/config/ClockZoneTest.java` として足し、`.\mvnw.cmd test "-Dtest=ClockZoneTest"` → 赤になることを確かめる
+3. **直す**: 原因は「業務の『今日』を決める時刻帯を、どこにも書いていない」こと。時刻帯を `ClockConfig` の定数（`BUSINESS_ZONE`）として書き、その時刻帯の時計を返す
 4. **テストが緑になることを確かめ**、Pull Request → Actions → マージ → デプロイ（第9回の流れ）
 5. **連絡と記録**: 報告してくれた人に、原因・直した日時・影響（表示だけで、貸出の記録そのものは消えていない）を伝える。何が起きて、どう直し、どう防ぐかを残す
 6. **再発を防ぐ**: 再現に使ったテストを残す（同じ不具合が戻ってきたら赤になる）
@@ -1485,7 +1499,7 @@ class ClockZoneTest {
 このタグでは `expected: 2026-10-08 … but was: 2026-10-07` で失敗します（制作時に確認）。
 
 ### 確認手順
-1. `mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。時刻の境目を確かめるテストが無かった）
+1. `.\mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。時刻の境目を確かめるテストが無かった）
 2. 日本時間の 0:00〜8:59 に起動してトップを開くと、「今日は」の日付が昨日になる（それ以外の時間帯では正しく見える）
 3. 上の再現用のテストを足すと赤になる
 
@@ -1512,12 +1526,44 @@ class ClockZoneTest {
 備品・予約・利用者の「登録日時」「更新日時」（`createdAt`・`updatedAt`）は、Entity の中で `LocalDateTime.now()`（機械の時刻帯）を使っています。Render では UTC の時刻で記録され、画面には9時間前の時刻が出ます。この回の題材（「今日」と延滞の表示）とは別の箇所なので、直していません。直すなら、記録を時刻帯つきの型（`Instant` など）に変え、表示のときに日本時間へ変換します（列の型を変えるので、第10回のマイグレーションが要ります）。
 
 ### 確認手順
-1. `mvnw.cmd test` が緑（テスト147件）
+1. `.\mvnw.cmd test` が緑（テスト147件）
 2. `git diff j4-11-start j4-11 -- src/main` → 変わったのは `ClockConfig.java` だけ
-3. `ClockConfig.java` の `Clock.system(BUSINESS_ZONE)` を `Clock.systemUTC()` に戻して `mvnw.cmd test -Dtest=ClockZoneTest` → 3本とも赤。元に戻す
+3. `ClockConfig.java` の `Clock.system(BUSINESS_ZONE)` を `Clock.systemUTC()` に戻して `.\mvnw.cmd test "-Dtest=ClockZoneTest"` → 3本とも赤。元に戻す
 
 ### 想定失敗と復帰
 制作時に実際に起こして確かめたものだけを載せています。
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `ClockZoneTest` が `expected: 2026-10-08 … but was: 2026-10-07` で赤 | 時計が UTC（`j4-11-start` の状態、または `Clock.systemUTC()` に戻した） | `Clock.system(BUSINESS_ZONE)` にする |
+
+---
+
+## 完成形（final）最終回の後に見つかった穴を塞いだ状態
+
+タグ `final` は、`j4-11` のあとにレビューで見つかった穴を塞いだ完成形です。完成見本として使うのはこのタグです。各回のタグ（`j3-01`〜`j4-11`）は動かしていません。
+
+### `j4-11` から変えた箇所
+- `service/LoanService.java`: `borrow` で「返却期限は今日以降」を確かめる。違反は `InvalidDueDateException`「返却期限は今日以降にしてください」（画面には赤いフラッシュ）
+- `service/InvalidDueDateException.java`、`web/LoanController.java`（`catch` に追加）、`templates/items/detail.html`（返却期限の入力に `min`＝今日）
+- `LoanServiceTest` に3本、`LoanControllerTest` に1本。`LoanControllerTest` の「今日」を固定（日付を直接書いたテストが、実際の日付が進むと失敗するのを防ぐ）
+- README・`docs/design.md`・`docs/lesson-notes.md` を、実際に動かして分かった事実に合わせた
+
+### 塞いだ穴
+`j3-16`〜`j4-11` では、返却期限に過去の日を指定すると、**ほかの人の予約があっても借りられました**（業務ルール2の抜け）。`borrow` は「今日〜返却期限」と重なる予約を探しますが、返却期限が今日より前だと期間が逆転し、どの予約とも重ならない扱いになるためです。
+再現（`j3-17`〜`j4-11`）: `tanaka` が明日〜3日後を予約 → `sato` が返却期限を過去の日（`2020-01-01` など）にして借りる →「貸し出しました」。`final` では「返却期限は今日以降にしてください」で止まります。
+
+### 延滞の確かめ方（`final`）
+第15回の確認手順1は、延滞の赤いバッジを見せるために、わざと過去の日を返却期限にして借りています。`final` ではこの借り方ができません。
+- 延滞の判定そのものは、テストで確かめます: `./mvnw test "-Dtest=LoanServiceTest"`（「延滞は期限の翌日からで返却済みなら延滞ではない」）、`"-Dtest=ClockZoneTest"`（「返却期限が昨日の貸出は日付が変わった直後から延滞になる」）
+- 画面で赤いバッジを見たいときは、返却期限を今日にして借り、翌日に開く。待てないときは、タグ `j3-15`〜`j4-11` で第15回の手順（過去の日で借りる）をそのまま使う
+
+### 確認手順
+1. `./mvnw clean` のあと `./mvnw test` が緑（テスト151件）
+2. 詳細で、返却期限を昨日にして「借りる」（ブラウザが止める場合は、開発者ツールで `min` を消して送る）→「返却期限は今日以降にしてください」
+3. 返却期限を今日にして「借りる」→ 借りられる
+
+### 想定失敗と復帰
+制作時に実際に起こして確かめたものだけを載せています。
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 返却期限に過去の日を送ると「返却期限は今日以降にしてください」 | `final` で足した検査 | 今日以降の日にする |

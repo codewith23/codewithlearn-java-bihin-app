@@ -48,7 +48,7 @@
 			method="post" class="panel">
 		<p>
 			<label for="dueDate">返却期限</label><br>
-			<input type="date" id="dueDate" name="dueDate" th:value="${defaultDueDate}">
+			<input type="date" id="dueDate" name="dueDate" th:value="${defaultDueDate}" th:min="${today}">
 			<small>（既定は7日後）</small>
 		</p>
 		<button type="submit">借りる</button>

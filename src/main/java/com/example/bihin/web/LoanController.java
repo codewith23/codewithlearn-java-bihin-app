@@ -4,6 +4,7 @@ import java.security.Principal;
 
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.service.AppUserService;
+import com.example.bihin.service.InvalidDueDateException;
 import com.example.bihin.service.ItemNotAvailableException;
 import com.example.bihin.service.ItemReservedException;
 import com.example.bihin.service.LoanAlreadyReturnedException;
@@ -42,7 +43,7 @@ public class LoanController {
 		try {
 			loanService.borrow(id, me.getId(), form.dueDate());
 			ra.addFlashAttribute("message", "貸し出しました");
-		} catch (ItemNotAvailableException | ItemReservedException e) {
+		} catch (ItemNotAvailableException | ItemReservedException | InvalidDueDateException e) {
 			String msg = e.getMessage();
 			ra.addFlashAttribute("error", msg);
 		} catch (ObjectOptimisticLockingFailureException e) {

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.bihin.FixedClockConfig;
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
@@ -25,12 +26,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+// 今日は 2026/10/07 に固定
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(FixedClockConfig.class)
 @WithMockUser(username = "tanaka")
 @Transactional
 class LoanControllerTest {
@@ -119,6 +123,17 @@ class LoanControllerTest {
 
 		Loan loan = loanService.currentLoanOf(item.getId()).orElseThrow();
 		assertThat(loan.getUser().getUsername()).isEqualTo("tanaka");
+	}
+
+	@Test
+	void 返却期限に過去の日を送るとエラーのフラッシュで詳細へ戻り借りられない() throws Exception {
+		mockMvc.perform(post("/items/" + item.getId() + "/loans").with(csrf())
+				.param("dueDate", "2020-01-01"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/items/" + item.getId()))
+			.andExpect(flash().attribute("error", "返却期限は今日以降にしてください"));
+
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
 	}
 
 }

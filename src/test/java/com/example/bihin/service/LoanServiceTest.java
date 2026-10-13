@@ -165,4 +165,31 @@ class LoanServiceTest {
 		assertThat(reservationService.activeOf(item.getId())).isEmpty();
 	}
 
+	@Test
+	void 返却期限が今日より前では借りられない() {
+		assertThatThrownBy(() -> loanService.borrow(item.getId(), sato.getId(), TODAY.minusDays(1)))
+			.isInstanceOf(InvalidDueDateException.class)
+			.hasMessage("返却期限は今日以降にしてください");
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
+	}
+
+	@Test
+	void 返却期限が今日なら借りられる() {
+		Loan loan = loanService.borrow(item.getId(), sato.getId(), TODAY);
+
+		assertThat(loan.getDueDate()).isEqualTo(TODAY);
+	}
+
+	@Test
+	void 返却期限を過去の日にしても他人の予約はすり抜けられない() {
+		// 田中さんが明日〜3日後を予約している
+		reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(1), TODAY.plusDays(3));
+
+		// 期限を過去の日にすると「今日〜返却期限」が逆転する。以前はここで借りられてしまった
+		assertThatThrownBy(() -> loanService.borrow(item.getId(), sato.getId(), LocalDate.of(2020, 1, 1)))
+			.isInstanceOf(InvalidDueDateException.class);
+		assertThat(item.getStatus()).isEqualTo(ItemStatus.AVAILABLE);
+		assertThat(reservationService.activeOf(item.getId())).hasSize(1);
+	}
+
 }
