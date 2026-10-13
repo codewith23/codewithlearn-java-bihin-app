@@ -44,6 +44,9 @@ public class ItemService {
 	}
 
 	public Item create(String name, String assetCode, Long categoryId, ItemStatus status, String note) {
+		if (status == ItemStatus.ON_LOAN) {
+			throw new InvalidStatusChangeException("「貸出中」にできるのは、詳細画面の「借りる」だけです");
+		}
 		Category category = categories.findById(categoryId).orElseThrow();
 		Item item = new Item(name, assetCode, category);
 		item.setStatus(status);
@@ -54,12 +57,29 @@ public class ItemService {
 	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
 	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note) {
 		Item item = get(id);
+		checkStatusChange(item.getStatus(), status);
 		item.setName(name);
 		item.setAssetCode(assetCode);
 		item.setCategory(categories.findById(categoryId).orElseThrow());
 		item.setStatus(status);
 		item.setNote(note);
 		return item;
+	}
+
+	// 編集画面で変えてよい状態は「利用可能 → 廃棄」だけ。貸出中との行き来は「借りる」「返却する」が受け持つ
+	private void checkStatusChange(ItemStatus current, ItemStatus next) {
+		if (current == next) {
+			return;
+		}
+		if (current == ItemStatus.ON_LOAN) {
+			throw new InvalidStatusChangeException("貸出中の備品の状態は、編集では変えられません（返却すると利用可能に戻ります）");
+		}
+		if (current == ItemStatus.RETIRED) {
+			throw new InvalidStatusChangeException("廃棄済みの備品は、ほかの状態に戻せません");
+		}
+		if (next == ItemStatus.ON_LOAN) {
+			throw new InvalidStatusChangeException("「貸出中」にできるのは、詳細画面の「借りる」だけです");
+		}
 	}
 
 	public void delete(Long id) {
