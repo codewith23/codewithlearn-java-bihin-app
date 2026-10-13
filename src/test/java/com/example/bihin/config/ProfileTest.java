@@ -39,4 +39,12 @@ class ProfileTest {
 			.run(context -> assertThat(context.getEnvironment().getProperty("server.port")).isEqualTo("9090"));
 	}
 
+	@Test
+	void DB_PORTを省くと5432になりDB_PARAMSを省くとsslmodeが付かない() {
+		runner.withPropertyValues("spring.profiles.active=prod", "DB_HOST=db.example.com", "DB_NAME=bihin",
+				"DB_USER=app", "DB_PASSWORD=dummy")
+			.run(context -> assertThat(context.getEnvironment().getProperty("spring.datasource.url"))
+				.isEqualTo("jdbc:postgresql://db.example.com:5432/bihin"));
+	}
+
 }

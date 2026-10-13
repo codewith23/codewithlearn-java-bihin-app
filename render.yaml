@@ -1,4 +1,5 @@
 # Render（無料）の Web サービス。データベースは Neon（無料）なので、ここでは定義しない。
+# REPLACE-WITH-YOUR-... の3か所は、自分の Neon の本番ブランチの値に書き換えてから push する（README の公開・運用編 第1回・第4回）。
 services:
   - type: web
     name: bihin-app-sample
@@ -10,13 +11,13 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: DB_HOST
-        value: ep-sparkling-recipe-b3odyvuq.c-4.ap-southeast-1.aws.neon.tech
+        value: REPLACE-WITH-YOUR-NEON-HOST
       - key: DB_PORT
         value: "5432"
       - key: DB_NAME
-        value: neondb
+        value: REPLACE-WITH-YOUR-DB-NAME
       - key: DB_USER
-        value: neondb_owner
+        value: REPLACE-WITH-YOUR-DB-USER
       - key: DB_PARAMS
         value: "?sslmode=require"
       - key: DB_PASSWORD

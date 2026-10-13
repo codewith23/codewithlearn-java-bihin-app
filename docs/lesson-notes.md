@@ -282,3 +282,36 @@
 - 開発編の間に Render に置いたアプリは `dev` プロファイル（H2・メモリ内）で動く。再起動のたびにデータが初期の4件に戻る → 公開・運用編 第1〜4回で Neon につなぐ
 - 本番で `ddl-auto=update` のまま → 公開・運用編 第5回で注意点、第10回で Flyway に切り替え
 - 業務イベントのログが無い → 公開・運用編 第7回
+
+---
+
+## 公開・運用編 第1回（j4-01）Neon の本番ブランチにつなぐ
+
+開始タグ `j3-22` → 終了タグ `j4-01`。テスト 125件。**Neon への接続は制作時には行っていない（未検証）。画面の手順は収録時に実物で確かめる。**
+
+### 中心になるコード
+- `render.yaml` 1〜24行: `REPLACE-WITH-YOUR-NEON-HOST` — 接続先の3か所が置き換えの印。`DB_PASSWORD` は `sync: false`
+- `src/main/resources/application-prod.properties` 1〜5行: `spring.datasource.url=jdbc:postgresql://${DB_HOST}` — 5つの環境変数から接続先を組み立てる（この3行は第4回の動画で使用済み。変えていない）
+- `src/test/java/com/example/bihin/config/ProfileTest.java` 26〜36行: `jdbc:postgresql://db.example.com:5432/bihin?sslmode=require` — 組み立ての結果をテストで確かめる
+- `src/test/java/com/example/bihin/config/RenderYamlTest.java` 10〜22行: `sync: false` — `render.yaml` にパスワードを書いていないことの確認
+
+### 起動して見える画面の変化
+- アプリの画面は変わらない（ローカルは `dev` のまま）
+- 見せるのは Neon の画面（本番ブランチの選択、Connect の接続文字列、SQL Editor）と、`render.yaml` の書き換え
+
+### 確かめる操作手順
+1. Neon の Connect で本番ブランチの接続文字列を出し、5つに分ける（パスワードは画面で隠す／マスクする）
+2. SQL Editor で `select 1;`
+3. `render.yaml` の3か所を書き換え、差分（`git diff`）を見せてからコミット・push
+
+### わざと失敗させる操作と、出るメッセージ
+| 操作 | 出るもの |
+|---|---|
+| `render.yaml` を書き換えずに第4回の手順で公開 | 起動の段階で止まる（`UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST` の想定。未検証） |
+| `DB_PARAMS` を空にして接続 | SSL に関するエラーの想定（未検証。Neon 側の実際の文言は収録時に確認） |
+
+### この回の時点で残っている穴と、それを塞ぐ回
+- `render.yaml` の見た目が、撮影済みの第4回の動画と変わった（`DB_HOST`・`DB_NAME`・`DB_USER` の値が実際のホスト名ではなく印。先頭のコメントが2行）。動画の `<Neon のホスト名>` という見せ方とは矛盾しないが、画面に実際の `render.yaml` を映している箇所は差し替えの要否を確認する
+- 過去のタグ（`j3-01`〜`j3-22`）の `render.yaml` には、制作時の Neon のホスト名・データベース名・ユーザー名が残っている（パスワードは入っていない）。受講者向けの公開リポジトリを作るときに整理する
+- 本番でも `ddl-auto=update` のまま → 第5回・第10回
+- 本番の初期の利用者のパスワード（`APP_PASSWORD`）の入れ方 → 第2回・第5回

@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-01` で残しています。
 
 ## 起動
 
@@ -34,7 +34,7 @@ git checkout main       ← 最新
 | ファイル | 役割 |
 |---|---|
 | `Dockerfile` | Render で動かすための手順書。中身は公開・運用編の第3回で読む |
-| `render.yaml` | Render の設定（Blueprint）。公開・運用編の第4回で読む。**`DB_HOST`・`DB_NAME`・`DB_USER` の値は制作時のもの**なので、自分で公開するときは自分の Neon（公開・運用編 第1回）の値に書き換えてから push する。`DB_PASSWORD` は書かず、Render の画面で入力する |
+| `render.yaml` | Render の設定（Blueprint）。公開・運用編の第4回で使う（開発編の間は使わない）。`DB_HOST`・`DB_NAME`・`DB_USER` は `REPLACE-WITH-YOUR-…` という印になっているので、**自分の Neon の本番ブランチの値に書き換えて push してから**公開する。`DB_PASSWORD` は書かず、Render の画面で入力する |
 | `.env.example` | 本番で必要な環境変数の名前だけ。値は Render の画面で入れる |
 
 秘密情報（パスワード・接続文字列）はこのリポジトリに一切入れません。
@@ -912,3 +912,78 @@ Entity（`Item`）をそのまま返さず `ItemResponse` に詰め替えるの�
 | API にログインなしでアクセスすると HTML（ログイン画面）が返る | `exceptionHandling` の設定が無い | `SecurityConfig` の `defaultAuthenticationEntryPointFor` を確認 |
 | 画面まで 401 になった | `/api/**` 用の設定だけを書いた（1つだけだと全体の既定になる） | 画面用（`/**` → ログイン画面）も並べて書く |
 | `prod` で起動したら `Failed to configure a DataSource`／接続エラー | `DB_HOST` などの環境変数が無い | ローカルでは `dev` のまま使う。`prod` は公開・運用編 第1回から |
+
+---
+
+# 公開・運用編
+
+ここからは公開・運用編（タグ `j4-01` 〜）です。第6回と第12回はコードを変えない回なので、タグはありません。
+**制作時には Render・Neon へ実際には接続していません**（ローカルの H2 とテストで確かめた範囲です）。PostgreSQL・Render に関わる手順には「未検証」と書いています。
+
+## 公開・運用編 第1回（j4-01）Neon の本番ブランチにつなぐ
+
+開発編の間、Render のアプリは組み込みの H2 で動いていました（再起動でデータが消える）。本格的な公開では、データを Neon の本番ブランチ（`main`）に置きます。この回は接続に必要な値をそろえ、`render.yaml` を自分の値に書き換えるところまでです（Render への適用は第4回）。
+
+### この回で変えた箇所
+- `render.yaml`: `DB_HOST`・`DB_NAME`・`DB_USER` を、置き換えが必要と分かる印（`REPLACE-WITH-YOUR-NEON-HOST` など）にした。制作時の接続先は入れない
+- `application-prod.properties`: `DB_PARAMS`（`?sslmode=require`）についてのコメント
+- `RenderYamlTest`（1本。パスワードを書いていないことの確認）、`ProfileTest` に1本
+
+### 接続文字列を5つに分ける
+Neon の画面（Connect）に出る接続文字列は、次の形です。
+
+```
+postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベース名>?sslmode=require
+```
+
+このアプリは、これを分けて環境変数で受け取ります（`application-prod.properties`）。
+
+| 環境変数 | 入れる値 | どこに書くか |
+|---|---|---|
+| `DB_HOST` | `<ホスト名>`（`ep-…neon.tech`）。**本番ブランチ（main）のもの**。ブランチごとに違う | `render.yaml` |
+| `DB_PORT` | `5432` | `render.yaml` |
+| `DB_NAME` | `<データベース名>` | `render.yaml` |
+| `DB_USER` | `<ユーザー名>` | `render.yaml` |
+| `DB_PARAMS` | `?sslmode=require` | `render.yaml` |
+| `DB_PASSWORD` | `<パスワード>` | **どのファイルにも書かない**。Render の画面で入力（第4回） |
+
+`sslmode=require` は「暗号化した接続でなければつながない」という指定です。Neon は暗号化した接続だけを受け付けます。
+
+### 手順
+1. Neon の画面で、開発編 第8回で作ったプロジェクトの**本番ブランチ（main）**を選び、Connect から接続文字列を表示して、上の5つに分けて控える（パスワードは控えた紙やパスワード管理ソフトに。ファイルに書かない）
+2. 接続を確かめる。Neon の画面の SQL Editor で `select 1;` が返ればよい。`psql` が入っていれば `psql "postgresql://<ユーザー名>@<ホスト名>/<データベース名>?sslmode=require"`（パスワードは聞かれてから入力する。コマンドに書くと履歴に残る）
+3. `render.yaml` の3か所を書き換える
+
+```yaml
+      - key: DB_HOST
+        value: REPLACE-WITH-YOUR-NEON-HOST     ← 自分のホスト名に
+      - key: DB_NAME
+        value: REPLACE-WITH-YOUR-DB-NAME       ← 自分のデータベース名に
+      - key: DB_USER
+        value: REPLACE-WITH-YOUR-DB-USER       ← 自分のユーザー名に
+```
+
+4. 書き換えた `render.yaml` をコミットして、自分の GitHub リポジトリに push する（ホスト名・データベース名・ユーザー名は秘密ではない。パスワードが無ければつながらない）
+
+### 3つのブランチの使い分け
+| ブランチ | 使う場面 | つなぐもの |
+|---|---|---|
+| `main`（本番） | 公開したアプリ | Render のアプリだけ |
+| `dev`（開発） | 自分の PC で `prod` プロファイルを試すとき | 自分の PC |
+| `test`（テスト） | `ReservationRepositoryTest` を PostgreSQL で動かすとき（第20回） | 自分の PC のテスト |
+
+無料プランの上限（ブランチ数・容量・計算時間）は変わることがあるので、Neon の公式ページで確かめてください。
+
+### 確認手順
+1. `mvnw.cmd test` が緑（テスト125件）
+2. `ProfileTest` の「prodでは接続先を環境変数から組み立て…」を読み、5つの値から `jdbc:postgresql://…?sslmode=require` が組み立てられることを確かめる
+3. （任意）自分の PC から開発ブランチにつなぐ: `DB_HOST` などを**開発ブランチの値**で環境変数に設定し、`SPRING_PROFILES_ACTIVE=prod` で起動 → 起動ログに `HikariPool-1 - Start completed.`。**未検証**（制作時は Neon に接続していない）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST` | `render.yaml` を書き換えずに公開した | 手順3〜4 |
+| `password authentication failed` | パスワードが違う／ほかのブランチのパスワード | Neon の画面で、つなぐブランチのパスワードを確かめる |
+| `connection is insecure`／SSL に関するエラー | `DB_PARAMS` が無い | `?sslmode=require` |
+| 最初の接続に数秒かかる | Neon の無料プランは、しばらく使わないと休止し、次の接続で起きる | 待つ（第6回で扱う） |
+| 本番ブランチのテーブルが消えた | `test` プロファイルの接続先（`TEST_DB_URL`）に本番の値を入れた | 入れない。Neon の画面の復元機能を使う（第10回） |
