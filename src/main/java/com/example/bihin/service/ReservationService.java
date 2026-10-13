@@ -42,7 +42,7 @@ public class ReservationService {
 	public Reservation reserve(Long itemId, Long userId,
 			LocalDate start, LocalDate end) {
 		checkPeriod(start, end);
-		Item item = items.findById(itemId).orElseThrow();
+		Item item = items.findByIdForReservation(itemId).orElseThrow();
 		if (item.getStatus() == ItemStatus.RETIRED) {
 			throw new InvalidReservationException("廃棄済みの備品は予約できません");
 		}

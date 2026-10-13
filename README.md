@@ -1,7 +1,7 @@
 # 備品アプリ（Java実践編 開発編の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
-Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-20` で残しています。
+Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-21` で残しています。
 
 ## 起動
 
@@ -795,3 +795,60 @@ Neon の `test` ブランチでの実行は、制作時には確かめていま�
 | `@WebMvcTest` で、権限が無いはずの操作が通る／全部 401 | `SecurityConfig` を読んでいない | `@Import(SecurityConfig.class)` |
 | `@DataJpaTest` で `Table "…" not found` | `replace = NONE` にしたのに `test` プロファイルを付けていない | `@ActiveProfiles("test")` を付ける |
 | 偽物の Service が `null` を返して画面が 500 | `when(...).thenReturn(...)` を書いていない | その画面が使う戻り値だけ用意する |
+
+---
+
+## 第21回（j3-21）トランザクションと同時更新
+
+「2人が同時に同じ備品を借りようとしたら、片方は失敗して画面にその旨が出る」（設計メモの業務ルール5）を作ります。
+
+### なぜ今までのコードでは守れないか
+`borrow` は「状態を確かめてから変える」順番で書いてあります。それでも、2人の操作がほぼ同時に来ると次のようになります。
+
+```
+佐藤: 備品を読む（利用可能）
+田中: 備品を読む（利用可能）      ← 佐藤がまだ確定していないので、利用可能に見える
+佐藤: 貸出中にして、貸出を保存 → 確定
+田中: 貸出中にして、貸出を保存 → 確定    ← 貸出が2件できてしまう
+```
+
+`if` の確認は「読んだ時点」のことしか保証しません。「確かめてから確定するまでの間に、ほかの人が変えていないこと」を保証する仕組みが要ります。
+
+### この回で変えた箇所
+- `domain/Item.java`: `@Version private Long version;`（`items.version` 列）。UPDATE のたびに JPA が版番号を1進め、`UPDATE … WHERE id = ? AND version = ?` で「読んだときの版のままか」を確かめる。違っていれば1行も更新されず、`ObjectOptimisticLockingFailureException` になる（楽観ロック）
+- `repository/ItemRepository.java`: `findByIdForReservation`（`@Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)`）。予約は備品の行を書き換えないので、版番号だけを進めて、同時の予約・貸出とぶつかるようにする
+- `service/ReservationService.java`: `reserve` が `findByIdForReservation` で備品を読む
+- `web/LoanController.java`・`ReservationController.java`: `ObjectOptimisticLockingFailureException` を受けて「ほかの人が先にこの備品を更新しました。いまの状態を確かめてから、もう一度お試しください」を出す
+- `web/GlobalExceptionHandler.java`・`templates/error.html`: ほかの場面の競合は 409 のエラー画面
+- `repository/LoanRepository.java`: 「現在の貸出」は `findFirstByItemIdAndReturnedAtIsNullOrderByIdDesc`（万一未返却の貸出が2件あっても、詳細画面が 500 にならない読み方）。`countByItemIdAndReturnedAtIsNull`
+- `ConcurrencyTest`（5本）・`ConflictScreenTest`（1本）
+
+### `@Transactional` がしていること
+`LoanService` のメソッドは、入るときにトランザクションを始め、正常に抜けるときに確定（コミット）し、例外で抜けるときに巻き戻し（ロールバック）ます。
+- `borrow` の途中で例外が出れば、「貸出中にした」変更も無かったことになる（`ConcurrencyTest` の「途中で例外が出たら状態の変更も巻き戻る」）
+- 楽観ロックの失敗は**確定のとき**に起きる。だから例外は `borrow` の中ではなく、呼び出した Controller に届く。負けた側の「貸出を保存」も一緒に巻き戻る
+
+### 楽観ロックと悲観ロック
+| 方式 | やり方 | 向いている場面 |
+|---|---|---|
+| 楽観ロック（この回） | 版番号を付け、確定のときに「変わっていないか」を確かめる。ぶつかったら負けた側がやり直す | ぶつかることが少ない（備品を同時に借りることはまれ） |
+| 悲観ロック | 読むときに行をロックし、相手を待たせる（`SELECT … FOR UPDATE`） | ぶつかることが多く、やり直しが高くつく |
+
+### 第15回の「Entity に持たせる案」について
+第15回では状態の変更を `Service` に書き、「`Item.lend()` のように Entity に持たせる案は第21回で」としました。`item.lend()` の中で「利用可能でなければ例外」を確かめる形にすると、状態を変える入口が1つになり、`setStatus` の呼び忘れ・確かめ忘れが起きにくくなります。ただしそれでも同時更新は防げません（2人とも「利用可能」を読むため）。確認の置き場所（Service か Entity か）と、同時更新の守り（`@Version`）は別の話です。この教材は第15回の形（Service が守る）のまま進めます。
+
+### 確認手順
+1. ブラウザのウィンドウを2つ開き（片方はシークレットウィンドウ）、`sato` と `tanaka` でログインして、同じ備品（利用可能）の詳細を両方で開く
+2. `sato` の画面で「借りる」→「貸し出しました」
+3. `tanaka` の画面は古いまま（「借りる」フォームが残っている）。そのまま「借りる」→「この備品は貸出中のため借りられません」（佐藤の確定後に読むので、こちらは `if` で止まる）
+4. 本当に「同時」の場合は手では再現しにくいので、テストで確かめる: `mvnw.cmd test -Dtest=ConcurrencyTest` → 「十二人が同時に借りても貸出は一件だけ」が緑
+5. `Item.java` の `@Version` をコメントにして同じテスト → 赤（貸出が複数できる）。元に戻す
+6. `mvnw.cmd test` が緑（テスト115件）
+
+### 想定失敗と復帰
+| 症状 | 原因 | 復帰 |
+|---|---|---|
+| 永続 DB（Neon の開発ブランチ）で、既存の備品を更新すると失敗する | 前からある行の `version` が空（NULL） | `update items set version = 0 where version is null;` を1回実行する（ローカルの H2 は起動のたびに作り直すので不要）。この SQL は制作時には Neon で確かめていない（未検証） |
+| 同時更新のテストが、`@Version` があっても無くても緑 | テストクラスに `@Transactional` を付けた（全体が1つのトランザクションになる） | 付けない。データが残るので、テストごとに違う管理番号を使う |
+| `try / catch` を `LoanService.borrow` の中に書いたが捕まらない | 楽観ロックの失敗は、メソッドを抜けて確定するときに起きる | Controller（Service を呼ぶ側）で捕まえる |
+| 負けた側に 500 のエラー画面が出る | Controller で `ObjectOptimisticLockingFailureException` を捕まえていない | `catch` を足す。捕まえていない場面は 409 の画面になる（`GlobalExceptionHandler`） |

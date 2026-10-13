@@ -9,6 +9,7 @@ import com.example.bihin.service.ItemReservedException;
 import com.example.bihin.service.LoanAlreadyReturnedException;
 import com.example.bihin.service.LoanService;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class LoanController {
+
+	static final String CONFLICT_MESSAGE = "ほかの人が先にこの備品を更新しました。いまの状態を確かめてから、もう一度お試しください";
 
 	private final LoanService loanService;
 
@@ -38,6 +41,9 @@ public class LoanController {
 		} catch (ItemNotAvailableException | ItemReservedException e) {
 			String msg = e.getMessage();
 			ra.addFlashAttribute("error", msg);
+		} catch (ObjectOptimisticLockingFailureException e) {
+			// 同時に借りようとして、相手が先に確定した。こちらの変更は丸ごと取り消されている
+			ra.addFlashAttribute("error", CONFLICT_MESSAGE);
 		}
 		return "redirect:/items/" + id;
 	}

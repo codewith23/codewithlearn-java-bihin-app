@@ -3,6 +3,7 @@ package com.example.bihin.web;
 import java.util.NoSuchElementException;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,6 +18,14 @@ public class GlobalExceptionHandler {
 	@ResponseStatus(HttpStatus.NOT_FOUND)
 	public String notFound(Model model) {
 		model.addAttribute("status", 404);
+		return "error";
+	}
+
+	// 同時更新で負けたとき（Controller で個別に扱っていない場面）は 409（競合）として返す
+	@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public String conflict(Model model) {
+		model.addAttribute("status", 409);
 		return "error";
 	}
 

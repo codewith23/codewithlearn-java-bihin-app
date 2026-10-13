@@ -10,6 +10,7 @@ import com.example.bihin.service.ReservationOverlapException;
 import com.example.bihin.service.ReservationService;
 import com.example.bihin.service.TodayService;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,6 +57,9 @@ public class ReservationController {
 			return "redirect:/items/" + id;
 		} catch (ReservationOverlapException | InvalidReservationException e) {
 			ra.addFlashAttribute("error", e.getMessage());
+			return "redirect:/items/" + id + "/reservations/new";
+		} catch (ObjectOptimisticLockingFailureException e) {
+			ra.addFlashAttribute("error", LoanController.CONFLICT_MESSAGE);
 			return "redirect:/items/" + id + "/reservations/new";
 		}
 	}

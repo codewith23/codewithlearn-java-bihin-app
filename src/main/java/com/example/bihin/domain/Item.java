@@ -15,6 +15,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 // 備品。テーブル名は複数形の items（Entity 名と区別するため、明示する）
 @Entity
@@ -48,6 +49,10 @@ public class Item {
 
 	@Column(nullable = false)
 	private LocalDateTime updatedAt;
+
+	// 版番号。UPDATE のたびに JPA が 1 ずつ進める。読んだときの版と違っていたら、その UPDATE は失敗する（楽観ロック）
+	@Version
+	private Long version;
 
 	// JPA が使う（自分では呼ばない）
 	protected Item() {
@@ -122,6 +127,10 @@ public class Item {
 
 	public LocalDateTime getUpdatedAt() {
 		return updatedAt;
+	}
+
+	public Long getVersion() {
+		return version;
 	}
 
 }
