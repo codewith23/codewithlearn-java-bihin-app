@@ -2,12 +2,15 @@
 
 備品（プロジェクター・カメラ・工具など）の貸出を、Java だけで表す小さなプロジェクトです。
 Java 21 と Maven で作ります。画面もデータベースもありません。Java 編 第16〜18回の各回の終了状態を、git のタグで残しています。
+教材では、第16回と第18回を前編・後編に分けています。前編の終わりが、末尾に `a` の付くタグ（`j2-16a`・`j2-18a`）です。後から足したタグなので、見つからないとき（タグが足される前に複製したとき）は `git fetch --tags` を実行してください。
 
 | タグ | 回 | 内容 |
 |---|---|---|
-| `j2-16` | 第16回 Maven とプロジェクト構成 | 第5〜6回のクラスを複数のファイルとパッケージに分け、jar にして実行する |
+| `j2-16a` | 第16回（前編）Maven とプロジェクト構成 — プロジェクトの形を作る | 第5〜6回のクラスを複数のファイルとパッケージに分け、`mvnw compile` でコンパイルして動かす。jar はまだ作らない |
+| `j2-16` | 第16回（後編）Maven とプロジェクト構成 — jar を作って実行する | 第5〜6回のクラスを複数のファイルとパッケージに分け、jar にして実行する |
 | `j2-17` | 第17回 JUnit で確かめる | JUnit を足し、`Item` と「借りる」のルールをテストで確かめる |
-| `j2-18` | 第18回 まとめ — 備品モデルを Java だけで組む | 貸出・予約のモデルとルールを作り、テストで確かめる |
+| `j2-18a` | 第18回（前編）備品モデル — 予約と、期間の重なり | 貸出と予約の記録（`Loan`・`Reservation`）と、期間の重なり判定を足す。テスト11件 |
+| `j2-18` | 第18回（後編）まとめ — 備品モデルを Java だけで組む | 貸出・予約のモデルとルールを作り、テストで確かめる。テスト31件 |
 
 ## 必要なもの
 
@@ -20,6 +23,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 
 | やりたいこと | Windows | Mac / Linux |
 |---|---|---|
+| コンパイルだけする | `.\mvnw.cmd compile` | `./mvnw compile` |
 | コンパイルして jar を作る | `.\mvnw.cmd package` | `./mvnw package` |
 | テストを実行する | `.\mvnw.cmd test` | `./mvnw test` |
 | 作った jar を実行する | `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` | 同じ |
@@ -31,18 +35,21 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 ## 回の切り替え
 
 ```
-git checkout j2-16      ← 第16回の終了状態（＝第17回の開始状態）
-git checkout j2-17      ← 第17回の終了状態（＝第18回の開始状態）
-git checkout j2-18      ← 第18回の終了状態
+git checkout j2-16a     ← 第16回 前編の終了状態（＝後編の開始状態）
+git checkout j2-16      ← 第16回 後編の終了状態（＝第17回の開始状態）
+git checkout j2-17      ← 第17回の終了状態（＝第18回 前編の開始状態）
+git checkout j2-18a     ← 第18回 前編の終了状態（＝後編の開始状態）
+git checkout j2-18      ← 第18回 後編の終了状態
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
+`git checkout j2-16a` で「タグが見つからない」と出るときは、`git fetch --tags` を実行してからもう一度試します（`j2-16a`・`j2-18a` は後から足したタグ）。
 
 ## フォルダの構成
 
 ```
 pom.xml                          プロジェクトの設定（名前・Java の版・jar の作り方）
-mvnw / .\mvnw.cmd / .mvn/          Maven ラッパー
+mvnw / mvnw.cmd / .mvn/          Maven ラッパー
 src/main/java/                   アプリのコード
   com/example/bihin/Main.java
   com/example/bihin/domain/      備品・利用者・貸出・予約などの「もの」を表すクラス
@@ -60,6 +67,8 @@ target/                          Maven が作るフォルダ（.class と jar）
 ## 第16回（j2-16）Maven とプロジェクト構成
 
 開始状態: 何も無いフォルダ（第6回の付録の `Main.java` 1ファイルが手元にある状態）。
+
+教材では、第16回を前編（何も無いフォルダ → `j2-16a`）と後編（`j2-16a` → `j2-16`）の2回に分けています。`j2-16a` は、`j2-16` から `pom.xml` の `<build>`（プラグインの版と、jar の最初に動かすクラス）だけを除いた状態です。`.\mvnw.cmd compile`（Mac / Linux は `./mvnw compile`）が通り、`java -cp target/classes com.example.bihin.Main` で備品一覧の5行が出ます。`package` も成功しますが、`java -jar` は「メイン・マニフェスト属性がありません」になります（後編で `<build>` を足すと動きます）。テストは前編・後編とも0件。タグ `j2-16a` が見つからないとき（タグが足される前に複製したとき）は、`git fetch --tags` を実行します。タグ `j2-16a` の時点の README には、この説明がありません（先頭の README は `git show origin/j2-model:README.md` で読めます）。
 
 ### この回で変えた箇所
 
@@ -108,7 +117,10 @@ target/                          Maven が作るフォルダ（.class と jar）
 | `ItemStatus.java:[4,8] クラスcom.example.bihin.model.ItemStatusが重複しています`／`ファイルにクラスcom.example.bihin.domain.ItemStatusが含まれていません` | ファイルの1行目の `package` が、置いてあるフォルダと合っていない（例は `domain` フォルダのファイルに `package com.example.bihin.model;` と書いた場合） | 1行目をフォルダの並びに合わせる |
 | `target/bihin-model-0.0.1-SNAPSHOT.jarにメイン・マニフェスト属性がありません` | `pom.xml` の `maven-jar-plugin` に `mainClass` の設定が無い | `pom.xml` の `<configuration>`〜`</configuration>` を戻して、もう一度 `package` |
 | `Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar` | まだ `package` していない（または `clean` した直後）。あるいは、別のフォルダで実行している | 先に `.\mvnw.cmd package`。`pom.xml` があるフォルダで実行する |
-| PowerShell で、先頭の `.\` を付けずに `mvnw.cmd package` と打つと、`用語 'mvnw.cmd' は、コマンドレット、関数、スクリプト ファイル、または実行可能プログラムの名前として認識されません。`（PowerShell 7 系の文。Windows に最初から入っている 5.1 では言い回しが少し違う） | PowerShell は、今いるフォルダのファイルを、名前だけでは実行しない | `.\mvnw.cmd package` と、先頭に `.\` を付ける |
+| PowerShell で、先頭の `.\` を付けずに `mvnw.cmd package` と打つと、`用語 'mvnw.cmd' は、コマンドレット、関数、スクリプト ファイル、または実行可能プログラムの名前として認識されません。`（PowerShell 7 系の文。Windows に最初から入っている 5.1 では「…または操作可能なプログラムの名前として認識されません。」と、言い回しが少し違う） | PowerShell は、今いるフォルダのファイルを、名前だけでは実行しない | `.\mvnw.cmd package` と、先頭に `.\` を付ける |
+| `compile` は `BUILD SUCCESS` なのに、`No sources to compile` と出て `target` ができない（`src/main/java` フォルダはあるが中が空のときは、`Nothing to compile - all classes are up to date.` と出て、`target` はできる） | コードが `src/main/java` の下に無い | フォルダの並びを `src/main/java/com/example/bihin/…` に直す |
+| `java -cp target/classes com.example.bihin.Main` で `エラー: メイン・クラスcom.example.bihin.Mainを検出およびロードできませんでした` | まだ `compile` していない・`clean` した直後・`compile` が失敗した後・別のフォルダで実行した | `pom.xml` のあるフォルダで `compile` を成功させてから実行する |
+| `package` が失敗した（`BUILD FAILURE`）のに、`java -jar` で前と同じ5行が出る | 前に作った jar が `target` に残っている | jar ができたかどうかは、`package` の `BUILD SUCCESS` で確かめる |
 | `The goal you specified requires a project to execute but there is no POM in this directory` | `pom.xml` が無いフォルダ（`src` の中など）で `mvnw` を実行した | `pom.xml` があるフォルダへ移動する |
 | 実行結果の日本語が `���i�ꗗ�i4���j` のように崩れる | Windows で、出力を UTF-8 として読む端末（Git Bash など）を使っている。Java は Windows の文字コードで出力している | `java "-Dstdout.encoding=UTF-8" -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（`-D…` は引用符で囲む。PowerShell は、囲まないと `.` の所で引数を切ってしまう） |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-16` で、この回の終了状態に戻せる |
@@ -203,6 +215,8 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 開始状態: `j2-17`。
 
+教材では、第18回を前編（`j2-17` → `j2-18a`）と後編（`j2-18a` → `j2-18`）の2回に分けています。`j2-18a` は、`j2-17` に `domain` の変更（`Item`・`User` の ID、`Loan`・`ReservationStatus`・`Reservation`）と、テスト `ReservationTest`（3件）を足した状態です。テストは11件（第17回は8件、後編の終わりは31件）。`repository`・`service`・`Main.java` は第17回のままなので、`java -jar` の表示は第17回と同じ5行です。前編で自分で書くのは `Reservation.java` と `ReservationTest.java`、後編の中心は `LoanService.java` です。タグ `j2-18a` が見つからないとき（タグが足される前に複製したとき）は、`git fetch --tags` を実行します。タグ `j2-17`・`j2-18a` の時点の README には、この第18回の節がありません（先頭の README は `git show origin/j2-model:README.md` で読めます）。
+
 貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありません。業務のルールと、主なクラス・メソッドの名前、例外のメッセージは、開発編のアプリに合わせてあります。Java だけで作るために変えたところもあります（この回の最後の「開発編へのつながり」に、違いの表があります）。
 
 ### この回で変えた箇所
@@ -291,8 +305,10 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません`／`理由: 実引数リストと仮引数リストの長さが異なります` | `LoanService` を作り直したのに、`LoanServiceTest` が第17回のまま（`compile` を先に済ませてから `test` を実行した場合は、コンパイルエラーではなく、テストの実行時エラー3件として出る） | テストも新しい形に書き直す。`git checkout j2-18 -- src/test` で、この回のテストを取り込める |
-| `ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>` と `ReservationServiceTest.期間が重なる予約はできない:62 Expected …ReservationOverlapException to be thrown, but nothing was thrown.` | `Reservation.overlaps` で、終了日と開始日が同じ日を「重ならない」にしている（`endDate.isBefore(from)` を `!endDate.isAfter(from)` と書いた場合） | 同じ日は重なり。`isBefore` は、同じ日だと `false` になる |
+| `LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません`／`理由: 実引数リストと仮引数リストの長さが異なります` | `LoanService` を作り直したのに、`LoanServiceTest` が第17回のまま（前編のテストを一度動かした後で `LoanService.java` を書き、`compile` を先に済ませてから `test` を実行した場合は、コンパイルエラーではなく、テストの実行時エラー3件として出る: `LoanServiceTest.<init>:13 NoSuchMethod …` と `Tests run: 11, Failures: 0, Errors: 3`） | テストも新しい形に書き直す。`git checkout j2-18 -- src/test` で、この回のテストを取り込める |
+| `ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>` と `ReservationServiceTest.期間が重なる予約はできない:62 Expected …ReservationOverlapException to be thrown, but nothing was thrown.` | `Reservation.overlaps` で、終了日と開始日が同じ日を「重ならない」にしている（`endDate.isBefore(from)` を `!endDate.isAfter(from)` と書いた場合）。前編（`j2-18a`）の時点では、失敗するのは `ReservationTest` の1件だけ（`Tests run: 11, Failures: 1`） | 同じ日は重なり。`isBefore` は、同じ日だと `false` になる |
+| `Reservation.java:[13,13] シンボルを見つけられません` | `ReservationStatus.java` を先に置いていない | `domain` の4ファイル（`Item`・`User`・`Loan`・`ReservationStatus`）を先に取り込む |
+| `ReservationTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません` | テストを `src/main` の側に置いている | `src/test/java/com/example/bihin/domain/` へ移す |
 | `LoanServiceTest.他人の予約と重なる期間は借りられない:102 Expected …ItemReservedException to be thrown, but nothing was thrown.` | `borrow` で、重なる予約を確かめる `for` が無い | 1つ目の `for`（他人の予約なら例外）を戻す |
 | `LoanServiceTest.他人が借りた備品は返却できない:169 Expected …ReturnNotAllowedException to be thrown, but nothing was thrown.` | `giveBack` で、本人か管理者かを確かめていない | `if (!mine && !actor.canManageItems())` を戻す |
 | `LoanServiceTest.二重に返却はできない:158 Expected …LoanAlreadyReturnedException to be thrown, but nothing was thrown.` | `giveBack` で、返却済みかどうかを確かめていない | `if (loan.isReturned())` を戻す |

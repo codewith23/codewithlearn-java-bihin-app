@@ -13,17 +13,23 @@
 
 | 回 | 題 | 開始タグ | 終了タグ |
 |---|---|---|---|
-| Java 編 第16回 | Maven とプロジェクト構成 | （なし。何も無いフォルダから） | `j2-16` |
-| Java 編 第17回 | JUnit で確かめる | `j2-16` | `j2-17` |
-| Java 編 第18回 | まとめ — 備品モデルを Java だけで組む | `j2-17` | `j2-18` |
+| Java 編 第16回（前編） | Maven とプロジェクト構成 — プロジェクトの形を作る | （なし。何も無いフォルダから） | `j2-16a`（テスト0件） |
+| Java 編 第16回（後編） | Maven とプロジェクト構成 — jar を作って実行する | `j2-16a` | `j2-16`（テスト0件） |
+| Java 編 第17回 | JUnit で確かめる | `j2-16` | `j2-17`（テスト8件） |
+| Java 編 第18回（前編） | 備品モデル — 予約と、期間の重なり | `j2-17` | `j2-18a`（テスト11件） |
+| Java 編 第18回（後編） | 備品モデル — 業務ルールを Service で守る | `j2-18a` | `j2-18`（テスト31件） |
 
-すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`）が通ります。
+すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`、`j2-16a` は `./mvnw -q compile`）が通ります。件数は、2026-10-14 に各タグで実際に実行して確かめたものです。
+教材では、第16回と第18回を前編・後編に分けています。中間のタグ `j2-16a`・`j2-18a` は後から足したもので、その時点の `README.md`・`docs/lesson-notes.md` は、それぞれ `j2-16`・`j2-17` と同じ内容です（前後編の説明は、ブランチ `j2-model` の先頭にだけあります）。古い複製では `git fetch --tags`。
+コマンドは、Windows は `.\mvnw.cmd <引数>`、Mac / Linux は `./mvnw <引数>` と書きます。PowerShell では `-D` で始まる引数を引用符で囲みます（`java "-Dstdout.encoding=UTF-8" -jar …`）。
 
 ---
 
 ## 第16回（j2-16）Maven とプロジェクト構成
 
 開始: 何も無い状態（第6回の付録の `Main.java` 1ファイルを手元に持っている想定）→ 終了タグ `j2-16`。テスト 0件（`src/test/java` は空。`.gitkeep` だけ）。
+
+前編の終了状態 `j2-16a`: `pom.xml` は19行（名前の3点・Java の版・文字コードまで。`<build>` なし）。`mvnw compile` で `Compiling 6 source files`、`java -cp target/classes com.example.bihin.Main` で5行。テスト0件。`j2-16a` と `j2-16` の違いは、`pom.xml` の `<build>`〜`</build>` の27行（と空行1行）だけ。`j2-16a` は親の無いコミット（`j2-16` に親が無いため）で、ブランチ `j2-model` の履歴にはつながっていない。
 
 ### 中心になるコード
 - `pom.xml` 7〜9行: `<groupId>com.example</groupId>` — プロジェクトの名前の3点（`groupId`・`artifactId`・`version`）。jar の名前 `bihin-model-0.0.1-SNAPSHOT.jar` はここから決まる
@@ -42,7 +48,7 @@
 - `Main` は作り直した（第6回の `main` は15行を出す例。ここでは備品4件の表示だけ）
 
 ### 確かめる操作と出力
-1. `mvnw.cmd package`（Mac / Linux は `./mvnw package`）。出力の終わりは次のとおり（`-q` を付けると、成功時は何も出ない）
+1. `.\mvnw.cmd package`（Mac / Linux は `./mvnw package`）。出力の終わりは次のとおり（`-q` を付けると、成功時は何も出ない）
 
 ```
 [INFO] --- compiler:3.15.0:compile (default-compile) @ bihin-model ---
@@ -98,7 +104,7 @@ target/bihin-model-0.0.1-SNAPSHOT.jarにメイン・マニフェスト属性が�
     削除するか、ソース・パスの正しいサブディレクトリにあるかを確認してください。
 ```
 
-5. `mvnw.cmd clean` のあと、`package` せずに `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar`
+5. `.\mvnw.cmd clean` のあと、`package` せずに `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar`
 
 ```
 Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
@@ -120,7 +126,7 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 `.\mvnw.cmd package` なら動く。コマンドプロンプトでは `mvnw.cmd package` のままで動く（どちらも確認済み）。
 
 ### 確かめていないこと・注意
-- **日本語の表示（Windows）**: `java -jar` の出力をパイプで受けると、文字コードは MS932（Shift_JIS）だった。UTF-8 として読むと `���i�ꗗ�i4���j` のように崩れ、`-Dstdout.encoding=UTF-8` を付けると正しく読めた（Git Bash 経由と、PowerShell 7 のパイプ経由の両方）。ここまでが確かめたこと。PowerShell・コマンドプロンプト・VS Code の端末の**画面に直接出したときの表示は、制作環境（画面の無い実行）では確かめられていない**。録画の前に、実際の端末で確かめる
+- **日本語の表示（Windows）**: `java -jar` の出力をパイプで受けると、文字コードは MS932（Shift_JIS）だった。UTF-8 として読むと `���i�ꗗ�i4���j` のように崩れ、`-Dstdout.encoding=UTF-8` を付けると正しく読めた（Git Bash 経由と、PowerShell 7 のパイプ経由の両方。PowerShell では `java "-Dstdout.encoding=UTF-8" -jar …` と引用符で囲む。囲まないと失敗する）。ここまでが確かめたこと。PowerShell・コマンドプロンプト・VS Code の端末の**画面に直接出したときの表示は、制作環境（画面の無い実行）では確かめられていない**。録画の前に、実際の端末で確かめる
 - Mac / Linux では実行していない（`mvnw` には実行権限を付けてある: git のモード 100755）
 - VS Code からの操作（設計書の「VS Code からの操作」）は、このリポジトリの側では何も用意していない。`.vscode/` は `.gitignore` に入れてある
 
@@ -146,7 +152,7 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 - JUnit は 6.0.3（設計書は「JUnit 5」）。開発編が Spring Boot 4.1.1 経由で使っている版。この回で使う `@Test`・`assertEquals`・`assertTrue`・`assertFalse`・`assertThrows` は、パッケージ名（`org.junit.jupiter.api`）も書き方も JUnit 5 と同じ。原稿では「JUnit」または「JUnit（Jupiter）」と呼ぶのが安全
 
 ### 確かめる操作と出力
-1. `mvnw.cmd test`
+1. `.\mvnw.cmd test`
 
 ```
 [INFO] -------------------------------------------------------
@@ -167,11 +173,11 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 [INFO] BUILD SUCCESS
 ```
 
-2. `mvnw.cmd -q test` は、成功時は何も表示しない（失敗時だけ `[ERROR]` の行が出る）
-3. `mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` の表示は第16回と同じ5行。jar の中に、テストのクラスと JUnit は入っていない（確認済み）
+2. `.\mvnw.cmd -q test` は、成功時は何も表示しない（失敗時だけ `[ERROR]` の行が出る）
+3. `.\mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` の表示は第16回と同じ5行。jar の中に、テストのクラスと JUnit は入っていない（確認済み）
 
 ### わざと失敗させる操作と、実際のメッセージ
-1. **期待する値を変える**: `ItemTest.java` 20行目を `assertEquals("三脚（撮影機材）8000 円", text);` にして `mvnw.cmd test`
+1. **期待する値を変える**: `ItemTest.java` 20行目を `assertEquals("三脚（撮影機材）8000 円", text);` にして `.\mvnw.cmd test`
 
 ```
 [INFO] Running com.example.bihin.domain.ItemTest
@@ -207,9 +213,9 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 [ERROR] See …\target\surefire-reports for the individual test results.
 ```
 
-この状態で `mvnw.cmd clean package` をすると、`target/` に jar ができない（確認済み）。
+この状態で `.\mvnw.cmd clean package` をすると、`target/` に jar ができない（確認済み）。
 
-2. **例外を投げないようにする**: `LoanService.java` の11〜13行（`if`〜`}`）を消して `mvnw.cmd test` → `LoanServiceTest` の2件が失敗（1件目の「借りると貸出中になる」は通る）
+2. **例外を投げないようにする**: `LoanService.java` の11〜13行（`if`〜`}`）を消して `.\mvnw.cmd test` → `LoanServiceTest` の2件が失敗（1件目の「借りると貸出中になる」は通る）
 
 ```
 [ERROR] Tests run: 3, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.037 s <<< FAILURE! -- in com.example.bihin.service.LoanServiceTest
@@ -228,7 +234,7 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 
 「アプリのコードを壊すと、テストが知らせてくれる」例に使える（1 は「テストの側を変えた」例）。
 
-3. **`@Test` を消す**: `ItemTest.java` の `ラベルは名前とカテゴリ` の上の `@Test` を消して `mvnw.cmd test` → 失敗しない。数だけが減る
+3. **`@Test` を消す**: `ItemTest.java` の `ラベルは名前とカテゴリ` の上の `@Test` を消して `.\mvnw.cmd test` → 失敗しない。数だけが減る
 
 ```
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.example.bihin.domain.ItemTest
@@ -237,14 +243,14 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 ```
 
 4. **クラスの名前を `Test` で終わらせない**: `UserTest` を `UserCheck` に変える（ファイル名も）→ `Running …UserTest` の行が出ず、`Tests run: 7`、`BUILD SUCCESS`
-5. **依存を消す**: `pom.xml` の19〜27行を消して `mvnw.cmd test`
+5. **依存を消す**: `pom.xml` の19〜27行を消して `.\mvnw.cmd test`
 
 ```
 [ERROR] …/src/test/java/com/example/bihin/domain/ItemTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません
 [ERROR] …/src/test/java/com/example/bihin/domain/ItemTest.java:[3,1] static importはクラスとインタフェースからのみとなります
 ```
 
-6. **テストを `src/main/java` に置く**: `UserTest.java` を `src/main/java/com/example/bihin/domain/` へ移して `mvnw.cmd test`
+6. **テストを `src/main/java` に置く**: `UserTest.java` を `src/main/java/com/example/bihin/domain/` へ移して `.\mvnw.cmd test`
 
 ```
 [ERROR] …/src/main/java/com/example/bihin/domain/UserTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません
@@ -260,6 +266,8 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 ## 第18回（j2-18）まとめ — 備品モデルを Java だけで組む
 
 開始タグ `j2-17` → 終了タグ `j2-18`。テスト 31件（`ItemTest` 4・`UserTest` 1・`LoanTest` 1・`ReservationTest` 3・`LoanServiceTest` 12・`ReservationServiceTest` 10）。
+
+前編の終了状態 `j2-18a`: テスト 11件（`ItemTest` 4・`ReservationTest` 3・`UserTest` 1・`LoanServiceTest` 3〔第17回のまま〕）。`java -jar` は第17回と同じ5行。前編の中心は `domain/Reservation.java` 24〜32行（`overlaps`）と、テスト `domain/ReservationTest.java` 17〜33行（境目の検証は19・20行目と31・32行目）。わざと失敗させる: `endDate.isBefore(from)` を `!endDate.isAfter(from)` に → `ReservationTest.期間の一部が重なれば重なりと判定する:19 expected: <true> but was: <false>`（`Tests run: 11, Failures: 1`）。`startDate.isAfter(to)` を `!startDate.isBefore(to)` に → 同じテストの `:20`。前編で受講者が自分で書くのは `Reservation.java`・`ReservationTest.java`、後編の中心は `LoanService.java`。
 
 コードの量: `src/main` 21ファイル・約760行、`src/test` 6ファイル・約480行。1回の動画で全部は読めないので、下の「中心になるコード」に絞り、残り（getter・置き場所の4クラス・例外）は「配布タグと同じ」と案内する想定です。
 
@@ -288,7 +296,7 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 ほかに、予約そのものが受け付けられない場合（終了日が開始日より前・開始日が過去・廃棄済みの備品）を `ReservationServiceTest` 118〜157行で、延滞の判定を `LoanTest` で確かめています。
 
 ### 確かめる操作と出力
-1. `mvnw.cmd test`
+1. `.\mvnw.cmd test`
 
 ```
 [INFO] Running com.example.bihin.domain.ItemTest
@@ -312,7 +320,7 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 [INFO] BUILD SUCCESS
 ```
 
-2. `mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar`（今日を 2026/10/07 に決めてあるので、いつ実行しても同じ11行）
+2. `.\mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar`（今日を 2026/10/07 に決めてあるので、いつ実行しても同じ11行）
 
 ```
 備品一覧（4件）
@@ -331,7 +339,7 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 三脚の予約 10/10〜10/12 と、今日 2026/10/07 は、第14回の原稿のデータと同じです。
 
 ### わざと失敗させる操作と、実際のメッセージ
-1. **順番を崩す（確かめる前に状態を変える）**: `LoanService.java` 53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = dueOrDefault(dueDate, today);` の前へ移して `mvnw.cmd test`
+1. **順番を崩す（確かめる前に状態を変える）**: `LoanService.java` 53行目 `item.setStatus(ItemStatus.ON_LOAN);` を、44行目 `LocalDate due = dueOrDefault(dueDate, today);` の前へ移して `.\mvnw.cmd test`
 
 ```
 [ERROR] Failures:
@@ -397,13 +405,20 @@ Exception in thread "main" java.util.NoSuchElementException: No value present
 	at com.example.bihin.Main.main(Main.java:51)
 ```
 
-8. **第17回のテストを残す**: `LoanServiceTest.java` を `j2-17` のままにして `mvnw.cmd test`
+8. **第17回のテストを残す**: `LoanServiceTest.java` を `j2-17` のままにして `.\mvnw.cmd test`
 
 ```
 [ERROR] …/src/test/java/com/example/bihin/service/LoanServiceTest.java:[13,31] クラス com.example.bihin.service.LoanServiceのコンストラクタ LoanServiceは指定された型に適用できません。
   期待値: com.example.bihin.repository.LoanRepository,com.example.bihin.repository.ItemRepository,com.example.bihin.repository.UserRepository,com.example.bihin.repository.ReservationRepository
   検出値:    引数がありません
   理由: 実引数リストと仮引数リストの長さが異なります
+```
+
+前編のテストを一度動かした後（`target/test-classes` に第17回の `LoanServiceTest` が残っている状態）で `LoanService.java` を書き、`.\mvnw.cmd compile` を済ませてから `.\mvnw.cmd test` を実行すると、コンパイルエラーではなく、実行時エラー3件になる（2026-10-14 に `j2-18a` → `j2-18` の `src/main` で確認）。
+
+```
+[ERROR]   LoanServiceTest.<init>:13 NoSuchMethod com.example.bihin.service.LoanService: method 'void <init>()' not found
+[ERROR] Tests run: 11, Failures: 0, Errors: 3, Skipped: 0
 ```
 
 ### 第17回から変えた点
@@ -460,6 +475,6 @@ README の第18回の冒頭は「開発編のアプリに合わせてある。�
 
 ### 確かめていないこと・注意
 - 実際の端末の画面での日本語の表示、Mac / Linux、VS Code からの実行は、第16回・第17回と同じく確かめていない
-- **`〜`（U+301C）が `?` になる**: `-Dstdout.encoding` を付けずに `java -jar` を実行し、出力を MS932 として読むと、7行目は `佐藤さん：ほかの人の予約（2026/10/10?2026/10/12）と重なるため借りられません` だった（ほかの字は正しい）。Maven の失敗の表示（`but was: <ほかの人の予約（2026/10/10?2026/10/12）…>`）でも同じ。`-Dstdout.encoding=UTF-8` を付けると `〜` が出る。上の「確かめる操作と出力」の11行は、この指定を付けたときのもの。**録画では `-Dstdout.encoding=UTF-8` を付けるか、7行目が `?` になる前提で作る**。字は開発編（`j3-16` の `ItemReservedException`）と同じなので変えていない
+- **`〜`（U+301C）が `?` になる**: `-Dstdout.encoding` を付けずに `java -jar` を実行し、出力を MS932 として読むと、7行目は `佐藤さん：ほかの人の予約（2026/10/10?2026/10/12）と重なるため借りられません` だった（ほかの字は正しい）。Maven の失敗の表示（`but was: <ほかの人の予約（2026/10/10?2026/10/12）…>`）でも同じ。`-Dstdout.encoding=UTF-8` を付けると `〜` が出る。上の「確かめる操作と出力」の11行は、この指定を付けたときのもの。**録画では `"-Dstdout.encoding=UTF-8"`（PowerShell では引用符で囲む）を付けるか、7行目が `?` になる前提で作る**。字は開発編（`j3-16` の `ItemReservedException`）と同じなので変えていない
 - 開発編の `@Transactional` による巻き戻りそのものは、今回は実行して確かめていない（注釈が付いていることを `git show` で確認しただけ）。原稿で言い切る前に、開発編の側で一度起こして確かめる
 - 動画のコード画面の1行の幅（44〜46セル）に収まらない行がある（`Main.java` の `items.save(new Item(…))`、テストの長い行など）。抜粋のために整形が要るときは、動作を変えない整形を配布コード側に入れてタグを打ち直す
