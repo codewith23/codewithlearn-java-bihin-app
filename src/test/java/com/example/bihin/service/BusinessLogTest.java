@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 // 業務イベントがログに残ること、ログに個人の名前が出ないこと
@@ -29,6 +30,9 @@ class BusinessLogTest {
 
 	@Autowired
 	LoanService loanService;
+
+	@Autowired
+	ItemService itemService;
 
 	@Autowired
 	ItemRepository items;
@@ -66,6 +70,14 @@ class BusinessLogTest {
 		loanService.giveBack(loan.getId(), sato);
 
 		assertThat(output.getOut()).doesNotContain("佐藤").doesNotContain("sato");
+	}
+
+	// 検索語は人が自由に打つ欄。入力をまるごとログに出さない
+	@Test
+	void 検索のログには検索語そのものを出さず長さだけを出す(CapturedOutput output) {
+		itemService.search("山田さんのカメラ", null, PageRequest.of(0, 10));
+
+		assertThat(output.getOut()).contains("検索: qLength=8 status=null page=0").doesNotContain("山田さんのカメラ");
 	}
 
 	@Test

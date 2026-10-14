@@ -45,7 +45,8 @@ public class ItemService {
 	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
 	public Page<Item> search(String q, ItemStatus status, Pageable pageable) {
 		// DEBUG: 開発中に流れを追うためのログ。本番（INFO 以上）では出ない
-		log.debug("検索: q={} status={} page={}", q, status, pageable.getPageNumber());
+		// 検索語は人が自由に打つ欄なので、そのままは出さない（名前などが入りうる）。長さだけ出す
+		log.debug("検索: qLength={} status={} page={}", q == null ? 0 : q.length(), status, pageable.getPageNumber());
 		if (status == null) {
 			return repository.searchByName(q, pageable);
 		}
