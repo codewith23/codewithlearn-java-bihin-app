@@ -143,3 +143,7 @@ label {
 	background: #eee;
 	color: #666;
 }
+
+.site-header .logout {
+	margin-left: auto;
+}

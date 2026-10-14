@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 // 利用者。クラス名は User だと DB の予約語とぶつかりやすいので AppUser。テーブルは users
-// パスワードの列は第17回（ログイン）で足す
 @Entity
 @Table(name = "users")
 public class AppUser {
@@ -22,6 +21,10 @@ public class AppUser {
 
 	@Column(nullable = false, length = 50)
 	private String displayName;
+
+	// パスワードそのものは保存しない。BCrypt のハッシュ（60文字）だけを持つ
+	@Column(length = 100)
+	private String passwordHash;
 
 	// "USER" か "ADMIN"
 	@Column(nullable = false, length = 10)
@@ -46,6 +49,14 @@ public class AppUser {
 
 	public String getDisplayName() {
 		return displayName;
+	}
+
+	public String getPasswordHash() {
+		return passwordHash;
+	}
+
+	public void setPasswordHash(String passwordHash) {
+		this.passwordHash = passwordHash;
 	}
 
 	public String getRole() {

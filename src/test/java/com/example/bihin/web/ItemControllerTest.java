@@ -3,6 +3,7 @@ package com.example.bihin.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,10 +20,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "sato")
 class ItemControllerTest {
 
 	@Autowired
@@ -80,7 +83,7 @@ class ItemControllerTest {
 
 	@Test
 	void 登録すると一覧へ戻り件数が増える() throws Exception {
-		mockMvc.perform(post("/items").param("name", "ホワイトボード").param("assetCode", "WB-001")
+		mockMvc.perform(post("/items").with(csrf()).param("name", "ホワイトボード").param("assetCode", "WB-001")
 				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items"))
@@ -96,7 +99,7 @@ class ItemControllerTest {
 			.findFirst()
 			.orElseThrow();
 
-		mockMvc.perform(post("/items").param("name", "ハンマー").param("assetCode", "TOOL-002")
+		mockMvc.perform(post("/items").with(csrf()).param("name", "ハンマー").param("assetCode", "TOOL-002")
 				.param("categoryId", tool.getId().toString()))
 			.andExpect(status().is3xxRedirection());
 
@@ -107,14 +110,14 @@ class ItemControllerTest {
 
 	@Test
 	void カテゴリ未選択なら登録画面に戻る() throws Exception {
-		mockMvc.perform(post("/items").param("name", "ペンチ").param("assetCode", "TOOL-003"))
+		mockMvc.perform(post("/items").with(csrf()).param("name", "ペンチ").param("assetCode", "TOOL-003"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("カテゴリを選んでください")));
 	}
 
 	@Test
 	void 名前が空なら登録画面に戻りエラーが出る() throws Exception {
-		mockMvc.perform(post("/items").param("name", "").param("assetCode", "WB-002")
+		mockMvc.perform(post("/items").with(csrf()).param("name", "").param("assetCode", "WB-002")
 				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("名前を入力してください")));
@@ -143,7 +146,7 @@ class ItemControllerTest {
 	void 編集すると詳細へ戻り名前が変わる() throws Exception {
 		Item item = repository.save(new Item("スクリーン", "SCR-001", anyCategory()));
 
-		mockMvc.perform(post("/items/" + item.getId()).param("name", "大型スクリーン").param("assetCode", "SCR-001")
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "大型スクリーン").param("assetCode", "SCR-001")
 				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items/" + item.getId()))
@@ -156,7 +159,7 @@ class ItemControllerTest {
 	void 削除すると一覧へ戻り消える() throws Exception {
 		Item item = repository.save(new Item("マイク", "MIC-001", anyCategory()));
 
-		mockMvc.perform(post("/items/" + item.getId() + "/delete"))
+		mockMvc.perform(post("/items/" + item.getId() + "/delete").with(csrf()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items"))
 			.andExpect(flash().attribute("message", "削除しました"));
@@ -170,7 +173,7 @@ class ItemControllerTest {
 		item.setStatus(com.example.bihin.domain.ItemStatus.ON_LOAN);
 		repository.save(item);
 
-		mockMvc.perform(post("/items/" + item.getId()).param("name", "貸出中の備品").param("assetCode", "LOAN-001")
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "貸出中の備品").param("assetCode", "LOAN-001")
 				.param("categoryId", anyCategory().getId().toString()).param("status", "AVAILABLE"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("貸出中の備品の状態は、編集では変えられません")));
