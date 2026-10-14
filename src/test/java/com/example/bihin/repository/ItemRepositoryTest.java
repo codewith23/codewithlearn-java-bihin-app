@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import com.example.bihin.domain.Item;
+import com.example.bihin.domain.ItemStatus;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,19 @@ class ItemRepositoryTest {
 
 		assertThat(found).hasSize(1);
 		assertThat(found.get(0).getAssetCode()).isEqualTo("CAM-001");
+	}
+
+	@Test
+	void 名前と状態の両方で絞れる() {
+		Item retired = new Item("古いカメラ", "CAM-009");
+		retired.setStatus(ItemStatus.RETIRED);
+		repository.save(retired);
+		repository.save(new Item("新しいカメラ", "CAM-010"));
+
+		List<Item> found = repository.findByNameContainingAndStatus("カメラ", ItemStatus.RETIRED);
+
+		assertThat(found).hasSize(1);
+		assertThat(found.get(0).getName()).isEqualTo("古いカメラ");
 	}
 
 }

@@ -7,8 +7,13 @@
 	<h1>備品一覧</h1>
 	<p th:if="${message}" th:text="${message}" class="flash">登録しました</p>
 	<p><a th:href="@{/items/new}">新しい備品を登録する</a></p>
-	<form th:action="@{/items}" method="get">
+	<form th:action="@{/items}" method="get" class="search">
 		<input type="text" name="q" th:value="${q}" placeholder="名前で検索">
+		<select name="status">
+			<option value="">すべての状態</option>
+			<option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label()}"
+					th:selected="${s == status}">利用可能</option>
+		</select>
 		<button type="submit">検索</button>
 	</form>
 	<p th:if="${items.isEmpty()}" class="empty">該当する備品はありません。</p>

@@ -20,8 +20,12 @@ public class ItemService {
 		this.repository = repository;
 	}
 
-	public List<Item> search(String q) {
-		return repository.findByNameContaining(q);
+	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
+	public List<Item> search(String q, ItemStatus status) {
+		if (status == null) {
+			return repository.findByNameContaining(q);
+		}
+		return repository.findByNameContainingAndStatus(q, status);
 	}
 
 	public Item get(Long id) {

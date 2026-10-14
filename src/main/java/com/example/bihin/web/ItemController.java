@@ -30,10 +30,13 @@ public class ItemController {
 		return ItemStatus.values();
 	}
 
+	// 例: /items?q=カメラ&status=AVAILABLE
 	@GetMapping("/items")
-	public String list(@RequestParam(defaultValue = "") String q, Model model) {
-		model.addAttribute("items", itemService.search(q));
+	public String list(@RequestParam(defaultValue = "") String q,
+			@RequestParam(required = false) ItemStatus status, Model model) {
+		model.addAttribute("items", itemService.search(q, status));
 		model.addAttribute("q", q);
+		model.addAttribute("status", status);
 		return "items/list";
 	}
 

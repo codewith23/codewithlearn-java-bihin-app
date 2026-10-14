@@ -55,6 +55,13 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void 状態で絞り込める() throws Exception {
+		mockMvc.perform(get("/items").param("status", "RETIRED"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("該当する備品はありません")));
+	}
+
+	@Test
 	void 登録すると一覧へ戻り件数が増える() throws Exception {
 		mockMvc.perform(post("/items").param("name", "ホワイトボード").param("assetCode", "WB-001"))
 			.andExpect(status().is3xxRedirection())
