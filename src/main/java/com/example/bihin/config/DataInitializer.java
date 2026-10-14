@@ -51,18 +51,25 @@ public class DataInitializer implements CommandLineRunner {
 	@Override
 	public void run(String... args) {
 		saveUsers();
-		// すでに備品があれば、備品とカテゴリは入れない
+		// カテゴリは、名前ごとに「無ければ作る」。備品を全部消した DB にもカテゴリは残っているので、
+		// 「備品が無ければカテゴリも入れる」と書くと、同じ名前を二重に入れようとして起動が止まる
+		Category video = category("映像機器");
+		Category camera = category("撮影機材");
+		Category tool = category("工具");
+
+		// 備品は、1件も無いときだけ入れる
 		if (items.count() > 0) {
 			return;
 		}
-		Category video = categories.save(new Category("映像機器"));
-		Category camera = categories.save(new Category("撮影機材"));
-		Category tool = categories.save(new Category("工具"));
-
 		items.save(new Item("プロジェクター", "PJ-001", video));
 		items.save(new Item("デジタルカメラ", "CAM-001", camera));
 		items.save(new Item("電動ドライバー", "TOOL-001", tool));
 		items.save(new Item("三脚", "CAM-002", camera));
+	}
+
+	// いなければ作る（利用者の saveUser と同じ考え方）
+	private Category category(String name) {
+		return categories.findByName(name).orElseGet(() -> categories.save(new Category(name)));
 	}
 
 	// 初期の利用者3人。パスワードはコードに書かず、起動時に環境変数から受け取る
