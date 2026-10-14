@@ -6,6 +6,7 @@ import java.util.List;
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.service.AppUserService;
+import com.example.bihin.service.CategoryNotFoundException;
 import com.example.bihin.service.DuplicateAssetCodeException;
 import com.example.bihin.service.InvalidStatusChangeException;
 import com.example.bihin.service.ItemInUseException;
@@ -108,6 +109,9 @@ public class ItemController {
 		} catch (DuplicateAssetCodeException e) {
 			result.rejectValue("assetCode", "duplicate", e.getMessage());
 			return "items/form";
+		} catch (CategoryNotFoundException e) {
+			result.rejectValue("categoryId", "notFound", e.getMessage());
+			return "items/form";
 		}
 		redirect.addFlashAttribute("message", "登録しました");
 		return "redirect:/items";
@@ -136,6 +140,10 @@ public class ItemController {
 			return "items/form";
 		} catch (DuplicateAssetCodeException e) {
 			result.rejectValue("assetCode", "duplicate", e.getMessage());
+			model.addAttribute("id", id);
+			return "items/form";
+		} catch (CategoryNotFoundException e) {
+			result.rejectValue("categoryId", "notFound", e.getMessage());
 			model.addAttribute("id", id);
 			return "items/form";
 		}

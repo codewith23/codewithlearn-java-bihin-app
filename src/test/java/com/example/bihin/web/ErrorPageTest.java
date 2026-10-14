@@ -96,6 +96,42 @@ class ErrorPageTest {
 			.andExpect(content().string(containsString("管理番号 PJ-001 はすでに使われています")));
 	}
 
+	// 無い番号のカテゴリは、ページが無いのではなく入力の誤り。404 の画面ではなく、カテゴリの欄に理由を出す
+	@Test
+	void 無い番号のカテゴリで登録すると登録画面のカテゴリの欄に理由が出る() throws Exception {
+		mockMvc.perform(post("/items").with(csrf()).param("name", "延長コード").param("assetCode", "EXT-902")
+				.param("categoryId", "999999"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("選んだカテゴリが見つかりません")))
+			.andExpect(content().string(not(containsString("ページが見つかりません"))));
+	}
+
+	@Test
+	void 無い番号のカテゴリに編集しようとすると編集画面のカテゴリの欄に理由が出る() throws Exception {
+		Item item = items.save(new Item("延長コード", "EXT-903", categories.findAll().get(0)));
+
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "延長コード")
+				.param("assetCode", "EXT-903").param("categoryId", "999999"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("選んだカテゴリが見つかりません")))
+			.andExpect(content().string(containsString("備品編集")));
+	}
+
+	// 直す前は、無い番号でも「削除しました」と出ていた
+	@Test
+	void 無い番号の備品を削除しようとすると404の画面になる() throws Exception {
+		mockMvc.perform(post("/items/999999/delete").with(csrf()))
+			.andExpect(status().isNotFound())
+			.andExpect(content().string(containsString("ページが見つかりません")));
+	}
+
+	// 起きたエラーが無いのに /error を直接開いたとき（状態コードの属性が付いていない）。直す前は「エラー番号: 999」
+	@Test
+	void エラーの画面を直接開くと404になる() throws Exception {
+		mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML))
+			.andExpect(status().isNotFound());
+	}
+
 	@Test
 	void 貸出の記録がある備品は削除できず理由が出る() throws Exception {
 		Item item = items.save(new Item("延長コード", "EXT-901", categories.findAll().get(0)));

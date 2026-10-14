@@ -1,6 +1,7 @@
 package com.example.bihin.service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
@@ -69,7 +70,8 @@ public class ItemService {
 		if (repository.existsByAssetCode(assetCode)) {
 			throw new DuplicateAssetCodeException(assetCode);
 		}
-		Category category = categories.findById(categoryId).orElseThrow();
+		// 無い番号のカテゴリは「ページが無い」（404）ではなく、カテゴリの欄の入力の誤りとして返す
+		Category category = categories.findById(categoryId).orElseThrow(CategoryNotFoundException::new);
 		Item item = new Item(name, assetCode, category);
 		item.setStatus(status);
 		item.setNote(blankToNull(note));
@@ -86,7 +88,7 @@ public class ItemService {
 		}
 		item.setName(name);
 		item.setAssetCode(assetCode);
-		item.setCategory(categories.findById(categoryId).orElseThrow());
+		item.setCategory(categories.findById(categoryId).orElseThrow(CategoryNotFoundException::new));
 		item.setStatus(status);
 		item.setNote(blankToNull(note));
 		return item;
@@ -115,6 +117,10 @@ public class ItemService {
 
 	@PreAuthorize("hasRole('ADMIN')")
 	public void delete(Long id) {
+		// deleteById は、無い番号でも何も言わない。無い番号は「見つからない」（404）として返す
+		if (!repository.existsById(id)) {
+			throw new NoSuchElementException();
+		}
 		// 貸出や予約から参照されている備品を消すと、DB の外部キー制約でエラーになる。先に確かめる
 		if (loans.existsByItemId(id) || reservations.existsByItemId(id)) {
 			throw new ItemInUseException();
