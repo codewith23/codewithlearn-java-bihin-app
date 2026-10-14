@@ -3,6 +3,15 @@
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
 Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-11` で残しています。
 
+| タグ | 内容 |
+|---|---|
+| `j3-01` 〜 `j3-22` | 開発編 第1〜22回の終了状態（＝次の回の開始状態） |
+| `j3-12a`・`j3-13a`・`j3-14a`・`j3-16a`・`j3-17a`・`j3-18a`・`j3-19a`・`j3-20a`・`j3-21a`・`j3-22a` | 途中のタグ。教材では、長い回を前編・後編に分けています。前編の終わりが `…a` のタグ（＝後編の開始状態）。後から足したタグなので、見つからないときは `git fetch --tags` |
+| `j4-01` 〜 `j4-11` | 公開・運用編の各回の終了状態（第6回・第12回はコードを変えない回なので、タグはありません） |
+| `j4-11-start` | 公開・運用編 第11回の演習用に、**意図的に不具合を入れた版**（直した版が `j4-11`） |
+| `final` | 最終回（`j4-11`）の後に見つかった穴（返却期限に過去の日）を塞いだ完成形 |
+| `final-2` | 教材の制作で見つかった残りの穴を塞いだ完成形。`final` との違いは、このファイルの最後の「完成形（final-2）」の節 |
+
 ## 起動
 
 ```
@@ -26,14 +35,37 @@ Mac / Linux で `./mvnw: Permission denied` と出るときは、`chmod +x mvnw`
 
 ```
 git checkout j3-03      ← 第3回の終了状態（＝第4回の開始状態）
+git checkout j3-16a     ← 第16回（前編）の終了状態（＝第16回（後編）の開始状態）
+git checkout final-2    ← 完成形
 git checkout main       ← 最新
+git fetch --tags        ← 途中のタグ（j3-16a など）や final-2 が見つからないとき（先に複製していた場合）
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
 **タグを切り替えたら、起動やテストの前に `.\mvnw.cmd clean`（Mac / Linux は `./mvnw clean`）を実行してください。** 前のタグでビルドした画面のファイルなどが `target` フォルダに残り、そのタグではまだ作っていない画面が開けてしまうことがあります。
 
+### 前編・後編に分けた回と、途中のタグ
+
+教材では、長い回を前編・後編に分けています。前編は「前の回のタグ → `…a`」、後編は「`…a` → その回のタグ」です。件数は、そのタグで `.\mvnw.cmd test`（Mac / Linux は `./mvnw test`）を実行したときのテストの数です。
+
+| 回 | 前編（開始 → 終了） | 後編（開始 → 終了） |
+|---|---|---|
+| 第12回 | `j3-11` → `j3-12a`（18件） | `j3-12a` → `j3-12`（19件） |
+| 第13回 | `j3-12` → `j3-13a`（21件） | `j3-13a` → `j3-13`（24件） |
+| 第14回 | `j3-13` → `j3-14a`（26件） | `j3-14a` → `j3-14`（28件） |
+| 第16回 | `j3-15` → `j3-16a`（51件） | `j3-16a` → `j3-16`（71件） |
+| 第17回 | `j3-16` → `j3-17a`（79件） | `j3-17a` → `j3-17`（80件） |
+| 第18回 | `j3-17` → `j3-18a`（84件） | `j3-18a` → `j3-18`（92件） |
+| 第19回 | `j3-18` → `j3-19a`（95件） | `j3-19a` → `j3-19`（98件） |
+| 第20回 | `j3-19` → `j3-20a`（105件） | `j3-20a` → `j3-20`（109件） |
+| 第21回 | `j3-20` → `j3-21a`（113件） | `j3-21a` → `j3-21`（115件） |
+| 第22回 | `j3-21` → `j3-22a`（119件） | `j3-22a` → `j3-22`（123件） |
+
+- 途中のタグは、前の回のタグから枝分かれさせて作ってあります。**途中のタグに切り替えたときの `README.md` には、その回の節がまだありません**。各回の説明は、`main` のこのファイルで読んでください（切り替えたままで読むなら `git show main:README.md`）
+- 各回の節の冒頭に、前編・後編の範囲と、途中のタグの時点でまだ無いものを書いています
+
 タグ `j4-11-start` は、公開・運用編 第11回の演習用に**意図的に不具合を入れた版**です（直した版が `j4-11`）。
-タグ **`final`** は、最終回（`j4-11`）の後に見つかった穴を塞いだ完成形です（完成見本として使う。内容はこのファイルの最後の節）。`main` の最新は `final` と同じか、それより新しい状態です。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
+タグ **`final`** は、最終回（`j4-11`）の後に見つかった穴を塞いだ完成形です。タグ **`final-2`** は、そのあと教材の制作で見つかった残りの穴を塞いだ完成形です（どちらも、内容はこのファイルの最後の2つの節。各回のタグと `final` は動かしていません）。`main` の最新は `final-2` と同じか、それより新しい状態です。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
 
 ## 公開用のファイル（第1回から同梱）
 
@@ -65,15 +97,15 @@ git checkout main       ← 最新
 ### 確認手順
 1. `.\mvnw.cmd spring-boot:run` で起動
 2. http://localhost:8080 に「備品アプリ」と出る
-3. http://localhost:8080/actuator/health に `{"status":"UP"}` と出る（Render がこの URL で生存確認する）
+3. http://localhost:8080/actuator/health に `{"groups":["liveness","readiness"],"status":"UP"}` と出る（`status` が `UP` ならよい。Render がこの URL で生存確認する）
 4. `.\mvnw.cmd test` が緑になる（テスト2件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `JAVA_HOME` が無いと言われる | JDK 21 が入っていない／パスが通っていない | 準備編の第3回の手順で JDK を入れ直す |
-| `Port 8080 was already in use` | 前回の起動が残っている | 端末で `Ctrl + C`、または `set PORT=8081` で別ポート |
-| 画面が真っ白／404 | `templates/index.html` の置き場所が違う | `src/main/resources/templates/` の直下にあるか確認 |
+| `The JAVA_HOME environment variable is not defined correctly, this environment variable is needed to run this program.` | 環境変数 `JAVA_HOME` が、JDK の無いフォルダーを指している | 準備編の第3回の手順で、`JAVA_HOME` を JDK 21 のフォルダーに直す |
+| `Port 8080 was already in use` | 前回の起動が残っている | 端末で `Ctrl + C`。別のポートで起動するなら、先に `$env:PORT="8081"`（PowerShell）／`set PORT=8081`（コマンドプロンプト）／`export PORT=8081`（Mac / Linux） |
+| トップが 500 の白いエラーの画面（`Whitelabel Error Page`）になり、端末に `TemplateInputException: Error resolving template [index]` | `templates/index.html` の置き場所が違う | `src/main/resources/templates/` の直下に置く。動かしたあとは `.\mvnw.cmd clean` をしてから起動し直す（`target` に前のファイルが残っていると、直っていなくても開けてしまう） |
 | 動画と自分のコードが違う | AI の出力や手入力のずれ | `git checkout j3-01` でこの回の終了状態に戻せる |
 
 ---
@@ -169,8 +201,9 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `Neither BindingResult nor plain target object for bean name 'form'` | `GET /items/new` で `model.addAttribute("form", …)` を忘れた／`th:object` の名前が違う | Controller の属性名と `th:object="${form}"` を揃える |
-| 登録後に 405 `Method Not Allowed` | `<form>` の `method="post"` が抜けている | `method="post"` を付ける |
-| メッセージが再読み込みでも消えない | `addAttribute` を使った（URL のパラメータになる） | `addFlashAttribute` にする |
+| 「登録」を押すと一覧が出るが、登録されていない（アドレスが `/items?name=…&assetCode=…` になる） | `<form>` の `method="post"` が抜けている（GET で送られ、一覧の表示として扱われる） | `method="post"` を付ける |
+| 「登録」を押すと 405（ログに `Request method 'POST' is not supported`） | `POST /items` を受けるメソッド（`create`）が無い／`@PostMapping` の書き間違い | `@PostMapping("/items")` の付いた `create` を確認 |
+| 登録はされるのに「登録しました」が出ない（アドレスが `/items?message=…` になる） | `addAttribute` を使った（URL のパラメータになり、画面には渡らない） | `addFlashAttribute` にする |
 
 ---
 
@@ -304,7 +337,6 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | 更新したのに DB が変わらない | `ItemService` に `@Transactional` が無い（変更が DB に流れない） | クラスに `@Transactional` を付ける |
-| 編集画面で入力チェックに引っかかると 500 | `BindingResult` でエラーのとき `id` を `Model` に入れ直していない | `model.addAttribute("id", id)` を足す |
 | 削除で 405 | `<form method="post">` ではなく `<a>` で呼んでいる | ボタン付きフォームにする |
 
 ---
@@ -338,7 +370,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### この回で変えた箇所
 - `templates/items/detail.html`: 状態（日本語ラベル・バッジ）、備考（無ければ「（なし）」）、登録日時。「貸出履歴」の見出し（中身は第15回）
 - `templates/items/list.html`: 状態のバッジ列と登録日の列
-- `static/css/app.css`: `.badge` と状態ごとの色（`.status-available` など）
+- `static/css/app.css`: `.badge` と状態ごとの色（`.status-available` など）、詳細の表の見出しの幅（`.props th`）
 
 ### 表示の整形
 - 日付: `${#temporals.format(item.createdAt, 'yyyy/MM/dd')}`。`java.time` の値は `#temporals` で整形する
@@ -353,12 +385,22 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `#temporals` が `null` と言われる | `java.time` 以外の型を渡している／Thymeleaf 3.1 より古い | この教材の Spring Boot 4 は Thymeleaf 3.1 で `#temporals` が標準。型が `LocalDateTime` か確認 |
+| 画面が 500 になり、ログに `Attempted to call method format(…) on null context object` | `#temporals` の名前の書き間違い（`#temporal` など） | `#temporals`（複数形）にする |
+| 画面が 500 になり、ログに `Method format(…) cannot be found on type org.thymeleaf.expression.Temporals` | `#temporals.format` に `java.time` 以外の型（文字列など）を渡している | 渡す値の型が `LocalDateTime` か確認 |
 | バッジの色が付かない | `th:classappend` のクラス名と CSS が一致していない | `status-` + enum 名の小文字（`status-on_loan`）に揃える |
 
 ---
 
 ## 第12回（j3-12）登録と編集を仕上げる
+
+教材では、第12回を前編と後編に分けています。前編の終わりの状態がタグ `j3-12a` です（後から足したタグなので、見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-11` → `j3-12a` | フォームの共用（`form.html`）・状態の `select`・備考（`ItemForm`・`ItemController`・`ItemService`） | 18件 |
+| 後編 | `j3-12a` → `j3-12` | `Item` の更新日時・`@PrePersist`／`@PreUpdate`・`detail.html` の更新日時の行・`ItemServiceUpdateTest` | 19件 |
+
+`j3-12a` の時点では、`Item` に `updatedAt` がまだ無く、詳細に更新日時の行もありません。タグ `j3-12a` の README にはこの節が無いので、`git show j3-12:README.md` か、`main` の README で読みます。
 
 ### この回で変えた箇所
 - `templates/items/form.html`: 新規と編集で1つのフォームを共用。`id` が無ければ登録、あれば編集（タイトル・送信先・ボタンの文言を `${id == null}` で切り替え）。`new.html`・`edit.html` は削除
@@ -374,7 +416,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 
 ### 確認手順
 1. 登録画面に「状態」の選択肢（利用可能／貸出中／廃棄）と「備考」が出る
-2. 編集で状態を「廃棄」にして更新 → 詳細のバッジが灰色の「廃棄」になり、更新日時が進む
+2. 編集で状態を「廃棄」にして更新 → 詳細のバッジが灰色の「廃棄」になり、更新日時が進む（画面の日時は分までなので、登録と同じ分のうちに更新すると進んだことが見えない。**1分以上待ってから**更新する）
 3. `.\mvnw.cmd test` が緑（テスト19件）
 
 ### 想定失敗と復帰
@@ -382,11 +424,21 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 |---|---|---|
 | 編集画面の `select` に今の状態が選ばれていない | `th:field` ではなく `name` 属性で書いている | `th:field="*{status}"` にすると選択中の `option` に `selected` が付く |
 | `Failed to convert ... to ItemStatus` | `option` の `value` に日本語ラベルを入れた | `th:value="${s}"`（enum の名前）、表示は `th:text="${s.label()}"` |
-| 更新日時が変わらない | `@PreUpdate` のメソッドが `private static` など | インスタンスメソッドにする。`void onUpdate()` のように書く |
+| 更新日時が変わらない（`ItemServiceUpdateTest` が赤） | `@PreUpdate` の印を付け忘れた | `onUpdate()` に `@PreUpdate` を付ける。メソッドは `private` でも動く。`static` を付けると、中の `this.updatedAt` がコンパイルエラー（`staticでない変数 thisをstaticコンテキストから参照することはできません`）になる |
+| 後編で、`Item.java` を変える前に `j3-12` のテストを取り込むと、テストのコンパイルで止まる（`getUpdatedAt()` が見つからない） | テストが先に新しいメソッドを使っている | `Item.java` に `updatedAt` を足してから取り込む |
 
 ---
 
 ## 第13回（j3-13）検索とページ送り
+
+教材の第13回は、前編と後編に分かれています。前編の終わりの状態がタグ `j3-13a`（名前と状態を組み合わせた検索まで。一覧は `List` のまま。テスト21件）、後編の終わりが `j3-13`（`Pageable`・`Page`、並べ替え、ページ送り。テスト24件）です。`j3-13a` は後から足したタグなので、見つからないときは `git fetch --tags` を実行してください。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-12` → `j3-13a` | 名前と状態の検索（`findByNameContainingAndStatus`・`ItemService.search(q, status)`・一覧の状態の `select`） | 21件 |
+| 後編 | `j3-13a` → `j3-13` | ページ送りと並べ替え（`Pageable`・`Page`・列見出しのリンク・「前へ／次へ」） | 24件 |
+
+**後編（`j3-13a` → `j3-13`）は、アプリを起動する前に `git checkout j3-13 -- src/test` でテストを取り込みます**（前編のテストのままだと、`clean` の後はテストのコンパイルエラーで起動しません）。
 
 ### この回で変えた箇所
 - `repository/ItemRepository.java`: `Page<Item> findByNameContaining(String q, Pageable pageable)` と `findByNameContainingAndStatus(...)`。`Pageable` を受け取ると LIMIT／OFFSET／ORDER BY が自動で付く
@@ -406,19 +458,27 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 確認手順
 1. 一覧で状態を「廃棄」にして検索 → 「該当する備品はありません。」
 2. 列見出し「名前」をクリック → 名前順に並ぶ
-3. 固定値は4件なので画面で2ページ目は見えない。`/items?size=2` で「1 / 2 ページ」と「次へ」が出る
+3. 固定値は4件なので画面で2ページ目は見えない。`/items?size=2` で「1 / 2 ページ（全 4 件）」と「次へ」が出る。2ページ目は `/items?size=2&page=1` と打って開く（**「次へ」のリンクは `size` と `sort` を引き継がない**ので、押すと `/items?q=&status=&page=1` に移り「該当する備品はありません。」になる。タグ `j3-13`〜`final` に残っている穴。`final-2` で塞いだ）
 4. `.\mvnw.cmd test` が緑（テスト24件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `No property 'nam' found for type 'Item'` | 派生クエリのメソッド名の綴り | メソッド名の `findBy` 以降は Entity のフィールド名と一致させる |
-| `sort=name` が効かない | 並べ替え対象の名前が Entity のフィールド名と違う | `name`・`assetCode`・`createdAt` のようにフィールド名で指定 |
-| 状態の選択を変えても絞れない | `option` の `value` が空文字以外の日本語 | `th:value="${s}"` で enum の名前を送る。「すべて」は `value=""` |
+| 起動が `No property 'nam' found for type 'Item'` で止まる | 派生クエリのメソッド名の綴り | メソッド名の `findBy` 以降は Entity のフィールド名と一致させる |
+| `/items?sort=nam,asc` のように開くと 500（ログは同じ `No property 'nam' found for type 'Item'`） | 並べ替えに、Entity に無いフィールド名を渡した | `name`・`assetCode`・`createdAt` のようにフィールド名で指定する。想定外の名前が 500 になるのは、この回のまま（残っている穴） |
+| 状態を選んで検索すると 400 | `option` の `value` が enum の名前でない（日本語のラベルなど）。アドレスバーに `status=XYZ` と打っても同じ | `th:value="${s}"` で enum の名前を送る。「すべて」は `value=""` |
+| 後編で、起動が `COMPILATION ERROR`（`ItemRepositoryTest.java`）で止まる | テストが前編（`j3-13a`）のまま | `git checkout j3-13 -- src/test` で取り込む |
 
 ---
 
 ## 第14回（j3-14）関連を持たせる
+
+教材では、第14回を前編と後編に分けています。前編の終わりはタグ `j3-14a`（テスト26件。カテゴリは登録・編集の欄にだけ出る。一覧・詳細・`ItemRepository` は第13回のまま）。後から足したタグなので、見つからないときは `git fetch --tags`。後編（`j3-14a` → `j3-14`）で一覧と詳細に名前を出し、`@Query` と `join fetch` にします（テスト28件）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-13` → `j3-14a` | カテゴリ（`Category`）・利用者（`AppUser`）・`@ManyToOne`・フォームのカテゴリの `select`・初期データ | 26件 |
+| 後編 | `j3-14a` → `j3-14` | 一覧と詳細にカテゴリ名・`@Query`・`join fetch`・`findByIdWithCategory`・`ItemServiceSearchTest` | 28件 |
 
 ### この回で変えた箇所
 - `domain/Category.java`: カテゴリ（`@Table(name = "categories")`、`name` は一意）
@@ -433,23 +493,24 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 - `ItemServiceSearchTest`: トランザクションの外でカテゴリ名が読めること（`join fetch` の効果）
 
 ### 遅延読み込みと N+1
-`fetch = LAZY` は「カテゴリは使うまで読まない」という設定です。一覧で各行の `item.category.name` を出すと、備品10件なら10回カテゴリを読みに行きます（1 + N 回の SQL）。
+`fetch = LAZY` は「カテゴリは使うまで読まない」という設定です。一覧で各行の `item.category.name` を出すと、備品10件のカテゴリがすべて違えば10回カテゴリを読みに行きます（1 + N 回の SQL。同じカテゴリは1回で済むので、増えるのはカテゴリの種類の数。初期の4件は3種類なので3回）。
 `join fetch` を付けると、一覧の1回の SQL でカテゴリも一緒に読みます。
 さらにこのアプリは `spring.jpa.open-in-view=false` なので、画面の描画時にはもう DB につながっていません。読んでいないカテゴリに触ると `LazyInitializationException` になります。「画面で使うものは Repository で一緒に読む」が原則です。
 
 ### 確認手順
-1. 登録画面にカテゴリの選択肢（映像機器／撮影機材／工具）が出る。未選択で登録すると「カテゴリを選んでください」
+1. 登録画面にカテゴリの選択肢（映像機器・撮影機材・工具の3つ）が出る。未選択で登録すると「カテゴリを選んでください」。並ぶ順は、手元の H2 では上から 工具・撮影機材・映像機器 だった（選択肢を読む SQL に並べ替えの指定が無いので、順はデータベースが決める）
 2. 一覧と詳細にカテゴリ名が出る
-3. ログに出る SQL を見る（`application.properties` に `spring.jpa.show-sql=true` を一時的に足す）。一覧で `items` と `categories` を `join` している1本の SQL が出る
+3. ログに出る SQL を見る（`application.properties` に `spring.jpa.show-sql=true` を一時的に足す）。一覧で `items` と `categories` を `join` している1本の SQL が出る（その前に、選択肢のための `select … from categories` も1本出る）
 4. `.\mvnw.cmd test` が緑（テスト28件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `LazyInitializationException: could not initialize proxy` | 画面で使う関連を `join fetch` していない | 一覧なら `searchByName` の `@Query`、詳細なら `findByIdWithCategory` を使う |
-| `Cannot use join fetch with paging`／件数が合わない | `@Query` に `countQuery` が無い | `countQuery = "select count(i) from Item i where ..."` を足す |
-| `not-null property references a null or transient value: Item.category` | カテゴリを渡さずに `Item` を保存した | テストでも `Category` を先に保存して渡す |
-| 起動時に `categories` の一意制約違反 | 備品だけ消してカテゴリが残った DB | ローカルは H2 なので再起動。永続 DB なら `categories`・`users` も空にする |
+| `LazyInitializationException: Could not initialize proxy […] - no session` | 画面で使う関連を `join fetch` していない | 一覧なら `searchByName` の `@Query`、詳細なら `findByIdWithCategory` を使う |
+| 起動の終わりに `NULL not allowed for column "CATEGORY_ID"` と出て止まる | カテゴリを渡さずに（`null` で）`Item` を保存した | テストでも `Category` を先に保存して渡す |
+| 起動時に `categories` の一意制約違反 | 備品だけ消してカテゴリが残った DB（データが残る DB で、備品を全件削除して起動し直したとき） | ローカルは H2 のメモリ DB なので起きない。永続 DB なら `categories`・`users` も空にする（`final-2` で塞いだ。カテゴリは名前ごとに「無ければ作る」） |
+
+`countQuery` について: `@Query` から `countQuery` を消しても、エラーにはなりません（件数を数える SQL が自動で作られ、ページ送りの表示もテスト28件も同じでした）。配布コードは、数える SQL を自分で決めて見えるようにするために書いています。
 
 ---
 
@@ -516,6 +577,15 @@ public Loan borrow(Long itemId, Long userId,
 
 「先の予定を押さえる」予約を足します。この回の中心は、Java 編の第14回で書いた**期間の重なり判定**を、DB の検索と業務ルールに使うことです。
 
+教材では、第16回を前編と後編の2回に分けています。`j3-16a` は前編の終わりの状態です（後から足したタグ。見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-15` → `j3-16a` | 前回の残り（編集画面からの状態変更を守る）・予約のモデル（`Reservation`・`ReservationStatus`・重なりの判定） | 51件 |
+| 後編 | `j3-16a` → `j3-16` | 予約の登録と取消・貸出への影響・自分の履歴 | 71件 |
+
+`j3-16a` では、予約は記録の形（`Reservation`）と重なりの判定だけで、予約の画面（`/items/{id}/reservations/new`）と `/my` はまだありません（開くと 404）。
+
 ### 前回の残り: 編集画面からの状態変更を守る
 第15回の時点では、編集画面の「状態」を自由に変えられました。貸出中の備品を「利用可能」に変えると、返していないのにもう一度借りられ、未返却の貸出が2件になって詳細画面が 500 エラーになります。予約を足す前に、ここを塞ぎます。
 
@@ -574,9 +644,9 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| 隣り合う予約（5日まで／6日から）が「重なる」と言われる | 比較を `<` と `<=` で取り違えた、または「終了日を含まない」つもりで書いた | 両端を含むなら `開始 <= 相手の終了 かつ 相手の開始 <= 終了`。`ReservationTest` の3本で確かめる |
-| `QuerySyntaxException`（`@Query` の中） | JPQL はテーブル名・列名ではなく Entity 名・フィールド名で書く | `Reservation`・`startDate` のように Java 側の名前にする |
-| 開始日・終了日が `null` のまま届く | `ReservationForm` に `@DateTimeFormat(iso = ISO.DATE)` が無い／`input` の `name` が違う | `name="startDate"`・`name="endDate"` と record の名前を揃える |
+| 同じ日が重なっているのに予約できてしまう（3日後〜5日後の予約があるのに、5日後〜8日後が通る） | 検索の JPQL の比較を `>=`／`<=` ではなく `>`／`<` と書いた（「終了日を含まない」つもりで書いた） | 両端を含むなら `開始 <= 相手の終了 かつ 相手の開始 <= 終了`。`r.endDate >= :from` を `>` にすると、`ReservationServiceTest` と `ReservationControllerTest` の1本ずつが赤になる |
+| 起動が止まり、ログに `Could not resolve root entity 'reservations'`／`Could not resolve attribute 'start_date' of '…Reservation'` | JPQL をテーブル名・列名で書いた | `Reservation`・`startDate` のように、Entity 名・フィールド名（Java 側の名前）で書く |
+| 日付を入れたのに「開始日と終了日を入力してください」と出る | `input` の `name` が record の名前と違う（値が `null` のまま届く） | `name="startDate"`・`name="endDate"` と record の名前を揃える（`@DateTimeFormat(iso = ISO.DATE)` は、外しても `yyyy-MM-dd` の日付を受け取れた） |
 | 編集で名前だけ変えたいのに「状態は変えられません」と出る | 状態の `select` を今の状態から動かしてしまった | 状態はそのままにして更新する（貸出中なら「貸出中」のまま） |
 | 自分の予約があるのに借りられない | `borrow` に渡した `userId` と予約の `userId` が違う | 「借りる人」の `select` で予約した本人を選ぶ |
 | 永続 DB で起動時に `reservations` の作成に失敗する | 古い定義のテーブルが残っている | ローカルは H2 なので再起動。Neon の開発ブランチなら `reservations` を消してから起動（`ddl-auto=update` が作り直す） |
@@ -586,6 +656,13 @@ A の開始 ≦ B の終了   かつ   B の開始 ≦ A の終了
 ## 第17回（j3-17）ログイン
 
 「だれが操作しているか」をアプリが知るようにします。借りる人・予約する人を `select` で選ぶのをやめ、ログインした本人に置き換えます。
+
+教材は前編・後編に分かれています。前編の終わりが `j3-17a` で、ログイン・ログアウトまでが入り、借りる人はまだ画面で選びます。タグの一覧に無ければ `git fetch --tags`。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-16` → `j3-17a` | ログインそのもの（`SecurityConfig`・`LoginUserDetailsService`・ハッシュ・`APP_PASSWORD`・ログイン画面・ログアウト） | 79件 |
+| 後編 | `j3-17a` → `j3-17` | 本人にする（`Principal`。借りる人・予約する人の `select` をやめる）・CSRF | 80件 |
 
 ### この回で変えた箇所
 - `pom.xml`: `spring-boot-starter-security`（とテスト用の `-security-test`）
@@ -630,13 +707,19 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 - ログインの試行回数の制限が無い
 - 権限による出し分けはまだ無い（だれでも備品を編集・削除でき、他人の貸出を返却できる）。第18回で足す。第18回の権限の変更は、相手がログインし直すまで効かない
 - `j3-17`〜`j4-04` の版を公開先（Render）に置き、`APP_PASSWORD` を設定しないと、初期パスワード（3人共通）が Logs に出る。**Logs の画面を録画・共有しない**。`APP_PASSWORD` を設定しておく
-- ログイン画面へのリダイレクト先が `http://…/login` のような絶対 URL になる（自分の PC で確認）。Render のように手前で HTTPS を受ける構成では、いったん http の URL へ送られて1往復増える・Cookie に Secure が付かない、という見込み（Render では未確認）。対策の候補は `server.forward-headers-strategy` だが、自分の PC で `native`・`framework` を指定して `X-Forwarded-Proto: https` を付けても結果が変わらなかったため、効く設定を確かめられていない。`final` にも入れていない
+- ログイン画面へのリダイレクト先が `http://…/login` のような絶対 URL になり、Cookie に `Secure` が付かない（自分の PC で、`X-Forwarded-Proto: https` を付けた要求を送って確認）。Render のように手前で HTTPS を受ける構成では、いったん http の URL へ送られて1往復増える見込み。対策は `server.forward-headers-strategy` で、自分の PC では効くことを確かめた（下の表）。**Render 上で、指定なしのときにどうなるかは未検証**なので、配布コードには入れていない（`final` にも無い）
+
+| `server.forward-headers-strategy` | `Location` | Cookie の `Secure` |
+|---|---|---|
+| 指定なし（既定） | `http://…/login` | 付かない |
+| `framework` | `https://…/login` | 付かない |
+| `native` | `https://…/login` | 付く |
 
 ### 確認手順
 1. `APP_PASSWORD` を設定して起動（または、設定せずに起動して端末に出た値を控える）
 2. http://localhost:8080/items を開く → ログイン画面へ送られる
 3. `sato` と違うパスワード →「利用者名かパスワードが違います」
-4. `sato` と正しいパスワード → トップに「佐藤 さんとしてログインしています」
+4. `sato` と正しいパスワード → 開こうとしていたページ（手順2のとおりなら備品一覧。アドレスは `/items?continue`）に戻る。トップを開くと「佐藤 さんとしてログインしています」
 5. 備品の詳細で「借りる」→ 借りる人の選択が無く、佐藤として貸し出される。「自分の履歴」に出る
 6. 「ログアウト」→ ログイン画面に「ログアウトしました」。`tanaka` でログインすると「自分の履歴」は空
 7. http://localhost:8080/actuator/health はログインなしで見られる（Render の生存確認用）
@@ -645,10 +728,10 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| POST がすべて 403 | フォームを `action="..."` で書いた（トークンが入らない） | `th:action="@{...}"` にする |
+| ログインした後の POST（「借りる」など）がすべて 403。ログイン画面では、403 ではなく、正しいパスワードでもログイン画面に戻る | フォームを `action="..."` で書いた（トークンが入らない） | `th:action="@{...}"` にする |
 | テストの POST が 403 | `.with(csrf())` が無い | `post(...).with(csrf())` |
 | テストが `/login` へのリダイレクトで失敗 | ログインしていない状態で実行している | クラスかメソッドに `@WithMockUser(username = "sato")` |
-| ログイン後に 500（`NoSuchElementException`） | `@WithMockUser` の利用者名が `users` に無い | `admin`・`sato`・`tanaka` のどれかにする |
+| テストが `NoSuchElementException: No value present` のエラーで終わる | `@WithMockUser` の利用者名が `users` に無い（テストの中で起きる。画面では、`users` に無い利用者名ではログインできない） | `admin`・`sato`・`tanaka` のどれかにする |
 | 正しいはずのパスワードで入れない | 起動し直してランダムな値が変わった／環境変数を設定した端末と起動した端末が違う | 端末の表示を見直す。`APP_PASSWORD` を設定した同じ端末で起動する |
 | CSS が当たらないログイン画面 | `/css/**` を `permitAll` にしていない | `SecurityConfig` の `requestMatchers` を確認 |
 | Render で Deploy failed（生存確認に失敗） | `/actuator/health` にログインが必要になっている | `permitAll` に `/actuator/health` を入れる |
@@ -658,6 +741,15 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 ## 第18回（j3-18）権限
 
 ログイン（認証＝だれか）の次は、権限（認可＝その人に何を許すか）です。3つの層で守ります。
+
+教材では、この回を前編と後編に分けています。前編の終わりの状態がタグ `j3-18a` です（後から足したタグなので、見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-17` → `j3-18a` | 画面の出し分けと URL の保護（`thymeleaf-extras-springsecurity6`、`SecurityConfig` の管理者だけの URL〔`/admin/**`・備品の登録・編集・削除〕、`layout.html`・`items/list.html`・`items/detail.html` の `sec:authorize` と右上の利用者名、`PermissionTest` の4件） | 84件 |
+| 後編 | `j3-18a` → `j3-18` | メソッドの保護（`@EnableMethodSecurity`・`@PreAuthorize`）、返却と取消は本人か管理者、利用者管理（`/admin/users`） | 92件 |
+
+`j3-18a` の時点では、ほかの人の貸出の返却と予約の取消が、だれでもできます。守りは URL の保護の1つだけです（`SecurityConfig` の行を書き漏らすと、利用者の登録・削除が通る）。管理者が `/admin/users` を開くと 404 です（画面は後編）。どれも後編で塞ぎます。
 
 ### この回で変えた箇所
 - `pom.xml`: `thymeleaf-extras-springsecurity6`（テンプレートで `sec:authorize` を使うためのライブラリ。Spring Boot 4.1.1 でこの名前のまま動くことを確認済み）
@@ -695,22 +787,30 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 3. `sato` で何か借りる → ログアウト → `tanaka` でログイン → その備品の詳細に「返却する」が出ない
 4. `admin` でログイン → 同じ詳細に「返却する」が出て、返却できる
 5. `admin` で「利用者管理」→ 佐藤の行の「管理者にする」→「佐藤 さんの権限を変更しました」。自分（admin）の行にはボタンが無い
-6. `sato` でログインし直す →「新しい備品を登録する」が出る（権限の変更は次のログインから有効）
+6. `sato` でログインし直す →「新しい備品を登録する」が出る（権限の変更は次のログインから有効）。逆に、管理者から利用者に戻された人も、**ログアウトするまでは管理者の操作ができます**（`admin` で佐藤を利用者に戻しても、ログインしたままの佐藤は `/admin/users` を開ける。ログインし直すと 403）
 7. `.\mvnw.cmd test` が緑（テスト92件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `sec:authorize` を書いたのに全員に見える | `thymeleaf-extras-springsecurity6` が依存に無い／`xmlns:sec` の書き間違い | `pom.xml` を確認。属性がそのまま HTML に出ていれば、ライブラリが効いていない |
-| 管理者なのに 403 | `hasRole("ROLE_ADMIN")` と書いた（`ROLE_` が二重になる） | `hasRole("ADMIN")`。テストは `@WithMockUser(roles = "ADMIN")` |
+| 起動しない。ログに `ROLE_ADMIN should not start with ROLE_ since ROLE_ is automatically prepended …` | `SecurityConfig` に `hasRole("ROLE_ADMIN")` と書いた（`ROLE_` は自動で付く） | `hasRole("ADMIN")`。テストは `@WithMockUser(roles = "ADMIN")` |
 | `@PreAuthorize` が効かない | `@EnableMethodSecurity` が無い | `SecurityConfig` に付ける |
 | 備品を登録するテストが `AccessDeniedException` | `@WithMockUser` の既定の権限は `USER` | `roles = "ADMIN"` を付ける |
-| 利用者なのに `/items/3` への POST が通る | `requestMatchers` の順番。広い条件（`anyRequest`）を先に書いた | 狭い条件を上に、`anyRequest()` は最後に |
+| 起動しない。ログに `Can't configure requestMatchers after anyRequest` | `anyRequest()` を `requestMatchers` より先に書いた | 狭い条件を上に、`anyRequest()` は最後に |
+| 実装の途中で、前回までのテストが赤になる（例: `SecurityConfig` に URL の保護を足した時点で、`ItemControllerTest` の7件が 403 で赤） | 前回までのテストは、利用者の佐藤として登録・編集・削除している。新しいコードの決まりと合わない | この回のタグのテストを取り込む（`git checkout j3-18 -- src/test`）。`clean` の直後は、テストのコンパイルで止まって起動もできないことがある |
 | 権限を変えたのに画面が変わらない | ログイン時の権限をセッションが覚えている | ログインし直す |
 
 ---
 
 ## 第19回（j3-19）エラー画面と例外の扱い
+
+教材では、この回を前編と後編に分けています。前編の終わりの状態がタグ `j3-19a` です（`j3-18` に `templates/error.html`・`web/GlobalExceptionHandler.java`・`ErrorPageTest` の3件を足したもの。後から足したタグなので、見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-18` → `j3-19a` | 共通のエラーの画面と 404（無い番号の 404、403・500 の画面） | 95件 |
+| 後編 | `j3-19a` → `j3-19` | 例外の扱い（管理番号の重複を先に確かめる・貸出や予約の記録がある備品は削除できない） | 98件 |
 
 ここまで「この回はそのまま」としてきた白いエラー画面（Whitelabel Error Page）と 500 を片付けます。考え方は2つです。**利用者が直せる失敗は、理由を添えて元の画面に戻す。直せない失敗は、利用者向けの文言のエラー画面を出し、内部の情報は見せない。**
 
@@ -731,7 +831,7 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 | 権限が無い・想定外の不具合 | 利用者が `/admin/users` を開く、プログラムの誤り | 403／500 のエラー画面。原因は画面に出さず、サーバーのログで調べる（公開・運用編 第7回・第11回） |
 
 ### 見せる文言と、見せない情報
-エラー画面に出すのは「何が起きたか」と「次にどうすればよいか」だけです。例外のクラス名・メッセージ・スタックトレース・SQL は出しません（攻撃の手がかりになり、利用者には役に立たない）。Spring Boot は既定でこれらを画面に含めません（`server.error.include-stacktrace=never`・`include-message=never`）。
+エラー画面に出すのは「何が起きたか」と「次にどうすればよいか」だけです。例外のクラス名・メッセージ・スタックトレース・SQL は出しません（攻撃の手がかりになり、利用者には役に立たない）。Spring Boot は既定でこれらを画面に含めません（`spring.web.error.include-stacktrace=never`・`include-message=never`。Spring Boot 4 の名前。3 系の記事にある `server.error.include-*` は、4.0 で使えなくなった）。
 
 ### 確認手順
 1. `admin` でログイン → アドレスバーに `/items/999` →「ページが見つかりません」（エラー番号: 404）
@@ -745,14 +845,22 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | 白いエラー画面のまま | `error.html` の置き場所が `templates/` の直下でない | `src/main/resources/templates/error.html` に置く |
-| エラー画面の中でさらにエラー（`TemplateInputException`） | `error.html` が、通常の画面でしか渡されない値（`me` など）を使っている | エラー画面は `status` だけで描けるようにする |
-| 404 のはずが 500 | `@ExceptionHandler` に `@ResponseStatus` が無い／`@ControllerAdvice` のクラスが `com.example.bihin` の外 | 注釈と置き場所を確認 |
+| エラー画面がきちんと出ず、ログに `TemplateProcessingException: Exception evaluating SpringEL expression`（`EL1007E: Property or field 'displayName' cannot be found on null`） | `error.html` が、通常の画面でしか渡されない値（`me` など）を使っている | エラー画面は `status` だけで描けるようにする |
+| 「ページが見つかりません」と出るのに、状態コードが 200 | `@ExceptionHandler` に `@ResponseStatus(HttpStatus.NOT_FOUND)` が無い（画面の文は `status` で決まるが、応答の状態コードは決まらない） | `@ResponseStatus` を付ける |
+| 無い番号でも、白いエラーの画面のまま | `@ControllerAdvice` のクラスが `com.example.bihin` の外 | `com.example.bihin.web` に置く |
 | テストで `/error` が JSON を返す | `Accept: text/html` を付けていない | `.accept(MediaType.TEXT_HTML)` |
 | 重複の確認をしているのに、まれに 500 | 2人が同時に同じ管理番号で登録した（確認と保存の間に割り込まれた） | 最後の守りは DB の一意制約。同時の操作は第21回で扱う |
 
 ---
 
 ## 第20回（j3-20）自動テスト
+
+教材は前編（`j3-19` → `j3-20a`）と後編（`j3-20a` → `j3-20`）に分かれています。`j3-20a` は前編の終わりの状態で、`j3-19` に `LoanServiceUnitTest`・`ItemControllerWebMvcTest` を足したものです（テスト105件。後から足したタグなので、見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-19` → `j3-20a` | 単体テスト（Mockito）・画面の層（`@WebMvcTest`）・テストでの `@Autowired`・`"-Dtest=…"` | 105件 |
+| 後編 | `j3-20a` → `j3-20` | JPA の層（`@DataJpaTest`）・テスト用プロファイル（`application-test.properties`）・`FixedClockConfig` | 109件 |
 
 ここまでのテストは、ほとんどが `@SpringBootTest`（アプリ全体を起動）でした。この回は「どの範囲を起動して確かめるか」を選べるようにします。**アプリのコードは変えていません。テストと、テスト用の設定だけを足しています。**
 
@@ -779,10 +887,15 @@ Service の偽物は `@MockitoBean`（`org.springframework.test.context.bean.ove
 - Neon の `test` ブランチで確かめたいときは、環境変数 `TEST_DB_URL`・`TEST_DB_USER`・`TEST_DB_PASSWORD` を渡してから `.\mvnw.cmd test "-Dtest=ReservationRepositoryTest"`
 
 ```
-set TEST_DB_URL=jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require
-set TEST_DB_USER=<ユーザー名>
-set TEST_DB_PASSWORD=<パスワード>
+$env:TEST_DB_URL="jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require"   （PowerShell）
+$env:TEST_DB_USER="<ユーザー名>"
+$env:TEST_DB_PASSWORD="<パスワード>"
+
+set TEST_DB_URL=jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require    （コマンドプロンプト）
+
+export TEST_DB_URL='jdbc:postgresql://<testブランチのホスト名>/<データベース名>?sslmode=require'   （Mac / Linux）
 ```
+（`TEST_DB_USER`・`TEST_DB_PASSWORD` も同じ形で設定します）
 
 `test` プロファイルは `ddl-auto=create-drop`（テストのたびに作り、終わったら消す）です。**本番や開発のブランチの接続先を `TEST_DB_URL` に入れないでください。テーブルが消えます。**
 `@SpringBootTest` のテストは今までどおり組み込みの H2 で動かします（初期データや管理番号が残り続ける DB では、2回目に失敗するテストがあるため）。
@@ -799,15 +912,24 @@ Neon の `test` ブランチでの実行は、制作時には確かめていま�
 |---|---|---|
 | `package org.springframework.boot.test.autoconfigure.web.servlet does not exist` | Spring Boot 3 系の import を写した | 上の表のパッケージにする |
 | `@WebMvcTest` で `No qualifying bean of type '…Service'` | Controller が使う Service を `@MockitoBean` にしていない | Controller のコンストラクタ引数をすべて `@MockitoBean` で用意 |
-| `@WebMvcTest` で、権限が無いはずの操作が通る／全部 401 | `SecurityConfig` を読んでいない | `@Import(SecurityConfig.class)` |
-| `@DataJpaTest` で `Table "…" not found` | `replace = NONE` にしたのに `test` プロファイルを付けていない | `@ActiveProfiles("test")` を付ける |
-| 偽物の Service が `null` を返して画面が 500 | `when(...).thenReturn(...)` を書いていない | その画面が使う戻り値だけ用意する |
+| `@WebMvcTest` の「利用者の登録は403」が `Status expected:<403> but was:<302>` で赤 | `SecurityConfig` を読んでいない（Spring Boot の既定の設定で動き、本番と違う決まりになる） | `@Import(SecurityConfig.class)` |
+| 偽物の Service が `null` を返し、テストが `TemplateProcessingException: Exception evaluating SpringEL expression: "page.isEmpty()"` のエラーで終わる | `when(...).thenReturn(...)` を書いていない | その画面が使う戻り値だけ用意する |
+| `application-test.properties` の名前や場所が違うのに、テストは通る（出力に `jdbc:h2:mem:bihin-test` が出ない） | 読まれないと、既定の組み込みの H2 で動くため。`@ActiveProfiles("test")` を外しても、同じく通る | 名前（`application-test.properties`）と場所（`src/test/resources`）を確かめる。外の DB で確かめたいときに初めて違いが出る |
 
 ---
 
 ## 第21回（j3-21）トランザクションと同時更新
 
 「2人が同時に同じ備品を借りようとしたら、片方は失敗して画面にその旨が出る」（設計メモの業務ルール5）を作ります。
+
+教材は前編（`j3-20` → `j3-21a`）と後編（`j3-21a` → `j3-21`）の2本です。`j3-21a` は前編の終わりの状態です（後から足したタグ。古い複製では `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-20` → `j3-21a` | トランザクションと版番号（`@Version`）。`ConcurrencyTest` は貸出の側の4件 | 113件 |
+| 後編 | `j3-21a` → `j3-21` | 負けた側の画面（Controller の `catch`・409 の画面）と予約（`@Lock`） | 115件 |
+
+`j3-21a` の時点では、同時に借りて負けた側は 500 のエラーの画面になり、予約の同時実行には対応していません。前編のテストだけを動かすときは `.\mvnw.cmd test "-Dtest=ConcurrencyTest"`（Mac / Linux は `./mvnw test "-Dtest=ConcurrencyTest"`）。
 
 ### なぜ今までのコードでは守れないか
 `borrow` は「状態を確かめてから変える」順番で書いてあります。それでも、2人の操作がほぼ同時に来ると次のようになります。
@@ -855,14 +977,21 @@ Neon の `test` ブランチでの実行は、制作時には確かめていま�
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| 永続 DB（Neon の開発ブランチ）で、既存の備品を更新すると失敗する | 前からある行の `version` が空（NULL） | `update items set version = 0 where version is null;` を1回実行する（ローカルの H2 は起動のたびに作り直すので不要）。この SQL は制作時には Neon で確かめていない（未検証） |
-| 同時更新のテストが、`@Version` があっても無くても緑 | テストクラスに `@Transactional` を付けた（全体が1つのトランザクションになる） | 付けない。データが残るので、テストごとに違う管理番号を使う |
+| データが残る DB（ファイルに保存する H2 で確認。Neon の開発ブランチも同じ見込み）で、`j3-20` までに作った DB のまま起動すると、ログに `Error executing DDL "alter table if exists items add column version bigint not null"`（`VERSION` に null は許されない）。起動はするが、備品の詳細などが 500 | 前からある行があるので、空を許さない列を足せない（`ddl-auto=update` は列を足すだけ） | DB を作り直す（ローカルはファイルを消す。Neon は開発ブランチを作り直す）。列が足されていないので、`update … set version = 0` の SQL では直らない |
+| 同時更新のテストが、5件とも赤（`@Version` があっても） | テストクラスに `@Transactional` を付けた（全体が1つのトランザクションになり、「別々の人の操作」にならない） | 付けない。データが残るので、テストごとに違う管理番号を使う |
 | `try / catch` を `LoanService.borrow` の中に書いたが捕まらない | 楽観ロックの失敗は、メソッドを抜けて確定するときに起きる | Controller（Service を呼ぶ側）で捕まえる |
-| 負けた側に 500 のエラー画面が出る | Controller で `ObjectOptimisticLockingFailureException` を捕まえていない | `catch` を足す。捕まえていない場面は 409 の画面になる（`GlobalExceptionHandler`） |
+| 負けた側に、理由のフラッシュではなく 409 のエラーの画面が出る（`ConflictScreenTest` が `Range for response status value 409 expected:<REDIRECTION>` で赤） | Controller で `ObjectOptimisticLockingFailureException` を捕まえていない（捕まえていない場面は `GlobalExceptionHandler` が 409 の画面にする） | `catch` を足す。500 の画面になるのは、`GlobalExceptionHandler` の 409 の扱いも無いとき |
 
 ---
 
 ## 第22回（j3-22）REST API と設定の切り替え
+
+教材では第22回を前編（REST API）と後編（設定の切り替えと、開発編のまとめ）に分けています。前編の終わりの状態がタグ `j3-22a` です（`ItemResponse.java`・`ItemApiController.java`・`ItemApiTest.java`・`SecurityConfig.java`。後から足したタグなので、見つからないときは `git fetch --tags`）。
+
+| | 範囲 | 内容 | テスト |
+|---|---|---|---|
+| 前編 | `j3-21` → `j3-22a` | REST API（`@RestController`・`ItemResponse`・未ログインの `/api/**` は 401） | 119件 |
+| 後編 | `j3-22a` → `j3-22` | プロファイル（`dev`・`prod`）・環境変数での上書き・開発編の振り返り | 123件 |
 
 開発編の最後です。2つのことをします。画面とは別の入口（JSON を返す API）を1つ足すことと、設定を「どの環境でも共通」「開発用」「本番用」に分けることです。
 
@@ -907,18 +1036,18 @@ Entity（`Item`）をそのまま返さず `ItemResponse` に詰め替えるの�
 1. 起動してログイン → ヘッダーに黄色い「開発用（データは再起動で消えます）」
 2. ログインしたブラウザで http://localhost:8080/api/items → JSON の一覧。`?q=カメラ`、`?status=AVAILABLE` で絞れる
 3. シークレットウィンドウ（ログインしていない）で同じ URL → 401（ログイン画面へは送られない）
-4. 環境変数で上書き: `set APP_DEV_BANNER=false`（PowerShell は `$env:APP_DEV_BANNER="false"`）を設定して起動し直す → 目印が消える。確かめたら `set APP_DEV_BANNER=` で消す
-5. `set SERVER_PORT=8081` で起動 → http://localhost:8081 で開ける
+4. 環境変数で上書き: `$env:APP_DEV_BANNER="false"`（PowerShell）／`set APP_DEV_BANNER=false`（コマンドプロンプト）／`export APP_DEV_BANNER=false`（Mac / Linux）を設定して起動し直す → 目印が消える。確かめたら消す（`Remove-Item Env:APP_DEV_BANNER`／`set APP_DEV_BANNER=`／`unset APP_DEV_BANNER`）
+5. 同じ形で `SERVER_PORT` を `8081` にして起動 → http://localhost:8081 で開ける。確かめたら消す
 6. `.\mvnw.cmd test` が緑（テスト123件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | `application-dev.properties` に書いた日本語が画面で文字化けする | `.properties` の**値**は UTF-8 として読まれない（コメントは問題ない） | 値には日本語を書かない。この教材は「出す／出さない」を `true`／`false` で持ち、文言はテンプレートに書いている |
-| API が JSON ではなく 500（`LazyInitializationException` など） | Entity をそのまま返した | `ItemResponse` に詰め替える |
+| API の JSON に、備考（`note`）・版番号（`version`）・登録日時など、外に見せるつもりの無い項目まで出る（エラーにはならず 200） | Entity（`Item`）をそのまま返した | `ItemResponse` に詰め替える。外に見せる項目は自分で決める |
 | API にログインなしでアクセスすると HTML（ログイン画面）が返る | `exceptionHandling` の設定が無い | `SecurityConfig` の `defaultAuthenticationEntryPointFor` を確認 |
-| 画面まで 401 になった | `/api/**` 用の設定だけを書いた（1つだけだと全体の既定になる） | 画面用（`/**` → ログイン画面）も並べて書く |
-| `prod` で起動したら `Failed to configure a DataSource`／接続エラー | `DB_HOST` などの環境変数が無い | ローカルでは `dev` のまま使う。`prod` は公開・運用編 第1回から |
+| `prod` で起動したら止まり、ログに `UnknownHostException: ${DB_HOST}` | `DB_HOST` などの環境変数が無い（`${DB_HOST}` が、そのまま接続先の名前になる） | ローカルでは `dev` のまま使う。`prod` は公開・運用編 第1回から |
+| `application-dev.properties` の `spring.thymeleaf.cache=false` を書いたのに、テンプレートを保存しても画面が変わらない | 端末から `spring-boot:run` で起動しているとき、読まれるのは `target/classes` に写したファイル。`src` を保存しただけでは写されない | 起動し直す |
 
 ---
 
@@ -1115,7 +1244,7 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 
 `APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。**この回（`j4-04`）で公開した時点では、まだだれもログインできません**（初期パスワードはだれも決めていない値）。第5回で、Render の Environment に `APP_PASSWORD` を手で足して、ログインできるようにします。
 
-生存確認についての注意（未検証）: `/actuator/health` は DB につながるかどうかも含めて答えます。Neon は使わないと休止するので、その間の生存確認が遅れたり失敗したりして、デプロイの失敗や再起動につながる可能性があります。困ったときは、`render.yaml` の `healthCheckPath` を `/actuator/health/liveness`（アプリ自身が動いているかだけを答える。ログインなしで `{"status":"UP"}` が返ることを自分の PC で確認）に変えます。この教材の `render.yaml` は、撮影済みの手順に合わせて `/actuator/health` のままにしています。
+生存確認についての注意（未検証）: `/actuator/health` は DB につながるかどうかも含めて答えます。Neon は使わないと休止するので、その間の生存確認が遅れたり失敗したりして、デプロイの失敗や再起動につながる可能性があります。`/actuator/health/liveness`（アプリ自身が動いているかだけを答える）に変える方法は、**この回のタグ（`j4-04`）では使えません**。`j4-04` では、`/actuator/health/liveness` をログインなしで開くと 302（ログイン画面へ）になります（自分の PC で確認）。ログインなしで `{"status":"UP"}` が返るのは、第8回（`j4-08`）で `SecurityConfig` に `/actuator/health/**` を足してからです。Render の公式ページには、ヘルスチェックは 2xx と 3xx の応答を成功と数えるとあるので、302 でも生存確認は通る見込みですが、アプリが動いているかは確かめていないのと同じになります（Render 上では未検証）。この教材の `render.yaml` は、撮影済みの手順に合わせて `/actuator/health` のままにしています。
 
 ### 手順
 1. **`render.yaml` の `REPLACE-WITH-YOUR-…` の3か所を、自分の Neon の本番ブランチの値に書き換えて push してあること**を確かめる（第1回の手順3〜4）。書き換えずに進めると、起動の段階で失敗する
@@ -1258,19 +1387,20 @@ log.info("貸出: loanId={} itemId={} assetCode={} userId={} dueDate={}",
 例外として、開発用（`dev`）で `APP_PASSWORD` が無いときだけ、自動で作った初期パスワードを1回出しています。本番（`prod`）ではこの行に到達しません（第5回）。
 
 ### Render でログを見る
-サービスの Logs を開き、`貸出:` や `WARN` で検索します。無料プランで保持される期間は限られるので、公式ページで確かめてください。日時は `+09:00` のような時刻帯つきで出ます。Render のコンテナの時刻帯は UTC なので、本番のログは `Z`（UTC）で出ます（第11回の題材）。**未検証**（Render 上のログの表示は制作時に確かめていない）。
+サービスの Logs を開き、`貸出:` や `WARN` で検索します。無料プランで保持される期間は限られるので、公式ページで確かめてください。日時は `+09:00` のような時刻帯つきで出ます。Render のコンテナの時刻帯は UTC なので、本番のログは `Z`（UTC）で出ます（第11回の題材。第4回の収録で撮った Render の画面で確認済み）。`貸出:` や `WARN` での検索は、Render 上では未検証です。
 
 ### 確認手順
 1. 起動してログインし、借りて返す → 端末に `貸出: loanId=…` と `返却: loanId=…`
 2. 貸出中の備品を、別のウィンドウの古い画面からもう一度借りる → `WARN … 貸出を断りました`
 3. 一覧で検索 → `DEBUG … 検索: q=…`（`dev` だから出る）
-4. `set LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN` で起動し直して借りる → `貸出:` の行が出なくなる。確かめたら設定を消す
+4. 環境変数 `LOGGING_LEVEL_COM_EXAMPLE_BIHIN` を `WARN` にして起動し直して借りる（`$env:LOGGING_LEVEL_COM_EXAMPLE_BIHIN="WARN"`〔PowerShell〕／`set LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN`〔コマンドプロンプト〕／`export LOGGING_LEVEL_COM_EXAMPLE_BIHIN=WARN`〔Mac / Linux〕）→ `貸出:` の行が出なくなる。確かめたら設定を消す
 5. `.\mvnw.cmd test` が緑（テスト135件）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `log.info` を書いたのに出ない | レベルの設定が `WARN` 以上／`Logger` の import が `java.util.logging` | `org.slf4j.Logger` と `org.slf4j.LoggerFactory` を import。`logging.level` を確認 |
+| `log.info` を書いたのに出ない | レベルの設定が `WARN` 以上 | `logging.level` と、環境変数 `LOGGING_LEVEL_COM_EXAMPLE_BIHIN` を確認 |
+| コンパイルエラー `不適合な型: org.slf4j.Loggerをjava.util.logging.Loggerに変換できません` | `Logger` の import が `java.util.logging.Logger` になっている（入力補完で選び間違えやすい） | `org.slf4j.Logger` と `org.slf4j.LoggerFactory` を import する |
 | `{}` がそのまま出る | 引数の数が `{}` より少ない | 数を合わせる |
 | 端末の日本語が文字化けする（Windows） | 端末の文字コード | 動作には影響しない。`chcp 65001` か、VS Code の端末を使う |
 | `BusinessLogTest` の「名前が出ない」が赤 | ログに `user.getDisplayName()` や `principal.getName()` を足した | id に置き換える |
@@ -1540,7 +1670,7 @@ class ClockZoneTest {
 
 ## 完成形（final）最終回の後に見つかった穴を塞いだ状態
 
-タグ `final` は、`j4-11` のあとにレビューで見つかった穴を塞いだ完成形です。完成見本として使うのはこのタグです。各回のタグ（`j3-01`〜`j4-11`）は動かしていません。
+タグ `final` は、`j4-11` のあとにレビューで見つかった穴を塞いだ完成形です。教材が完成見本として指しているのは、このタグです。各回のタグ（`j3-01`〜`j4-11`）は動かしていません。このあと教材の制作で見つかった残りの穴を塞いだものが、次の節の `final-2` です。
 
 ### `j4-11` から変えた箇所
 - `service/LoanService.java`: `borrow` で「返却期限は今日以降」を確かめる。違反は `InvalidDueDateException`「返却期限は今日以降にしてください」（画面には赤いフラッシュ）
@@ -1554,11 +1684,11 @@ class ClockZoneTest {
 
 ### 延滞の確かめ方（`final`）
 第15回の確認手順1は、延滞の赤いバッジを見せるために、わざと過去の日を返却期限にして借りています。`final` ではこの借り方ができません。
-- 延滞の判定そのものは、テストで確かめます: `./mvnw test "-Dtest=LoanServiceTest"`（「延滞は期限の翌日からで返却済みなら延滞ではない」）、`"-Dtest=ClockZoneTest"`（「返却期限が昨日の貸出は日付が変わった直後から延滞になる」）
+- 延滞の判定そのものは、テストで確かめます: `.\mvnw.cmd test "-Dtest=LoanServiceTest"`（Mac / Linux は `./mvnw test "-Dtest=LoanServiceTest"`。「延滞は期限の翌日からで返却済みなら延滞ではない」）、`"-Dtest=ClockZoneTest"`（「返却期限が昨日の貸出は日付が変わった直後から延滞になる」）
 - 画面で赤いバッジを見たいときは、返却期限を今日にして借り、翌日に開く。待てないときは、タグ `j3-15`〜`j4-11` で第15回の手順（過去の日で借りる）をそのまま使う
 
 ### 確認手順
-1. `./mvnw clean` のあと `./mvnw test` が緑（テスト151件）
+1. `.\mvnw.cmd clean` のあと `.\mvnw.cmd test`（Mac / Linux は `./mvnw clean`・`./mvnw test`）が緑（テスト151件）
 2. 詳細で、返却期限を昨日にして「借りる」（ブラウザが止める場合は、開発者ツールで `min` を消して送る）→「返却期限は今日以降にしてください」
 3. 返却期限を今日にして「借りる」→ 借りられる
 
@@ -1567,3 +1697,82 @@ class ClockZoneTest {
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | 返却期限に過去の日を送ると「返却期限は今日以降にしてください」 | `final` で足した検査 | 今日以降の日にする |
+
+---
+
+## 完成形（final-2）教材の制作で見つかった残りの穴を塞いだ状態
+
+タグ `final-2` は、`final` のあと、教材を1回ずつ書きながら実際に動かして見つかった穴を塞いだ完成形です。`final` と各回のタグ（途中のタグを含む）は動かしていません。
+**各回の節に書いてある画面・ログ・「残っている穴」は、その回のタグの時点のものです。** `final-2` で変わる所は、下の「各回の節と違ってくる所」にまとめています。
+
+### `final` から変えた箇所
+どの行も、まず `final` で実際に起こして確かめ、直したあとに起きないことを、テストと、起動したアプリの両方で確かめています（データベースは H2。PostgreSQL では未検証）。
+
+| # | `final` で起きること | `final-2` | 変えたファイル |
+|---|---|---|---|
+| 1 | データが残る DB（ファイルに保存する H2）で、備品を全部削除して起動し直すと、起動が止まる（残っているカテゴリと同じ名前を入れようとして、一意制約に当たる） | 止まらない。カテゴリは名前ごとに「無ければ作る」、備品は1件も無いときだけ入れる（初期の4件が入り直る） | `config/DataInitializer`・`CategoryRepository`（`findByName`） |
+| 2 | 一覧の「前へ」「次へ」が、並べ替え（`sort`）と1ページの件数（`size`）を引き継がない。`/items?size=2` で「次へ」→「該当する備品はありません。」。並べ替えた後の「次へ」で同じ備品が2回出る | 引き継ぐ（`sort=${param.sort}, size=${param.size}`）。列見出しのリンクも `size` を引き継ぐ | `templates/items/list.html` |
+| 3 | 備考を空のまま保存すると、詳細の備考が「（なし）」ではなく空になる | 「（なし）」と出る。保存のときに空を `null` にそろえ、表示も `#strings.isEmpty` で確かめる | `ItemService`・`templates/items/detail.html` |
+| 4 | 利用者管理で、権限に決めた値以外（`role=X`）を直接送ると 500 | 赤いフラッシュ「権限は USER か ADMIN のどちらかです」を出して利用者管理へ戻る | `InvalidRoleException`・`AppUserService`・`AdminUserController` |
+| 5 | (a) 登録・編集で無い番号のカテゴリを直接送ると「ページが見つかりません」（404）の画面　(b) 無い番号の備品の削除が「削除しました」になる　(c) `/error` をアドレス欄から直接開くと「エラー番号: 999」（状態コードは 500） | (a) 登録・編集画面のカテゴリの欄に「選んだカテゴリが見つかりません。カテゴリを選び直してください」　(b) 404 の画面　(c) 404 の画面 | `CategoryNotFoundException`・`ItemService`・`ItemController`・`web/DirectErrorPathFilter` |
+| 6 | `APP_PASSWORD` を設定せずにテストを回すと、出力に「…初期の利用者のパスワードを自動で作りました: （値）」が5行、`@WebMvcTest` で `Using generated security password: （値）` が2行出る（GitHub Actions のログにも残る） | どちらも出ない（テストのときだけ読む設定で、2つのパスワードを実行のたびのランダムな値にする） | `src/test/resources/config/application.properties`・`DataInitializerTest`・`SecretFilesTest` |
+| 7 | 404・403・ログインの失敗が、ログに何も残らない | 1行ずつ残る（下の「ログに足した行」） | `web/AccessLog`・`web/NotFoundLogFilter`・`config/SecurityConfig`・`AppUserService`（`findIdByUsername`） |
+| 8 | 検索のログ（`DEBUG`）が、打たれた検索語をそのまま出す（`検索: q=…`） | 長さだけ出す（`検索: qLength=5 …`） | `ItemService` |
+| 9 | 予約を重なりや廃棄で断るたびに、Hibernate の警告 `HHH90010101: Closing shared session with unprocessed transaction completion actions` が1行出る | 出ない（下の「予約の版番号の付け方」） | `ReservationService`・`ItemRepository`（`findByIdForReservation` を削除） |
+| 10 | 409（競合）のエラーの画面を確かめるテストが無い | 足した | `ConflictScreenTest` |
+| 11 | 管理者2人が同じ備品の編集画面を開いて順に保存すると、後から保存した側が、先の変更を黙って消す | 後から保存した側は保存されず、詳細に「ほかの人が先にこの備品を更新しました。入力した内容は保存していません。…」（下の「編集の上書きを防ぐ」） | `ItemForm`・`templates/items/form.html`・`ItemService`・`ItemController` |
+
+テストは 151件 → 178件（`InitialDataTest` 2本、`AccessLogTest` 6本、`ItemControllerTest` に8本、`ErrorPageTest` に4本、`ConcurrencyTest` に2本、`PermissionTest`・`SecretFilesTest`・`BusinessLogTest`・`ConflictScreenTest`・`ItemServiceUpdateTest` に1本ずつ）。
+
+### ログに足した行（7）
+```
+INFO  … c.example.bihin.web.AccessLog : 見つかりません: status=404 method=GET path=/items/999 userId=1
+WARN  … c.example.bihin.web.AccessLog : 権限がありません: status=403 method=GET path=/admin/users userId=2 reason=denied
+WARN  … c.example.bihin.web.AccessLog : 権限がありません: status=403 method=POST path=/items/1/loans userId=2 reason=csrf
+WARN  … c.example.bihin.web.AccessLog : ログインに失敗しました（利用者名とパスワードは記録しません）
+```
+- 人を表すのは内部の番号（`userId`）だけです。利用者名・パスワード・URL の `?` の後ろ（検索語など）は出しません。ログインの失敗では、だれとして入ろうとしたかも残しません（利用者名の欄にパスワードを打ってしまうことがあるため）
+- `reason=csrf` は、CSRF 対策の印が無い・合わない POST（画面を開いたまま時間がたった場合など）、`reason=denied` は、その操作の権限が無い場合です
+- 404 は、無い番号の備品も、存在しない URL も残ります（ログイン後にブラウザが自動で取りに行く `/favicon.ico` も、このアプリには無いので残ります）。ログインしていない人の要求は、404 になる前にログイン画面へ送られるので、残りません
+- 画面・状態コード・API の JSON は変えていません。ログの行を足しただけです
+
+### 編集の上書きを防ぐ（11）
+`@Version`（第21回）が止めるのは「同じ瞬間の確定」です。編集画面を開いてから保存するまでの間は守っていませんでした（保存のときに読み直した版と比べるため）。`final-2` では、編集画面が、開いたときの版番号を隠し項目 `version` で送り返し、`ItemService.update` が、いまの版と違えば楽観ロックの失敗として断ります。
+- 版番号は、編集のほか、貸出・返却・予約でも進みます。編集画面を開いている間にそれらがあった場合も、保存は断られます（詳細を開き直して、もう一度編集する）
+- 版番号を付けずに直接送った更新も断ります
+
+### 予約の版番号の付け方（9）
+`final` までの `reserve` は、最初に `findByIdForReservation`（`@Lock(OPTIMISTIC_FORCE_INCREMENT)`）で備品を読んでいました。この読み方をすると、その時点で「確定のときに版番号を1進める」処理が Hibernate に予約されます。そのあと重なりなどで断って巻き戻すと、予約された処理が実行されないままになり、警告が出ていました。
+`final-2` は、備品を印なしで読み、断る理由が無いと分かってから、同じ印を `EntityManager.lock(item, LockModeType.OPTIMISTIC_FORCE_INCREMENT)` で付けます。比べる版は最初に読んだときの版のままなので、「同時の予約・貸出は片方が失敗する」は変わりません（`ConcurrencyTest` の「十二人が同時に同じ期間を予約しても予約は一件だけ」。印を外すと赤になることを確認）。第21回の節にある `findByIdForReservation` は、`final-2` にはありません。
+
+### 各回の節と違ってくる所
+| 回 | その回の節（タグの時点）に書いてあること | `final-2` |
+|---|---|---|
+| 第11・12回 | 空の備考は `${item.note} ?: '（なし）'` | 空の文字でも「（なし）」（3） |
+| 第13回 | 「前へ」「次へ」は `q`・`status`・`page` だけを付ける。`/items?size=2` の2ページ目は、アドレス欄に URL を入れて開く | 「次へ」で開ける（2） |
+| 第14回 | 想定失敗「起動時に `categories` の一意制約違反」 | 起きない（1） |
+| 第17回・第20回 | `APP_PASSWORD` を設定せずにテストを回すと、初期パスワードの行が出力に出る | 出ない（6）。アプリを起動したとき（`dev`・未設定）に1回出すのは、今までどおり |
+| 第18回・第19回 | `role=X` は 500。無いカテゴリ番号は 404 の画面、無い番号の削除は「削除しました」、`/error` を直接開くと「エラー番号: 999」 | 4・5 のとおり |
+| 第21回 | `findByIdForReservation`。409 の画面のテストは無い。編集画面は他人の変更を上書きしうる | 9・10・11 のとおり |
+| 公開・運用編 第7回 | 検索のログは `検索: q=…`。404・403・ログインの失敗はログに残らない。予約を断ると Hibernate の警告が出る | 7・8・9 のとおり |
+
+### 確認手順
+1. `.\mvnw.cmd clean` のあと `.\mvnw.cmd test`（Mac / Linux は `./mvnw clean`・`./mvnw test`）が緑（テスト178件）。`APP_PASSWORD` を設定していなくても、出力に「自動で作りました」「Using generated security password」の行が出ない
+2. `admin` でログインし、http://localhost:8080/items?size=2 →「次へ」→「2 / 2 ページ（全 4 件）」。列見出し「名前」を押してから「次へ」→ 名前の順の続きが出る
+3. 編集で備考を空にして更新 → 詳細の備考が「（なし）」
+4. ブラウザのウィンドウを2つ開き、両方 `admin` でログインして、同じ備品の編集画面を開く。片方で名前を変えて「更新」→ もう片方（古い画面のまま）で備考を変えて「更新」→ 詳細に「ほかの人が先にこの備品を更新しました。入力した内容は保存していません。…」。名前は先に保存したもののまま
+5. アドレス欄に `/error` → 「ページが見つかりません」（エラー番号: 404）
+6. `/items/999` を開く・`sato` で `/admin/users` を開く・違うパスワードでログインする → 端末に「ログに足した行」の形の行が出る
+7. `sato` で予約し、`tanaka` で同じ期間を予約 →「この期間はすでに予約が入っています」。端末に `HHH90010101` の行が出ない
+
+### `final-2` でも残っているもの
+- Render・Neon・PostgreSQL・Docker での動作は未検証（上の1〜11も、確かめたのは H2 だけ）
+- 一覧の検索フォームで検索し直すと、並べ替えと1ページの件数は引き継がれない（1ページ目・決めておいた並びに戻る）。`sort=nam` は 500、`status=XYZ` は 400 のまま
+- 文字コードが UTF-8 でない検索語を直接送ると 400 になり、ログに `ERROR` とスタックトレースが出る（ブラウザからは起きない）
+- API のエラーの JSON は、Spring Boot の既定の形のまま（形を決めていない）
+- 登録日時・更新日時は、動かしている機械の時刻帯で記録される（公開・運用編 第11回の「直っていないもの」）
+- 初期の3人が同じパスワード／パスワードを変える画面が無い／ログインの試行回数の制限が無い／権限の変更は、相手がログインし直すまで効かない
+- 未返却の貸出が1件であること・予約の期間が重ならないことを、DB の制約では守っていない（Service と版番号で守っている）
+- `server.forward-headers-strategy` は設定していない（効くことは自分の PC で確かめた。第17回の節。Render 上で要るかどうかが未検証のため）
+- ログのレベルを Spring Security まで `DEBUG` に上げると、利用者名とセッションの番号がログに出る（教材の制作で確認。このアプリの設定では上げていない）
+- カテゴリを足す・消す画面は無い
