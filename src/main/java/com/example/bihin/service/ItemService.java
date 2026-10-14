@@ -87,7 +87,8 @@ public class ItemService {
 			Long version) {
 		Item item = get(id);
 		// 古い画面の内容で上書きしない（後から保存した人が、先に保存した人の変更を黙って消すのを防ぐ）。
-		// 同じ瞬間に2人が保存したときは、ここを両方が通っても、確定のときに @Version が片方を失敗させる
+		// 同じ瞬間に2人が保存したときは、ここを両方が通っても、確定のときに @Version が片方を失敗させる。
+		// 版番号を付けずに直接送られた更新（version が null）も、同じ扱いで断る
 		if (!item.getVersion().equals(version)) {
 			throw new ObjectOptimisticLockingFailureException(Item.class, id);
 		}

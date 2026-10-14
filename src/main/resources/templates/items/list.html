@@ -37,7 +37,7 @@
 		</tr>
 	</table>
 	<!-- ページ送り。page.number は 0 始まりなので表示は +1 -->
-	<!-- param.sort・param.size: いまの URL に付いている並べ替えと1ページの件数。次のページにも引き継ぐ（付いていなければ何も足さない） -->
+	<!-- param.sort・param.size: いまの URL に付いている並べ替えと1ページの件数。次のページにも引き継ぐ（付いていなければ sort=・size= と空の値になり、指定なしと同じ扱いになる） -->
 	<nav class="pager" th:unless="${page.isEmpty()}">
 		<a th:if="${page.hasPrevious()}"
 				th:href="@{/items(q=${q}, status=${status}, sort=${param.sort}, size=${param.size}, page=${page.number - 1})}">前へ</a>
