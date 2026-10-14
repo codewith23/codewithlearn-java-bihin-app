@@ -19,11 +19,11 @@
 	<p th:if="${page.isEmpty()}" class="empty">該当する備品はありません。</p>
 	<table th:unless="${page.isEmpty()}">
 		<tr>
-			<th><a th:href="@{/items(q=${q}, status=${status}, sort='assetCode,asc')}">管理番号</a></th>
-			<th><a th:href="@{/items(q=${q}, status=${status}, sort='name,asc')}">名前</a></th>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='assetCode,asc', size=${param.size})}">管理番号</a></th>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='name,asc', size=${param.size})}">名前</a></th>
 			<th>カテゴリ</th>
 			<th>状態</th>
-			<th><a th:href="@{/items(q=${q}, status=${status}, sort='createdAt,desc')}">登録日</a></th>
+			<th><a th:href="@{/items(q=${q}, status=${status}, sort='createdAt,desc', size=${param.size})}">登録日</a></th>
 		</tr>
 		<tr th:each="item : ${page.content}">
 			<td th:text="${item.assetCode}">PJ-001</td>
@@ -37,12 +37,13 @@
 		</tr>
 	</table>
 	<!-- ページ送り。page.number は 0 始まりなので表示は +1 -->
+	<!-- param.sort・param.size: いまの URL に付いている並べ替えと1ページの件数。次のページにも引き継ぐ（付いていなければ何も足さない） -->
 	<nav class="pager" th:unless="${page.isEmpty()}">
 		<a th:if="${page.hasPrevious()}"
-				th:href="@{/items(q=${q}, status=${status}, page=${page.number - 1})}">前へ</a>
+				th:href="@{/items(q=${q}, status=${status}, sort=${param.sort}, size=${param.size}, page=${page.number - 1})}">前へ</a>
 		<span th:text="|${page.number + 1} / ${page.totalPages} ページ（全 ${page.totalElements} 件）|">1 / 1 ページ</span>
 		<a th:if="${page.hasNext()}"
-				th:href="@{/items(q=${q}, status=${status}, page=${page.number + 1})}">次へ</a>
+				th:href="@{/items(q=${q}, status=${status}, sort=${param.sort}, size=${param.size}, page=${page.number + 1})}">次へ</a>
 	</nav>
 </main>
 </body>

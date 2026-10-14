@@ -81,6 +81,30 @@ class ItemControllerTest {
 			.andExpect(content().string(containsString("次へ")));
 	}
 
+	// 「次へ」が並べ替えと件数を落とすと、1ページ10件・番号順の2ページ目に飛んでしまう
+	@Test
+	void 次へのリンクは並べ替えと一ページの件数を引き継ぐ() throws Exception {
+		mockMvc.perform(get("/items").param("size", "2").param("sort", "assetCode,asc"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("sort=assetCode,asc&amp;size=2&amp;page=1")));
+	}
+
+	@Test
+	void 前へのリンクも並べ替えと一ページの件数を引き継ぐ() throws Exception {
+		mockMvc.perform(get("/items").param("size", "2").param("sort", "assetCode,asc").param("page", "1"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("sort=assetCode,asc&amp;size=2&amp;page=0")));
+	}
+
+	// 並べ替えや件数を付けずに開いた画面では、リンクの sort・size は空の値になる。空の値は「指定なし」と同じ扱い
+	@Test
+	void 並べ替えと件数が空のリンクは決めておいた並びと件数で開ける() throws Exception {
+		mockMvc.perform(get("/items").param("q", "").param("status", "").param("sort", "").param("size", "")
+				.param("page", "0"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("1 / ")));
+	}
+
 	@Test
 	void 登録すると一覧へ戻り件数が増える() throws Exception {
 		mockMvc.perform(post("/items").with(csrf()).param("name", "ホワイトボード").param("assetCode", "WB-001")
