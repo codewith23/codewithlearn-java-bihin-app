@@ -57,7 +57,14 @@ class ItemStatusChangeTest {
 	}
 
 	void edit(ItemStatus status) {
-		itemService.update(item.getId(), item.getName(), item.getAssetCode(), category.getId(), status, null);
+		itemService.update(item.getId(), item.getName(), item.getAssetCode(), category.getId(), status, null,
+				currentVersion());
+	}
+
+	// 編集画面を開いたときに送られてくる版番号。貸出などの変更を DB に流してから読む
+	Long currentVersion() {
+		items.flush();
+		return item.getVersion();
 	}
 
 	@Test
@@ -90,7 +97,7 @@ class ItemStatusChangeTest {
 		loanService.borrow(item.getId(), sato.getId(), null);
 
 		itemService.update(item.getId(), "新しい名前", item.getAssetCode(), category.getId(), ItemStatus.ON_LOAN,
-				"メモ");
+				"メモ", currentVersion());
 
 		assertThat(item.getName()).isEqualTo("新しい名前");
 		assertThat(item.getStatus()).isEqualTo(ItemStatus.ON_LOAN);

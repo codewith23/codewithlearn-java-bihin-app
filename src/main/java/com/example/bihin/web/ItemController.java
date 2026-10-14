@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -31,6 +32,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ItemController {
+
+	static final String EDIT_CONFLICT_MESSAGE = "ほかの人が先にこの備品を更新しました。入力した内容は保存していません。いまの状態を確かめてから、もう一度編集してください";
 
 	private final ItemService itemService;
 
@@ -133,7 +136,11 @@ public class ItemController {
 		}
 		try {
 			itemService.update(id, form.getName(), form.getAssetCode(), form.getCategoryId(), form.getStatus(),
-					form.getNote());
+					form.getNote(), form.getVersion());
+		} catch (ObjectOptimisticLockingFailureException e) {
+			// 編集画面を開いている間に、ほかの人が先に更新した（編集・貸出・返却・予約のどれか）。上書きせず、いまの状態の詳細へ戻す
+			redirect.addFlashAttribute("error", EDIT_CONFLICT_MESSAGE);
+			return "redirect:/items/" + id;
 		} catch (InvalidStatusChangeException e) {
 			result.rejectValue("status", "invalid", e.getMessage());
 			model.addAttribute("id", id);

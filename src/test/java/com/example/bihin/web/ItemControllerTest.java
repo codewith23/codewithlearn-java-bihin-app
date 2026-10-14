@@ -171,7 +171,7 @@ class ItemControllerTest {
 		Item item = repository.save(new Item("スクリーン", "SCR-001", anyCategory()));
 
 		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "大型スクリーン").param("assetCode", "SCR-001")
-				.param("categoryId", anyCategory().getId().toString()))
+				.param("categoryId", anyCategory().getId().toString()).param("version", item.getVersion().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items/" + item.getId()))
 			.andExpect(flash().attribute("message", "更新しました"));
@@ -184,7 +184,8 @@ class ItemControllerTest {
 		Item item = repository.save(new Item("スピーカー", "SPK-900", anyCategory()));
 
 		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "スピーカー").param("assetCode", "SPK-900")
-				.param("categoryId", anyCategory().getId().toString()).param("note", ""))
+				.param("categoryId", anyCategory().getId().toString()).param("note", "")
+				.param("version", item.getVersion().toString()))
 			.andExpect(status().is3xxRedirection());
 
 		assertThat(repository.findById(item.getId()).orElseThrow().getNote()).isNull();
@@ -206,6 +207,49 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void 編集画面は開いたときの版番号を隠し項目で持つ() throws Exception {
+		Item item = repository.save(new Item("延長ケーブル", "EXC-900", anyCategory()));
+
+		mockMvc.perform(get("/items/" + item.getId() + "/edit"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("name=\"version\" value=\"" + item.getVersion() + "\"")));
+	}
+
+	// 管理者2人が同じ備品の編集画面を開き、順に保存した場面。後から保存した側（古い画面）は上書きしない
+	@Test
+	void 古い編集画面からの更新は上書きせず理由を出して詳細へ戻す() throws Exception {
+		Item item = repository.save(new Item("延長ケーブル", "EXC-901", anyCategory()));
+		String opened = item.getVersion().toString();
+
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "延長ケーブル（5m）").param("assetCode", "EXC-901")
+				.param("categoryId", anyCategory().getId().toString()).param("version", opened))
+			.andExpect(flash().attribute("message", "更新しました"));
+
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "延長ケーブル").param("assetCode", "EXC-901")
+				.param("categoryId", anyCategory().getId().toString()).param("note", "古い画面からの備考").param("version", opened))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/items/" + item.getId()))
+			.andExpect(flash().attribute("error", containsString("ほかの人が先にこの備品を更新しました")));
+
+		Item after = repository.findById(item.getId()).orElseThrow();
+		assertThat(after.getName()).isEqualTo("延長ケーブル（5m）");
+		assertThat(after.getNote()).isNull();
+	}
+
+	// 版番号を付けずに直接送られた更新も、上書きしない
+	@Test
+	void 版番号の無い更新は上書きしない() throws Exception {
+		Item item = repository.save(new Item("延長ケーブル", "EXC-902", anyCategory()));
+
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "書き換え").param("assetCode", "EXC-902")
+				.param("categoryId", anyCategory().getId().toString()))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("ほかの人が先にこの備品を更新しました")));
+
+		assertThat(repository.findById(item.getId()).orElseThrow().getName()).isEqualTo("延長ケーブル");
+	}
+
+	@Test
 	void 削除すると一覧へ戻り消える() throws Exception {
 		Item item = repository.save(new Item("マイク", "MIC-001", anyCategory()));
 
@@ -224,7 +268,8 @@ class ItemControllerTest {
 		repository.save(item);
 
 		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "貸出中の備品").param("assetCode", "LOAN-001")
-				.param("categoryId", anyCategory().getId().toString()).param("status", "AVAILABLE"))
+				.param("categoryId", anyCategory().getId().toString()).param("status", "AVAILABLE")
+				.param("version", item.getVersion().toString()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("貸出中の備品の状態は、編集では変えられません")));
 

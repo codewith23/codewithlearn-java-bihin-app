@@ -27,6 +27,9 @@ public class ItemForm {
 	@Size(max = 500, message = "備考は500文字以内です")
 	private String note;
 
+	// 編集画面を開いたときの版番号。隠し項目で送り返し、開いている間にほかの人が更新していないかを確かめる（登録のときは空）
+	private Long version;
+
 	public ItemForm() {
 	}
 
@@ -37,6 +40,7 @@ public class ItemForm {
 		this.categoryId = item.getCategory().getId();
 		this.status = item.getStatus();
 		this.note = item.getNote();
+		this.version = item.getVersion();
 	}
 
 	public String getName() {
@@ -77,6 +81,14 @@ public class ItemForm {
 
 	public void setNote(String note) {
 		this.note = note;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
+	public void setVersion(Long version) {
+		this.version = version;
 	}
 
 }

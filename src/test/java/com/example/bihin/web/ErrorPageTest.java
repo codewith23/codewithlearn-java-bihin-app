@@ -91,7 +91,8 @@ class ErrorPageTest {
 		Item item = items.save(new Item("延長コード", "EXT-900", categories.findAll().get(0)));
 
 		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "延長コード")
-				.param("assetCode", "PJ-001").param("categoryId", categories.findAll().get(0).getId().toString()))
+				.param("assetCode", "PJ-001").param("categoryId", categories.findAll().get(0).getId().toString())
+				.param("version", item.getVersion().toString()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("管理番号 PJ-001 はすでに使われています")));
 	}
@@ -111,7 +112,8 @@ class ErrorPageTest {
 		Item item = items.save(new Item("延長コード", "EXT-903", categories.findAll().get(0)));
 
 		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "延長コード")
-				.param("assetCode", "EXT-903").param("categoryId", "999999"))
+				.param("assetCode", "EXT-903").param("categoryId", "999999")
+				.param("version", item.getVersion().toString()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("選んだカテゴリが見つかりません")))
 			.andExpect(content().string(containsString("備品編集")));

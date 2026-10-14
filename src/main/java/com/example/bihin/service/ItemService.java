@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,9 +81,16 @@ public class ItemService {
 	}
 
 	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
+	// version: 編集画面を開いたときの版番号。いまの版と違えば、開いている間にほかの人が更新している
 	@PreAuthorize("hasRole('ADMIN')")
-	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note) {
+	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note,
+			Long version) {
 		Item item = get(id);
+		// 古い画面の内容で上書きしない（後から保存した人が、先に保存した人の変更を黙って消すのを防ぐ）。
+		// 同じ瞬間に2人が保存したときは、ここを両方が通っても、確定のときに @Version が片方を失敗させる
+		if (!item.getVersion().equals(version)) {
+			throw new ObjectOptimisticLockingFailureException(Item.class, id);
+		}
 		checkStatusChange(item.getStatus(), status);
 		if (repository.existsByAssetCodeAndIdNot(assetCode, id)) {
 			throw new DuplicateAssetCodeException(assetCode);

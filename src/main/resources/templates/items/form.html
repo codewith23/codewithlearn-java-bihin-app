@@ -7,6 +7,8 @@
 	<h1 th:text="${id == null} ? '備品登録' : '備品編集'">備品登録</h1>
 	<!-- 新規なら POST /items、編集なら POST /items/{id}。画面は1つで済ませる -->
 	<form th:action="${id == null} ? @{/items} : @{/items/{id}(id=${id})}" th:object="${form}" method="post">
+		<!-- 編集のときだけ: この画面を開いたときの版番号を、隠し項目で送り返す（開いている間のほかの人の更新を上書きしないため） -->
+		<input type="hidden" th:if="${id != null}" th:field="*{version}">
 		<p>
 			<label for="name">名前</label><br>
 			<input type="text" id="name" th:field="*{name}">
