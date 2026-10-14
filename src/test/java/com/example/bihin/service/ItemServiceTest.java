@@ -11,6 +11,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import com.example.bihin.domain.Item;
+import com.example.bihin.domain.ItemStatus;
 import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class ItemServiceTest {
 	void 登録するとRepositoryに保存を頼む() {
 		when(repository.save(any())).thenReturn(new Item("ホワイトボード", "WB-001"));
 
-		Item saved = service.create("ホワイトボード", "WB-001");
+		Item saved = service.create("ホワイトボード", "WB-001", ItemStatus.AVAILABLE, null);
 
 		assertThat(saved.getName()).isEqualTo("ホワイトボード");
 		verify(repository).save(any(Item.class));
