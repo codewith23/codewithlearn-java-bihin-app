@@ -34,8 +34,9 @@ public class AppUserService {
 	// 権限を変える。@PreAuthorize: 管理者でなければ、メソッドに入る前に止める
 	@PreAuthorize("hasRole('ADMIN')")
 	public AppUser changeRole(Long userId, String role, AppUser actor) {
-		if (!role.equals("USER") && !role.equals("ADMIN")) {
-			throw new IllegalArgumentException("権限は USER か ADMIN です");
+		// 画面のボタンは USER か ADMIN しか送らないが、要求は直接送れる。決めた値以外は受け付けない
+		if (!"USER".equals(role) && !"ADMIN".equals(role)) {
+			throw new InvalidRoleException();
 		}
 		// 自分の権限を外して、管理者がだれもいなくなるのを防ぐ
 		if (actor.getId().equals(userId)) {

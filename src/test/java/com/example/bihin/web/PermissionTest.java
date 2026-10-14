@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -212,6 +213,17 @@ class PermissionTest {
 			.andExpect(flash().attribute("message", "佐藤 さんの権限を変更しました"));
 
 		assertThat(sato.isAdmin()).isTrue();
+	}
+
+	@Test
+	@WithMockUser(username = "admin", roles = "ADMIN")
+	void 決めた値以外の権限を送ると理由を出して戻り権限は変わらない() throws Exception {
+		mockMvc.perform(post("/admin/users/" + sato.getId() + "/role").with(csrf()).param("role", "X"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/admin/users"))
+			.andExpect(flash().attribute("error", "権限は USER か ADMIN のどちらかです"));
+
+		assertThat(sato.getRole()).isEqualTo("USER");
 	}
 
 	@Test

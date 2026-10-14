@@ -4,6 +4,7 @@ import java.security.Principal;
 
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.service.AppUserService;
+import com.example.bihin.service.InvalidRoleException;
 import com.example.bihin.service.OwnRoleChangeException;
 
 import org.springframework.stereotype.Controller;
@@ -38,7 +39,8 @@ public class AdminUserController {
 		try {
 			AppUser changed = userService.changeRole(id, role, me);
 			ra.addFlashAttribute("message", changed.getDisplayName() + " さんの権限を変更しました");
-		} catch (OwnRoleChangeException e) {
+		} catch (OwnRoleChangeException | InvalidRoleException e) {
+			// 利用者が直せる失敗なので、500 のエラーの画面ではなく、理由を付けて元の画面へ戻す
 			ra.addFlashAttribute("error", e.getMessage());
 		}
 		return "redirect:/admin/users";
