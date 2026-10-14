@@ -1,6 +1,7 @@
 package com.example.bihin.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.repository.AppUserRepository;
@@ -24,6 +25,11 @@ public class AppUserService {
 	// ログイン中の利用者名（principal.getName()）から、利用者の記録を取り出す
 	public AppUser getByUsername(String username) {
 		return users.findByUsername(username).orElseThrow();
+	}
+
+	// ログに残すための、利用者の内部の番号（名前は返さない）。見つからなければ空
+	public Optional<Long> findIdByUsername(String username) {
+		return users.findByUsername(username).map(AppUser::getId);
 	}
 
 	@PreAuthorize("hasRole('ADMIN')")
