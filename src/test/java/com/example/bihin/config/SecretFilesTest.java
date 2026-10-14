@@ -40,4 +40,15 @@ class SecretFilesTest {
 		}
 	}
 
+	// テスト用の設定（src/test/resources/config）は、初期パスワードをテストの出力に出さないためのもの
+	@Test
+	void テスト用の設定のパスワードは実行のたびに作る値で直接は書いていない() throws Exception {
+		List<String> lines = Files.readAllLines(Path.of("src/test/resources/config/application.properties"));
+
+		assertThat(lines)
+			.filteredOn(line -> !line.startsWith("#") && line.toLowerCase().contains("password"))
+			.hasSize(2)
+			.allMatch(line -> line.endsWith("=${random.uuid}"), "password の行は ${random.uuid}");
+	}
+
 }

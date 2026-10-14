@@ -10,6 +10,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+
 import com.example.bihin.domain.AppUser;
 import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.CategoryRepository;
@@ -17,6 +21,7 @@ import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.env.MockEnvironment;
@@ -64,12 +69,25 @@ class DataInitializerTest {
 		assertThat(output.getOut()).doesNotContain(password);
 	}
 
+	// このテストだけは、ログを端末へ流さずにテストの中で受け取る（テストの出力に、作った初期パスワードを残さないため）
 	@Test
-	void 開発でAPP_PASSWORDが無ければランダムな値を作って一回だけ出力する(CapturedOutput output) {
-		initializer("", "dev").run();
+	void 開発でAPP_PASSWORDが無ければランダムな値を作って一回だけ出力する() {
+		Logger logger = (Logger) LoggerFactory.getLogger(DataInitializer.class);
+		ListAppender<ILoggingEvent> captured = new ListAppender<>();
+		captured.start();
+		logger.addAppender(captured);
+		logger.setAdditive(false);
+		try {
+			initializer("", "dev").run();
+		} finally {
+			logger.setAdditive(true);
+			logger.detachAppender(captured);
+		}
 
 		verify(users, times(3)).save(any(AppUser.class));
-		assertThat(output.getOut()).containsOnlyOnce("自動で作りました");
+		assertThat(captured.list).extracting(ILoggingEvent::getMessage)
+			.filteredOn(message -> message.contains("自動で作りました"))
+			.hasSize(1);
 	}
 
 }
