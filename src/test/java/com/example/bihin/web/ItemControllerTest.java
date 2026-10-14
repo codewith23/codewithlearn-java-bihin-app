@@ -10,7 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
+import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,13 @@ class ItemControllerTest {
 
 	@Autowired
 	ItemRepository repository;
+
+	@Autowired
+	CategoryRepository categories;
+
+	Category anyCategory() {
+		return categories.findAll().get(0);
+	}
 
 	@Test
 	void 一覧に備品の名前が出る() throws Exception {
@@ -71,7 +80,8 @@ class ItemControllerTest {
 
 	@Test
 	void 登録すると一覧へ戻り件数が増える() throws Exception {
-		mockMvc.perform(post("/items").param("name", "ホワイトボード").param("assetCode", "WB-001"))
+		mockMvc.perform(post("/items").param("name", "ホワイトボード").param("assetCode", "WB-001")
+				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items"))
 			.andExpect(flash().attribute("message", "登録しました"));
@@ -80,15 +90,40 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void カテゴリ付きで登録できる() throws Exception {
+		Category tool = categories.findAll().stream()
+			.filter(c -> c.getName().equals("工具"))
+			.findFirst()
+			.orElseThrow();
+
+		mockMvc.perform(post("/items").param("name", "ハンマー").param("assetCode", "TOOL-002")
+				.param("categoryId", tool.getId().toString()))
+			.andExpect(status().is3xxRedirection());
+
+		Item saved = repository.findByNameContaining("ハンマー", org.springframework.data.domain.Pageable.unpaged())
+			.getContent().get(0);
+		// 一覧の検索はカテゴリを読まないので、番号で確かめる（名前を読めるのは、後編の join fetch から）
+		assertThat(saved.getCategory().getId()).isEqualTo(tool.getId());
+	}
+
+	@Test
+	void カテゴリ未選択なら登録画面に戻る() throws Exception {
+		mockMvc.perform(post("/items").param("name", "ペンチ").param("assetCode", "TOOL-003"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("カテゴリを選んでください")));
+	}
+
+	@Test
 	void 名前が空なら登録画面に戻りエラーが出る() throws Exception {
-		mockMvc.perform(post("/items").param("name", "").param("assetCode", "WB-002"))
+		mockMvc.perform(post("/items").param("name", "").param("assetCode", "WB-002")
+				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("名前を入力してください")));
 	}
 
 	@Test
 	void 詳細に管理番号が出る() throws Exception {
-		Item item = repository.save(new Item("延長コード", "EXT-001"));
+		Item item = repository.save(new Item("延長コード", "EXT-001", anyCategory()));
 
 		mockMvc.perform(get("/items/" + item.getId()))
 			.andExpect(status().isOk())
@@ -97,7 +132,7 @@ class ItemControllerTest {
 
 	@Test
 	void 詳細に状態が日本語で出る() throws Exception {
-		Item item = repository.save(new Item("照明", "LGT-001"));
+		Item item = repository.save(new Item("照明", "LGT-001", anyCategory()));
 
 		mockMvc.perform(get("/items/" + item.getId()))
 			.andExpect(status().isOk())
@@ -107,9 +142,10 @@ class ItemControllerTest {
 
 	@Test
 	void 編集すると詳細へ戻り名前が変わる() throws Exception {
-		Item item = repository.save(new Item("スクリーン", "SCR-001"));
+		Item item = repository.save(new Item("スクリーン", "SCR-001", anyCategory()));
 
-		mockMvc.perform(post("/items/" + item.getId()).param("name", "大型スクリーン").param("assetCode", "SCR-001"))
+		mockMvc.perform(post("/items/" + item.getId()).param("name", "大型スクリーン").param("assetCode", "SCR-001")
+				.param("categoryId", anyCategory().getId().toString()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/items/" + item.getId()))
 			.andExpect(flash().attribute("message", "更新しました"));
@@ -119,7 +155,7 @@ class ItemControllerTest {
 
 	@Test
 	void 削除すると一覧へ戻り消える() throws Exception {
-		Item item = repository.save(new Item("マイク", "MIC-001"));
+		Item item = repository.save(new Item("マイク", "MIC-001", anyCategory()));
 
 		mockMvc.perform(post("/items/" + item.getId() + "/delete"))
 			.andExpect(status().is3xxRedirection())

@@ -18,6 +18,9 @@ public class ItemForm {
 	@Size(max = 20, message = "管理番号は20文字以内です")
 	private String assetCode;
 
+	@NotNull(message = "カテゴリを選んでください")
+	private Long categoryId;
+
 	@NotNull(message = "状態を選んでください")
 	private ItemStatus status = ItemStatus.AVAILABLE;
 
@@ -31,6 +34,7 @@ public class ItemForm {
 	public ItemForm(Item item) {
 		this.name = item.getName();
 		this.assetCode = item.getAssetCode();
+		this.categoryId = item.getCategory().getId();
 		this.status = item.getStatus();
 		this.note = item.getNote();
 	}
@@ -49,6 +53,14 @@ public class ItemForm {
 
 	public void setAssetCode(String assetCode) {
 		this.assetCode = assetCode;
+	}
+
+	public Long getCategoryId() {
+		return categoryId;
+	}
+
+	public void setCategoryId(Long categoryId) {
+		this.categoryId = categoryId;
 	}
 
 	public ItemStatus getStatus() {

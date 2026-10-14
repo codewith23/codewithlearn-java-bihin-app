@@ -1,7 +1,11 @@
 package com.example.bihin.service;
 
+import java.util.List;
+
+import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
 import org.springframework.data.domain.Page;
@@ -16,8 +20,11 @@ public class ItemService {
 
 	private final ItemRepository repository;
 
-	public ItemService(ItemRepository repository) {
+	private final CategoryRepository categories;
+
+	public ItemService(ItemRepository repository, CategoryRepository categories) {
 		this.repository = repository;
+		this.categories = categories;
 	}
 
 	// 状態が未指定なら名前だけ、指定があれば名前と状態の両方で絞る
@@ -32,18 +39,24 @@ public class ItemService {
 		return repository.findById(id).orElseThrow();
 	}
 
-	public Item create(String name, String assetCode, ItemStatus status, String note) {
-		Item item = new Item(name, assetCode);
+	public List<Category> allCategories() {
+		return categories.findAll();
+	}
+
+	public Item create(String name, String assetCode, Long categoryId, ItemStatus status, String note) {
+		Category category = categories.findById(categoryId).orElseThrow();
+		Item item = new Item(name, assetCode, category);
 		item.setStatus(status);
 		item.setNote(note);
 		return repository.save(item);
 	}
 
 	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
-	public Item update(Long id, String name, String assetCode, ItemStatus status, String note) {
+	public Item update(Long id, String name, String assetCode, Long categoryId, ItemStatus status, String note) {
 		Item item = get(id);
 		item.setName(name);
 		item.setAssetCode(assetCode);
+		item.setCategory(categories.findById(categoryId).orElseThrow());
 		item.setStatus(status);
 		item.setNote(note);
 		return item;

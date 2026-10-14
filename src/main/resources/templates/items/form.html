@@ -18,6 +18,14 @@
 			<span class="error" th:if="${#fields.hasErrors('assetCode')}" th:errors="*{assetCode}">エラー</span>
 		</p>
 		<p>
+			<label for="categoryId">カテゴリ</label><br>
+			<select id="categoryId" th:field="*{categoryId}">
+				<option value="">選んでください</option>
+				<option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">映像機器</option>
+			</select>
+			<span class="error" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">エラー</span>
+		</p>
+		<p>
 			<label for="status">状態</label><br>
 			<select id="status" th:field="*{status}">
 				<option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label()}">利用可能</option>

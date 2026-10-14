@@ -10,8 +10,10 @@ import static org.mockito.Mockito.when;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+import com.example.bihin.domain.Category;
 import com.example.bihin.domain.Item;
 import com.example.bihin.domain.ItemStatus;
+import com.example.bihin.repository.CategoryRepository;
 import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
@@ -21,11 +23,15 @@ class ItemServiceTest {
 
 	ItemRepository repository = mock(ItemRepository.class);
 
-	ItemService service = new ItemService(repository);
+	CategoryRepository categories = mock(CategoryRepository.class);
+
+	ItemService service = new ItemService(repository, categories);
+
+	Category tool = new Category("工具");
 
 	@Test
 	void idで備品を取り出せる() {
-		when(repository.findById(1L)).thenReturn(Optional.of(new Item("プロジェクター", "PJ-001")));
+		when(repository.findById(1L)).thenReturn(Optional.of(new Item("プロジェクター", "PJ-001", tool)));
 
 		Item item = service.get(1L);
 
@@ -41,9 +47,10 @@ class ItemServiceTest {
 
 	@Test
 	void 登録するとRepositoryに保存を頼む() {
-		when(repository.save(any())).thenReturn(new Item("ホワイトボード", "WB-001"));
+		when(categories.findById(3L)).thenReturn(Optional.of(tool));
+		when(repository.save(any())).thenReturn(new Item("ホワイトボード", "WB-001", tool));
 
-		Item saved = service.create("ホワイトボード", "WB-001", ItemStatus.AVAILABLE, null);
+		Item saved = service.create("ホワイトボード", "WB-001", 3L, ItemStatus.AVAILABLE, null);
 
 		assertThat(saved.getName()).isEqualTo("ホワイトボード");
 		verify(repository).save(any(Item.class));
