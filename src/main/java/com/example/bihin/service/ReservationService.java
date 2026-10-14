@@ -13,6 +13,9 @@ import com.example.bihin.repository.AppUserRepository;
 import com.example.bihin.repository.ItemRepository;
 import com.example.bihin.repository.ReservationRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -34,19 +37,23 @@ public class ReservationService {
 
 	private final Clock clock;
 
+	// JPA の窓口。すでに読んだ Entity に「版番号を進める」印を付けるのに使う（Repository のメソッドではできない操作）
+	private final EntityManager entityManager;
+
 	public ReservationService(ReservationRepository reservations, ItemRepository items, AppUserRepository users,
-			Clock clock) {
+			Clock clock, EntityManager entityManager) {
 		this.reservations = reservations;
 		this.items = items;
 		this.users = users;
 		this.clock = clock;
+		this.entityManager = entityManager;
 	}
 
-	// 予約する: 日付を確かめる → 備品を確かめる → 重なりを確かめる → 記録を残す
+	// 予約する: 日付を確かめる → 備品を確かめる → 重なりを確かめる → 版番号を進める印を付ける → 記録を残す
 	public Reservation reserve(Long itemId, Long userId,
 			LocalDate start, LocalDate end) {
 		checkPeriod(start, end);
-		Item item = items.findByIdForReservation(itemId).orElseThrow();
+		Item item = items.findById(itemId).orElseThrow();
 		if (item.getStatus() == ItemStatus.RETIRED) {
 			throw new InvalidReservationException("廃棄済みの備品は予約できません");
 		}
@@ -55,6 +62,11 @@ public class ReservationService {
 		if (!overlapping.isEmpty()) {
 			throw new ReservationOverlapException();
 		}
+		// 断る理由が無いと分かってから、備品に「確定のときに版番号を1進める」印を付ける。
+		// 予約は備品の行を書き換えないが、こうしておくと、同じ備品への予約や貸出が同時に来たとき、片方が楽観ロックの失敗になる。
+		// 比べる版は、上で最初に読んだときの版。重なりを確かめている間にほかの人が確定していれば、こちらが失敗する。
+		// 読むのと同時に印を付けていたころは、断って巻き戻すたびに Hibernate の警告（HHH90010101）がログに1行出ていた
+		entityManager.lock(item, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
 		AppUser user = users.findById(userId).orElseThrow();
 		Reservation reservation = reservations.save(new Reservation(item, user, start, end));
 		log.info("予約: reservationId={} itemId={} userId={} period={}..{}",

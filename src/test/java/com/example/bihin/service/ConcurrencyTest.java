@@ -24,8 +24,11 @@ import com.example.bihin.repository.LoanRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
@@ -117,6 +120,31 @@ class ConcurrencyTest {
 		assertThat(results).filteredOn(ok -> ok).hasSize(1);
 		assertThat(loans.countByItemIdAndReturnedAtIsNull(item.getId())).isEqualTo(1);
 		assertThat(items.findById(item.getId()).orElseThrow().getStatus()).isEqualTo(ItemStatus.ON_LOAN);
+	}
+
+	// 予約は備品の行を書き換えないが、版番号は進める（同時の予約・貸出とぶつかるようにするため）
+	@Test
+	void 予約すると備品の版番号が一つ進む() {
+		Long before = items.findById(item.getId()).orElseThrow().getVersion();
+
+		reservationService.reserve(item.getId(), sato.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
+
+		assertThat(items.findById(item.getId()).orElseThrow().getVersion()).isEqualTo(before + 1);
+	}
+
+	// 断った予約は何も変えない。Hibernate の警告（HHH90010101）もログに残さない
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void 重なりで断った予約は版番号を進めず警告のログも残さない(CapturedOutput output) {
+		reservationService.reserve(item.getId(), sato.getId(), TODAY.plusDays(3), TODAY.plusDays(5));
+		Long before = items.findById(item.getId()).orElseThrow().getVersion();
+
+		assertThatThrownBy(() -> reservationService.reserve(item.getId(), tanaka.getId(), TODAY.plusDays(5),
+				TODAY.plusDays(8)))
+			.isInstanceOf(ReservationOverlapException.class);
+
+		assertThat(items.findById(item.getId()).orElseThrow().getVersion()).isEqualTo(before);
+		assertThat(output.getOut()).doesNotContain("HHH90010101");
 	}
 
 	@Test
