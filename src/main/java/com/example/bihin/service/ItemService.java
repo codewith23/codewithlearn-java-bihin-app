@@ -72,7 +72,7 @@ public class ItemService {
 		Category category = categories.findById(categoryId).orElseThrow();
 		Item item = new Item(name, assetCode, category);
 		item.setStatus(status);
-		item.setNote(note);
+		item.setNote(blankToNull(note));
 		return repository.save(item);
 	}
 
@@ -88,8 +88,13 @@ public class ItemService {
 		item.setAssetCode(assetCode);
 		item.setCategory(categories.findById(categoryId).orElseThrow());
 		item.setStatus(status);
-		item.setNote(note);
+		item.setNote(blankToNull(note));
 		return item;
+	}
+
+	// 備考の欄を空のまま送ると、空の文字（""）が届く。「書いていない」は null にそろえて保存する
+	private String blankToNull(String note) {
+		return note == null || note.isBlank() ? null : note;
 	}
 
 	// 編集画面で変えてよい状態は「利用可能 → 廃棄」だけ。貸出中との行き来は「借りる」「返却する」が受け持つ

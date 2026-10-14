@@ -15,7 +15,8 @@
 		<tr><th>管理番号</th><td th:text="${item.assetCode}">PJ-001</td></tr>
 		<tr><th>カテゴリ</th><td th:text="${item.category.name}">映像機器</td></tr>
 		<tr><th>状態</th><td th:text="${item.status.label()}">利用可能</td></tr>
-		<tr><th>備考</th><td th:text="${item.note} ?: '（なし）'">（なし）</td></tr>
+		<!-- ?: は null のときだけ右側になる。空の文字（""）でも「（なし）」にしたいので isEmpty で確かめる -->
+		<tr><th>備考</th><td th:text="${#strings.isEmpty(item.note)} ? '（なし）' : ${item.note}">（なし）</td></tr>
 		<tr><th>登録日時</th><td th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
 		<tr><th>更新日時</th><td th:text="${#temporals.format(item.updatedAt, 'yyyy/MM/dd HH:mm')}">2026/10/07 09:00</td></tr>
 	</table>

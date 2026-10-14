@@ -180,6 +180,32 @@ class ItemControllerTest {
 	}
 
 	@Test
+	void 備考を空で保存すると詳細の備考はなしと出る() throws Exception {
+		Item item = repository.save(new Item("スピーカー", "SPK-900", anyCategory()));
+
+		mockMvc.perform(post("/items/" + item.getId()).with(csrf()).param("name", "スピーカー").param("assetCode", "SPK-900")
+				.param("categoryId", anyCategory().getId().toString()).param("note", ""))
+			.andExpect(status().is3xxRedirection());
+
+		assertThat(repository.findById(item.getId()).orElseThrow().getNote()).isNull();
+		mockMvc.perform(get("/items/" + item.getId()))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("<th>備考</th><td>（なし）</td>")));
+	}
+
+	// 直す前に保存された行には、空の文字の備考が残っていることがある
+	@Test
+	void 空の文字の備考が保存されている備品も詳細ではなしと出る() throws Exception {
+		Item item = new Item("古いスピーカー", "SPK-901", anyCategory());
+		item.setNote("");
+		item = repository.save(item);
+
+		mockMvc.perform(get("/items/" + item.getId()))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("<th>備考</th><td>（なし）</td>")));
+	}
+
+	@Test
 	void 削除すると一覧へ戻り消える() throws Exception {
 		Item item = repository.save(new Item("マイク", "MIC-001", anyCategory()));
 
