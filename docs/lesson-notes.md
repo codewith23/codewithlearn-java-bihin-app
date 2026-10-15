@@ -15,12 +15,13 @@
 |---|---|---|---|
 | Java 編 第16回（前編） | Maven とプロジェクト構成 — プロジェクトの形を作る | （なし。何も無いフォルダから） | `j2-16a`（テスト0件） |
 | Java 編 第16回（後編） | Maven とプロジェクト構成 — jar を作って実行する | `j2-16a` | `j2-16`（テスト0件） |
-| Java 編 第17回 | JUnit で確かめる | `j2-16` | `j2-17`（テスト8件） |
+| Java 編 第17回（前編） | JUnit で確かめる — 依存を足して、最初のテストを書く | `j2-16` | `j2-17a`（テスト5件） |
+| Java 編 第17回（後編） | JUnit で確かめる — 例外を確かめ、失敗の表示を読む | `j2-17a` | `j2-17`（テスト8件） |
 | Java 編 第18回（前編） | 備品モデル — 予約と、期間の重なり | `j2-17` | `j2-18a`（テスト11件） |
 | Java 編 第18回（後編） | 備品モデル — 業務ルールを Service で守る | `j2-18a` | `j2-18`（テスト31件） |
 
-すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`、`j2-16a` は `./mvnw -q compile`）が通ります。件数は、2026-10-14 に各タグで実際に実行して確かめたものです。
-教材では、第16回と第18回を前編・後編に分けています。中間のタグ `j2-16a`・`j2-18a` は後から足したもので、その時点の `README.md`・`docs/lesson-notes.md` は、それぞれ `j2-16`・`j2-17` と同じ内容です（前後編の説明は、ブランチ `j2-model` の先頭にだけあります）。古い複製では `git fetch --tags`。
+すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`、`j2-16a` は `./mvnw -q compile`）が通ります。件数は、2026-10-14 に各タグで実際に実行して確かめたものです（`j2-17a` は 2026-10-15）。
+教材では、第16回・第17回・第18回を前編・後編に分けています。中間のタグ `j2-16a`・`j2-17a`・`j2-18a` は後から足したもので、その時点の `README.md`・`docs/lesson-notes.md` は、それぞれ `j2-16`・`j2-17`・`j2-17` と同じ内容です（前後編の説明は、ブランチ `j2-model` の先頭にだけあります）。古い複製では `git fetch --tags`。
 コマンドは、Windows は `.\mvnw.cmd <引数>`、Mac / Linux は `./mvnw <引数>` と書きます。PowerShell では `-D` で始まる引数を引用符で囲みます（`java "-Dstdout.encoding=UTF-8" -jar …`）。
 
 ---
@@ -135,6 +136,8 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 ## 第17回（j2-17）JUnit で確かめる
 
 開始タグ `j2-16` → 終了タグ `j2-17`。テスト 8件（`ItemTest` 4・`UserTest` 1・`LoanServiceTest` 3）。
+
+前編の終了状態 `j2-17a`: テスト 5件（`ItemTest` 4・`UserTest` 1）。`pom.xml` は `j2-17` と同じ（JUnit 6.0.3、`scope` は `test`）。`src/main` は `j2-16` のまま（`java -jar` は5行）。`j2-17a` と `j2-17` の違いは、`domain/Item.java` の `setStatus`（4行）、`service/ItemNotAvailableException.java`（20行）・`service/LoanService.java`（17行）・`src/test/java/…/service/LoanServiceTest.java`（49行）の追加だけ。`j2-17a` の親は `j2-16`（コミット `306ef7f`）で、ブランチ `j2-model` の履歴（`j2-17` の `bc3610b`）とは別の枝。前編で受講者が書くのは `pom.xml` の依存・`ItemTest.java`・`UserTest.java`、後編の中心は `LoanServiceTest.java` の `assertThrows`（31〜33行・42〜44行）と、わざと失敗させて読む（`ItemTest.java` 20行目）。
 
 ### 中心になるコード
 - `pom.xml` 19〜27行: `<dependencies>` — 最初の依存。`junit-jupiter` 6.0.3、`<scope>test</scope>`
