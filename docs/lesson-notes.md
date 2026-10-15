@@ -14,6 +14,7 @@
 | 回 | 題 | 開始タグ | 終了タグ |
 |---|---|---|---|
 | Java 編 第16回 | Maven とプロジェクト構成 | （なし。何も無いフォルダから） | `j2-16` |
+| Java 編 第17回 | JUnit で確かめる | `j2-16` | `j2-17` |
 
 ---
 
@@ -119,3 +120,134 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 - **日本語の表示（Windows）**: `java -jar` の出力をパイプで受けると、文字コードは MS932（Shift_JIS）だった。UTF-8 として読むと `���i�ꗗ�i4���j` のように崩れ、`-Dstdout.encoding=UTF-8` を付けると正しく読めた（Git Bash 経由と、PowerShell 7 のパイプ経由の両方）。ここまでが確かめたこと。PowerShell・コマンドプロンプト・VS Code の端末の**画面に直接出したときの表示は、制作環境（画面の無い実行）では確かめられていない**。録画の前に、実際の端末で確かめる
 - Mac / Linux では実行していない（`mvnw` には実行権限を付けてある: git のモード 100755）
 - VS Code からの操作（設計書の「VS Code からの操作」）は、このリポジトリの側では何も用意していない。`.vscode/` は `.gitignore` に入れてある
+
+---
+
+## 第17回（j2-17）JUnit で確かめる
+
+開始タグ `j2-16` → 終了タグ `j2-17`。テスト 8件（`ItemTest` 4・`UserTest` 1・`LoanServiceTest` 3）。
+
+### 中心になるコード
+- `pom.xml` 19〜27行: `<dependencies>` — 最初の依存。`junit-jupiter` 6.0.3、`<scope>test</scope>`
+- `src/test/java/com/example/bihin/domain/ItemTest.java` 3〜7行: `import static org.junit.jupiter.api.Assertions.assertEquals;` — `static import`（第15回）と `@Test` の `import`
+- `src/test/java/com/example/bihin/domain/ItemTest.java` 11〜21行: `void 文字列にすると名前とカテゴリと価格が並ぶ()` — 準備・実行・検証の3段（コメントつき）。`assertEquals(期待, 実際)`
+- `src/test/java/com/example/bihin/service/LoanServiceTest.java` 15〜25行: `void 利用可能な備品を借りると貸出中になる()` — 状態が変わることを確かめる。3段のコメントつき
+- `src/test/java/com/example/bihin/service/LoanServiceTest.java` 27〜36行: `assertThrows(` — 例外の型を確かめ、戻り値の例外からメッセージも確かめる。ラムダ式（第10回）で「あとで実行する処理」を渡している
+- `src/main/java/com/example/bihin/service/LoanService.java` 9〜15行: `public void borrow(Item item)` — 確かめられる側。第9回の付録の `static void borrow(Item item)` と同じ中身
+- `src/main/java/com/example/bihin/service/ItemNotAvailableException.java` 全体 — 第9回の付録と同じ（`public` を付けただけ）。メッセージ2種は開発編 `j3-15` と同じ文
+
+3段のコメント（`// 準備`・`// 実行`・`// 検証`）を付けているのは、`ItemTest` の1件目と `LoanServiceTest` の1件目だけです。ほかは空行で区切っています。
+
+### 設計書に無いが、この回で足したもの（理由）
+- `LoanService.borrow(Item)`・`ItemNotAvailableException`・`Item.setStatus`: `assertThrows` で確かめる「自分のコードが投げる例外」が、第6回の形の `Item` には無いため。第9回で受講者が書いたものをそのまま持ってきた。**`borrow` の引数は第18回で変わる**（`borrow(Long itemId, Long userId, LocalDate dueDate)`）ので、`LoanServiceTest` は第18回で書き直しになる。`ItemTest`・`UserTest` は第18回でもそのまま通る
+- JUnit は 6.0.3（設計書は「JUnit 5」）。開発編が Spring Boot 4.1.1 経由で使っている版。この回で使う `@Test`・`assertEquals`・`assertTrue`・`assertFalse`・`assertThrows` は、パッケージ名（`org.junit.jupiter.api`）も書き方も JUnit 5 と同じ。原稿では「JUnit」または「JUnit（Jupiter）」と呼ぶのが安全
+
+### 確かめる操作と出力
+1. `mvnw.cmd test`
+
+```
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.example.bihin.domain.ItemTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.171 s -- in com.example.bihin.domain.ItemTest
+[INFO] Running com.example.bihin.domain.UserTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.example.bihin.domain.UserTest
+[INFO] Running com.example.bihin.service.LoanServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.example.bihin.service.LoanServiceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+```
+
+2. `mvnw.cmd -q test` は、成功時は何も表示しない（失敗時だけ `[ERROR]` の行が出る）
+3. `mvnw.cmd package` → `java -jar target/bihin-model-0.0.1-SNAPSHOT.jar` の表示は第16回と同じ5行。jar の中に、テストのクラスと JUnit は入っていない（確認済み）
+
+### わざと失敗させる操作と、実際のメッセージ
+1. **期待する値を変える**: `ItemTest.java` 20行目を `assertEquals("三脚（撮影機材）8000 円", text);` にして `mvnw.cmd test`
+
+```
+[INFO] Running com.example.bihin.domain.ItemTest
+[ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.113 s <<< FAILURE! -- in com.example.bihin.domain.ItemTest
+[ERROR] com.example.bihin.domain.ItemTest.文字列にすると名前とカテゴリと価格が並ぶ -- Time elapsed: 0.062 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円> but was: <三脚（撮影機材）8000円>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:184)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:179)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1188)
+	at com.example.bihin.domain.ItemTest.文字列にすると名前とカテゴリと価格が並ぶ(ItemTest.java:20)
+
+[INFO] Running com.example.bihin.domain.UserTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.example.bihin.domain.UserTest
+[INFO] Running com.example.bihin.service.LoanServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.example.bihin.service.LoanServiceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures:
+[ERROR]   ItemTest.文字列にすると名前とカテゴリと価格が並ぶ:20 expected: <三脚（撮影機材）8000 円> but was: <三脚（撮影機材）8000円>
+[INFO]
+[ERROR] Tests run: 8, Failures: 1, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+（中略）
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project bihin-model: There are test failures.
+[ERROR]
+[ERROR] See …\target\surefire-reports for the individual test results.
+```
+
+この状態で `mvnw.cmd clean package` をすると、`target/` に jar ができない（確認済み）。
+
+2. **例外を投げないようにする**: `LoanService.java` の11〜13行（`if`〜`}`）を消して `mvnw.cmd test` → `LoanServiceTest` の2件が失敗（1件目の「借りると貸出中になる」は通る）
+
+```
+[ERROR] Tests run: 3, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.037 s <<< FAILURE! -- in com.example.bihin.service.LoanServiceTest
+[ERROR] com.example.bihin.service.LoanServiceTest.廃棄済みの備品は借りられない -- Time elapsed: 0.016 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotAvailableException to be thrown, but nothing was thrown.
+	（中略）
+	at com.example.bihin.service.LoanServiceTest.廃棄済みの備品は借りられない(LoanServiceTest.java:42)
+```
+
+```
+[ERROR] Failures:
+[ERROR]   LoanServiceTest.廃棄済みの備品は借りられない:42 Expected com.example.bihin.service.ItemNotAvailableException to be thrown, but nothing was thrown.
+[ERROR]   LoanServiceTest.貸出中の備品は借りられない:31 Expected com.example.bihin.service.ItemNotAvailableException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 8, Failures: 2, Errors: 0, Skipped: 0
+```
+
+「アプリのコードを壊すと、テストが知らせてくれる」例に使える（1 は「テストの側を変えた」例）。
+
+3. **`@Test` を消す**: `ItemTest.java` の `ラベルは名前とカテゴリ` の上の `@Test` を消して `mvnw.cmd test` → 失敗しない。数だけが減る
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.example.bihin.domain.ItemTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+4. **クラスの名前を `Test` で終わらせない**: `UserTest` を `UserCheck` に変える（ファイル名も）→ `Running …UserTest` の行が出ず、`Tests run: 7`、`BUILD SUCCESS`
+5. **依存を消す**: `pom.xml` の19〜27行を消して `mvnw.cmd test`
+
+```
+[ERROR] …/src/test/java/com/example/bihin/domain/ItemTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません
+[ERROR] …/src/test/java/com/example/bihin/domain/ItemTest.java:[3,1] static importはクラスとインタフェースからのみとなります
+```
+
+6. **テストを `src/main/java` に置く**: `UserTest.java` を `src/main/java/com/example/bihin/domain/` へ移して `mvnw.cmd test`
+
+```
+[ERROR] …/src/main/java/com/example/bihin/domain/UserTest.java:[3,36] パッケージorg.junit.jupiter.apiは存在しません
+```
+
+### 確かめていないこと・注意
+- テストの名前（日本語）の表示は、Maven の出力をパイプで受けて確かめた。実際の端末の画面での表示は、第16回と同じ理由で確かめられていない
+- VS Code のテスト用の画面（テストの横の実行ボタン）からの実行は確かめていない
+- `Time elapsed` の秒数は、実行のたびに変わる
