@@ -6,9 +6,11 @@ import com.example.bihin.domain.Item;
 import com.example.bihin.repository.ItemRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 // 備品に関する業務の入口。Controller は画面のことだけ、Repository は保存のことだけを知る
 @Service
+@Transactional
 public class ItemService {
 
 	private final ItemRepository repository;
@@ -27,6 +29,14 @@ public class ItemService {
 
 	public Item create(String name, String assetCode) {
 		return repository.save(new Item(name, assetCode));
+	}
+
+	// 取り出した Entity を書き換えるだけで、トランザクションの終わりに UPDATE される
+	public Item update(Long id, String name, String assetCode) {
+		Item item = get(id);
+		item.setName(name);
+		item.setAssetCode(assetCode);
+		return item;
 	}
 
 }

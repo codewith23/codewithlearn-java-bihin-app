@@ -1,5 +1,6 @@
 package com.example.bihin.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.bihin.domain.Item;
+import com.example.bihin.repository.ItemRepository;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,9 @@ class ItemControllerTest {
 
 	@Autowired
 	MockMvc mockMvc;
+
+	@Autowired
+	ItemRepository repository;
 
 	@Test
 	void 一覧に備品の名前が出る() throws Exception {
@@ -66,9 +73,23 @@ class ItemControllerTest {
 
 	@Test
 	void 詳細に管理番号が出る() throws Exception {
-		mockMvc.perform(get("/items/1"))
+		Item item = repository.save(new Item("延長コード", "EXT-001"));
+
+		mockMvc.perform(get("/items/" + item.getId()))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("PJ-001")));
+			.andExpect(content().string(containsString("EXT-001")));
+	}
+
+	@Test
+	void 編集すると詳細へ戻り名前が変わる() throws Exception {
+		Item item = repository.save(new Item("スクリーン", "SCR-001"));
+
+		mockMvc.perform(post("/items/" + item.getId()).param("name", "大型スクリーン").param("assetCode", "SCR-001"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/items/" + item.getId()))
+			.andExpect(flash().attribute("message", "更新しました"));
+
+		assertThat(repository.findById(item.getId()).orElseThrow().getName()).isEqualTo("大型スクリーン");
 	}
 
 }

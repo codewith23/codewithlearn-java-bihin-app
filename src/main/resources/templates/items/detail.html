@@ -4,8 +4,12 @@
 <body>
 <header th:replace="~{layout :: header}"></header>
 <main>
+	<p th:if="${message}" th:text="${message}" class="flash">更新しました</p>
 	<h1 th:text="${item.name}">プロジェクター</h1>
 	<p>管理番号: <span th:text="${item.assetCode}">PJ-001</span></p>
+	<p>
+		<a th:href="@{/items/{id}/edit(id=${item.id})}">編集する</a>
+	</p>
 	<p><a th:href="@{/items}">一覧へ戻る</a></p>
 </main>
 </body>
