@@ -2,6 +2,8 @@
 
 備品（プロジェクター・カメラ・工具など）の貸出を、Java だけで表す小さなプロジェクトです。
 Java 21 と Maven で作ります。画面もデータベースもありません。Java 編 第16〜18回の各回の終了状態を、git のタグで残しています。
+
+**タグに切り替えたときの `README.md` は、そのタグを作った時点のままです（あとで分かった直しは入っていません）。この README（ブランチ `j2-model` の最新。切り替えたままなら `git show origin/j2-model:README.md`）と食い違うときは、教材（資料・動画）が正です。**
 教材では、第16回・第17回・第18回を前編・後編に分けています。前編の終わりが、末尾に `a` の付くタグ（`j2-16a`・`j2-17a`・`j2-18a`）です。後から足したタグなので、見つからないとき（タグが足される前に複製したとき）は `git fetch --tags` を実行してください。
 
 | タグ | 回 | 内容 |
@@ -68,7 +70,7 @@ target/                          Maven が作るフォルダ（.class と jar）
 
 ## 第16回（j2-16）Maven とプロジェクト構成
 
-開始状態: 何も無いフォルダ（第6回の付録の `Main.java` 1ファイルが手元にある状態）。
+開始状態: 前編は何も無いフォルダ（第6回の付録の `Main.java` 1ファイルが手元にある状態）。後編は `j2-16a`（前編の終わり）。
 
 教材では、第16回を前編（何も無いフォルダ → `j2-16a`）と後編（`j2-16a` → `j2-16`）の2回に分けています。`j2-16a` は、`j2-16` から `pom.xml` の `<build>`（プラグインの版と、jar の最初に動かすクラス）だけを除いた状態です。`.\mvnw.cmd compile`（Mac / Linux は `./mvnw compile`）が通り、`java -cp target/classes com.example.bihin.Main` で備品一覧の5行が出ます。`package` も成功しますが、`java -jar` は「メイン・マニフェスト属性がありません」になります（後編で `<build>` を足すと動きます）。テストは前編・後編とも0件。タグ `j2-16a` が見つからないとき（タグが足される前に複製したとき）は、`git fetch --tags` を実行します。タグ `j2-16a` の時点の README には、この説明がありません（先頭の README は `git show origin/j2-model:README.md` で読めます）。
 
@@ -78,7 +80,7 @@ target/                          Maven が作るフォルダ（.class と jar）
 
 | ファイル | 内容 |
 |---|---|
-| `pom.xml` | `groupId`（`com.example`）・`artifactId`（`bihin-model`）・Java 21・文字コード UTF-8・jar の起動クラス（`com.example.bihin.Main`） |
+| `pom.xml` | 前編（`j2-16a`）: `groupId`（`com.example`）・`artifactId`（`bihin-model`）・Java 21・文字コード UTF-8。後編（`j2-16`）: `<build>` を足す（プラグインの版と、jar の起動クラス `com.example.bihin.Main`） |
 | `domain/Item.java` | 備品。第6回の `Item` |
 | `domain/ItemStatus.java` | 備品の状態。`AVAILABLE`・`ON_LOAN`・`RETIRED` |
 | `domain/Labeled.java` | `label()` を持つ、という約束（インターフェース） |
@@ -323,7 +325,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 ### 開発編へのつながり
 
-開発編では、このモデルを Spring Boot のアプリの中へ写していきます。ルールと名前は変わりません。変わるのは、まわりの仕組みです。
+開発編では、このモデルを Spring Boot のアプリの中へ写していきます。業務のルールと例外のメッセージは変わりません。変わるのは、まわりの仕組みと、一部のメソッドの名前や形です（下の「名前や形が、開発編と違うところ」）。
 
 | ここ（Java 編 第18回） | 開発編 |
 |---|---|
