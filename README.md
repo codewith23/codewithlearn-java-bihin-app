@@ -3,6 +3,8 @@
 備品（プロジェクター・カメラ・工具など）を「誰が・いつまで借りているか」管理する小さな Web アプリです。
 Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終了状態を git のタグ `j3-01` 〜 `j3-22`、公開・運用編を `j4-01` 〜 `j4-11` で残しています。
 
+**タグに切り替えたときの `README.md` は、そのタグを作った時点のままです（あとで分かった直しは入っていません）。この README（`main` の最新。切り替えたままなら `git show main:README.md`）と食い違うときは、教材（資料・動画）が正です。**
+
 | タグ | 内容 |
 |---|---|
 | `j3-01` 〜 `j3-22` | 開発編 第1〜22回の終了状態（＝次の回の開始状態） |
@@ -463,7 +465,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### この回で変えた箇所
 - `repository/ItemRepository.java`: `Page<Item> findByNameContaining(String q, Pageable pageable)` と `findByNameContainingAndStatus(...)`。`Pageable` を受け取ると LIMIT／OFFSET／ORDER BY が自動で付く
 - `service/ItemService.java`: `search(q, status, pageable)`。状態が未指定なら名前だけで絞る（派生クエリを2本用意して Service で選ぶ）
-- `web/ItemController.java`: `@RequestParam ItemStatus status`（任意）と `@PageableDefault(size = 10, sort = "id") Pageable`。URL の `page`／`size`／`sort` を Spring が `Pageable` に変換する
+- `web/ItemController.java`: `@RequestParam(required = false) ItemStatus status`（`required = false` で任意にする。付けないと必須になる）と `@PageableDefault(size = 10, sort = "id") Pageable`。URL の `page`／`size`／`sort` を Spring が `Pageable` に変換する
 - `templates/items/list.html`: 状態の `select`、列見出しの並べ替えリンク（`sort=name,asc` など）、「前へ／次へ」と「n / m ページ（全 k 件）」
 - `ItemRepositoryTest`: 11件入れて2ページ目に1件残ること、名前と状態の組み合わせ、並べ替え
 
@@ -486,6 +488,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 |---|---|---|
 | 起動が `No property 'nam' found for type 'Item'` で止まる | 派生クエリのメソッド名の綴り | メソッド名の `findBy` 以降は Entity のフィールド名と一致させる |
 | `/items?sort=nam,asc` のように開くと 500（ログは同じ `No property 'nam' found for type 'Item'`） | 並べ替えに、Entity に無いフィールド名を渡した | `name`・`assetCode`・`createdAt` のようにフィールド名で指定する。想定外の名前が 500 になるのは、この回のまま（残っている穴） |
+| 何も付けない `/items` を開くと 400。`.\mvnw.cmd test` は `ItemControllerTest` の4件（前編 `j3-13a`。後編 `j3-13` では5件）が `Status expected:<200> but was:<400>` で失敗 | `@RequestParam ItemStatus status` に `required = false` が無い（`status` が必須になる） | `@RequestParam(required = false) ItemStatus status` にする |
 | 状態を選んで検索すると 400 | `option` の `value` が enum の名前でない（日本語のラベルなど）。アドレスバーに `status=XYZ` と打っても同じ | `th:value="${s}"` で enum の名前を送る。「すべて」は `value=""` |
 | 後編で、起動が `COMPILATION ERROR`（`ItemRepositoryTest.java`）で止まる | テストが前編（`j3-13a`）のまま | `git checkout j3-13 -- src/test` で取り込む |
 
@@ -1230,7 +1233,7 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 
 ### 確認手順
 1. `Dockerfile` を上から読み、コメントと命令を対応させる
-2. Docker が入っていれば（無くてもよい）: `docker build -t bihin .` → `docker run --rm -e PORT=8080 -p 8080:8080 bihin` → http://localhost:8080 。**制作時は Docker でのビルドを実行していない（未検証）**。同じ命令（jar の展開・クラスの記録・`PORT` だけを渡した起動）を Docker なしで順に実行し、動くことは確かめた
+2. Docker が入っていれば（無くてもよい）: `docker build -t bihin .` → `docker run --rm -e PORT=8080 -e APP_PASSWORD=<自分で決めた値> -p 8080:8080 bihin` → http://localhost:8080 。**制作時は Docker でのビルドを実行していない（未検証）**。同じ命令（jar の展開・クラスの記録・`PORT` だけを渡した起動）を Docker なしで順に実行し、動くことは確かめた。`APP_PASSWORD` を渡さずに起動すると、初期の利用者のパスワードを自動で作り、`APP_PASSWORD が未設定のため、初期の利用者のパスワードを自動で作りました: …` の行がコンテナのログに出る（渡したときは出ない。`APP_PASSWORD` を設定して Docker なしで起動し、出ないことを確かめた）
 3. `.\mvnw.cmd test` が緑（テスト128件。この回はテストを足していない）
 
 ### 想定失敗と復帰
@@ -1281,7 +1284,7 @@ Blueprint で作ったサービスは、接続したブランチ（`main`）に 
 
 ### 確認手順（自分の PC）
 1. `.\mvnw.cmd test` が緑（テスト128件）
-2. `render.yaml` に `REPLACE-WITH-YOUR-` が残っていないこと（自分のリポジトリで）: `findstr REPLACE-WITH render.yaml` が何も出さない（Mac / Linux は `grep REPLACE-WITH render.yaml`）
+2. `render.yaml` の値に置き換えの印が残っていないこと（自分のリポジトリで）: `findstr /C:"value: REPLACE" render.yaml` が何も出さない（Mac / Linux は `grep "value: REPLACE" render.yaml`）。`REPLACE-WITH` だけで探すと、2行目のコメントにも同じ語があるので、書き換えた後でも必ず1行出る
 
 Render での公開そのものは、制作時にはこの版では行っていません（**未検証**。第1回より前の版での公開と Neon 接続は 2026-10-07 に確認済み）。
 
@@ -1289,6 +1292,7 @@ Render での公開そのものは、制作時にはこの版では行ってい�
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | 起動ログに `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`、状態は Deploy failed | `render.yaml` を書き換えていない | 第1回の手順3〜4。push すれば自動デプロイでやり直される |
+| 一度は公開できたのに、その後の自動デプロイがすべて Deploy failed（ログは上と同じ `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`）。画面の状態は Live のまま | 印のままの `render.yaml`（配布リポジトリの `main` をそのまま取り込んだ、など）を push した。Blueprint の同期で、Environment の `DB_HOST` などが `render.yaml` の値（印）に戻る。失敗したデプロイは公開中の版を置き換えないので、アプリは前の版のまま動き続け、気づきにくい（制作に使った Render のサービスで実際に起きていた。2026-10-17 に確認） | `render.yaml` を自分の値に書き換えて push し直す（第1回の手順3〜4）。push のたびに、サービスの画面で最新のデプロイが Deploy failed になっていないか（状態の表示が Live でも、`Failed` の帯が出ていないか）を見る |
 | ビルドは全部 DONE、そのあと `password authentication failed` → `Exited with status 1` | `DB_PASSWORD` が違う／入力せずに適用した（その場合、変数そのものが作られない） | Environment → Edit → Add variable で `DB_PASSWORD` を足し、Save, rebuild, and deploy |
 | Build failed | Dockerfile か依存の問題 | Build logs の最後に止まった段（`[build n/6]`）を見る |
 | Live だがログインできない | `APP_PASSWORD` を入れていない（初期パスワードがランダム） | 第5回 |
@@ -1649,7 +1653,7 @@ class ClockZoneTest {
 このタグでは `expected: 2026-10-08 … but was: 2026-10-07` で失敗します（制作時に確認）。
 
 ### 確認手順
-1. `.\mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。時刻の境目を確かめるテストが無かった）
+1. `.\mvnw.cmd test` が緑（テスト144件。**不具合があるのに緑**であることが、この回の出発点。日付を確かめる既存のテストは、どれもアプリの時計を日本時間の止まった時計に差し替えている（`FixedClockConfig` の `@Primary`、`TodayServiceTest` の `new TodayService(fixed)` など。`Clock.fixed(…, ZoneId.of("Asia/Tokyo"))`）。そのため、`ClockConfig` が返す時計の時刻帯を確かめるテストが1件も無かった。下の再現用のテストは、`ClockConfig` の時計の時刻帯を使う）
 2. 日本時間の 0:00〜8:59 に起動してトップを開くと、「今日は」の日付が昨日になる（それ以外の時間帯では正しく見える）
 3. 上の再現用のテストを足すと赤になる
 
@@ -1690,7 +1694,7 @@ class ClockZoneTest {
 
 ## 完成形（final）最終回の後に見つかった穴を塞いだ状態
 
-タグ `final` は、`j4-11` のあとにレビューで見つかった穴を塞いだ完成形です。教材が完成見本として指しているのは、このタグです。各回のタグ（`j3-01`〜`j4-11`）は動かしていません。このあと教材の制作で見つかった残りの穴を塞いだものが、次の節の `final-2` です。
+タグ `final` は、`j4-11` のあとにレビューで見つかった穴を塞いだ完成形です。各回のタグ（`j3-01`〜`j4-11`）は動かしていません。このあと教材の制作で見つかった残りの穴を塞いだものが、次の節の `final-2` です。教材が完成見本として指しているのは `final-2` です（返却期限に過去の日を入れる穴は、この節の `final` で塞いだもの。`final-2` はその続き）。
 
 ### `j4-11` から変えた箇所
 - `service/LoanService.java`: `borrow` で「返却期限は今日以降」を確かめる。違反は `InvalidDueDateException`「返却期限は今日以降にしてください」（画面には赤いフラッシュ）
