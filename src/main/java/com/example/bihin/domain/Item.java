@@ -2,6 +2,8 @@ package com.example.bihin.domain;
 
 import java.time.LocalDateTime;
 
+import com.example.bihin.config.ClockConfig;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -67,14 +69,15 @@ public class Item {
 	// INSERT の直前に JPA が呼ぶ
 	@PrePersist
 	void onCreate() {
-		this.createdAt = LocalDateTime.now();
+		// 動かす機械の時刻帯（Render は UTC）に任せず、業務の時刻帯（日本時間）で記録する
+		this.createdAt = LocalDateTime.now(ClockConfig.BUSINESS_ZONE);
 		this.updatedAt = this.createdAt;
 	}
 
 	// UPDATE の直前に JPA が呼ぶ
 	@PreUpdate
 	void onUpdate() {
-		this.updatedAt = LocalDateTime.now();
+		this.updatedAt = LocalDateTime.now(ClockConfig.BUSINESS_ZONE);
 	}
 
 	public Long getId() {
