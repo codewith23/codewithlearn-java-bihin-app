@@ -293,7 +293,7 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 | （指定なし） | H2 のメモリ DB。再起動で消える | ローカルの学習・テスト |
 | `prod` | PostgreSQL（Neon）。環境変数で接続先を渡す | Render で公開するとき |
 
-ローカルで Neon の開発ブランチにつなぐ練習は、`.env.example` の項目を環境変数に設定し `SPRING_PROFILES_ACTIVE=prod` で起動します（動画の手順どおり。パスワードはファイルに書かない）。
+ローカルで Neon の開発ブランチ（`dev`）につなぐ練習は、`.env.example` の項目を環境変数に設定し `SPRING_PROFILES_ACTIVE=prod` で起動します（教材の付録「発展」。パスワードはファイルに書かない）。**手元から Neon につなぐ手順は、制作時に Neon では確かめていません**（手元の PostgreSQL 18 で同じ設定を確かめた範囲）。
 
 ### `ddl-auto` の意味と危うさ
 `update` は Entity に合わせてテーブルを作り、列を足します。列の削除や型の変更はしません。本番で `create` にすると起動のたびにデータが消えます。本番の扱いは公開・運用編の第5回・第10回で扱います。
@@ -307,9 +307,9 @@ POST の処理が終わったら一覧へリダイレクトし、ブラウザに
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `No identifier specified for entity` | `@Id` が無い | `id` に `@Id` と `@GeneratedValue` を付ける |
-| `No default constructor for entity` | 引数なしコンストラクタが無い | `protected Item() {}` を足す |
-| `Failed to configure a DataSource` | H2 が依存に無い／`prod` を指定したのに環境変数が無い | `pom.xml` の `h2` を確認。ローカルではプロファイルを指定しない |
+| 起動が止まり `Entity 'com.example.bihin.domain.Item' has no identifier` | `@Id` が無い | `id` に `@Id` と `@GeneratedValue(strategy = GenerationType.IDENTITY)` を付ける |
+| 起動はするが、一覧が 500 になり端末に `No default constructor for entity` | 引数なしコンストラクタが無い（JPA は DB から読み出すときに使う） | `protected Item() {}` を足す |
+| 起動が止まり `Caused by: java.net.UnknownHostException: ${DB_HOST}` | `prod` を指定したのに `DB_HOST` などの環境変数が無い | 手元の練習ならプロファイルの指定をやめる（`Remove-Item Env:SPRING_PROFILES_ACTIVE`）。ローカルではプロファイルを指定しない |
 | `relation "items" does not exist`（本番） | `ddl-auto` が `none` になっている | この教材では `update` のまま |
 
 ---
@@ -732,7 +732,7 @@ export APP_PASSWORD=自分で決めた値     （Mac / Linux）
 - ログインの試行回数の制限が無い
 - 権限による出し分けはまだ無い（だれでも備品を編集・削除でき、他人の貸出を返却できる）。第18回で足す。第18回の権限の変更は、相手がログインし直すまで効かない
 - `j3-17`〜`j4-04` の版を公開先（Render）に置き、`APP_PASSWORD` を設定しないと、初期パスワード（3人共通）が Logs に出る。**Logs の画面を録画・共有しない**。`APP_PASSWORD` を設定しておく
-- ログイン画面へのリダイレクト先が `http://…/login` のような絶対 URL になり、Cookie に `Secure` が付かない（自分の PC で、`X-Forwarded-Proto: https` を付けた要求を送って確認）。Render のように手前で HTTPS を受ける構成では、いったん http の URL へ送られて1往復増える見込み。対策は `server.forward-headers-strategy` で、自分の PC では効くことを確かめた（下の表）。**Render 上で、指定なしのときにどうなるかは未検証**なので、配布コードには入れていない（`final` にも無い）
+- ログイン画面へのリダイレクト先が `http://…/login` のような絶対 URL になり、Cookie に `Secure` が付かない（自分の PC で、`X-Forwarded-Proto: https` を付けた要求を送って確認）。Render のように手前で HTTPS を受ける構成では、いったん http の URL へ送られて1往復増える見込み。対策は `server.forward-headers-strategy` で、自分の PC では効くことを確かめた（下の表）。Render 上では、指定なしのままで `Location` が `https://…/login` になり、Cookie に `Secure` が付いた（2026-10-17 に `j3-22` を公開して確認）。だから配布コードには入れていない（`final` にも無い）
 
 | `server.forward-headers-strategy` | `Location` | Cookie の `Secure` |
 |---|---|---|
@@ -1083,7 +1083,7 @@ Entity（`Item`）をそのまま返さず `ItemResponse` に詰め替えるの�
 
 ## 公開・運用編 第1回（j4-01）Neon の本番ブランチにつなぐ
 
-開発編の間、Render のアプリは組み込みの H2 で動いていました（再起動でデータが消える）。本格的な公開では、データを Neon の本番ブランチ（`main`）に置きます。この回は接続に必要な値をそろえ、`render.yaml` を自分の値に書き換えるところまでです（Render への適用は第4回）。
+開発編の間、Render のアプリは組み込みの H2 で動いていました（再起動でデータが消える）。本格的な公開では、データを Neon の本番ブランチ（Neon の既定の名前は `production`。2026-10-17 の画面で確認）に置きます。この回は接続に必要な値をそろえ、`render.yaml` を自分の値に書き換えるところまでです（コミットまで。自分の GitHub への push と Render への適用は第4回）。
 
 ### この回で変えた箇所
 - `render.yaml`: `DB_HOST`・`DB_NAME`・`DB_USER` を、置き換えが必要と分かる印（`REPLACE-WITH-YOUR-NEON-HOST` など）にした。制作時の接続先は入れない
@@ -1101,7 +1101,7 @@ postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベー
 
 | 環境変数 | 入れる値 | どこに書くか |
 |---|---|---|
-| `DB_HOST` | `<ホスト名>`（`ep-…neon.tech`）。**本番ブランチ（main）のもの**。ブランチごとに違う。Neon の画面で接続プール（Connection pooling）を切った表示にし、名前に `-pooler` が**付かない**ほうを使う（未検証・注意: Flyway や起動時のテーブル操作は、プール経由だと失敗することがある） | `render.yaml` |
+| `DB_HOST` | `<ホスト名>`（`ep-…neon.tech`）。**本番ブランチ（`production`）のもの**。ブランチごとに違う。Connect の窓の Connection pooling は既定でオンなので、オフにした表示にし、名前に `-pooler` が**付かない**ほうを使う（Neon の公式ページでは、表の形を変える作業と `pg_dump` には直接の入口を使う。`-pooler` の付いたほうで失敗するかは試していない） | `render.yaml` |
 | `DB_PORT` | `5432` | `render.yaml` |
 | `DB_NAME` | `<データベース名>` | `render.yaml` |
 | `DB_USER` | `<ユーザー名>` | `render.yaml` |
@@ -1111,8 +1111,8 @@ postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベー
 `sslmode=require` は「暗号化した接続でなければつながない」という指定です。Neon は暗号化した接続だけを受け付けます。
 
 ### 手順
-1. Neon の画面で、開発編 第8回で作ったプロジェクトの**本番ブランチ（main）**を選び、Connect から接続文字列を表示して、上の5つに分けて控える（パスワードは控えた紙やパスワード管理ソフトに。ファイルに書かない）
-2. 接続を確かめる。Neon の画面の SQL Editor で `select 1;` が返ればよい。`psql` が入っていれば `psql "postgresql://<ユーザー名>@<ホスト名>/<データベース名>?sslmode=require"`（パスワードは聞かれてから入力する。コマンドに書くと履歴に残る）
+1. Neon の画面で、開発編 第8回で作ったプロジェクトの Connect を開き、Branch を**本番ブランチ（`production`）**にし、Connection pooling をオフにして、ホスト名・データベース名（既定は `neondb`）・ユーザー名（制作時は `neondb_owner`）を控える。**パスワードは控えない**（第4回で、この窓からコピーして Render の画面に入れる。ファイルに書かない）
+2. 接続を確かめる。Neon の画面の SQL Editor（右上でブランチとデータベースを選ぶ）で `select 1;` が返ればよい（`select 1;` の表示は制作時に撮っていない）。`psql` での確かめ（`psql "postgresql://<ユーザー名>@<ホスト名>/<データベース名>?sslmode=require"`。パスワードは聞かれてから入力する）は**未検証**（制作時の PC に `psql` が無い）
 3. `render.yaml` の3か所を書き換える
 
 ```yaml
@@ -1124,29 +1124,31 @@ postgresql://<ユーザー名>:<パスワード>@<ホスト名>/<データベー
         value: REPLACE-WITH-YOUR-DB-USER       ← 自分のユーザー名に
 ```
 
-4. 書き換えた `render.yaml` をコミットして、自分の GitHub リポジトリに push する（ホスト名・データベース名・ユーザー名は秘密ではない。パスワードが無ければつながらない）
+4. 確かめる: `grep "value: REPLACE" render.yaml`（PowerShell は `Select-String "value: REPLACE" render.yaml`）で何も出ない（`grep REPLACE-WITH` では2行目のコメントが必ず1行出るので確かめにならない）。`git diff --stat` が `1 file changed, 3 insertions(+), 3 deletions(-)`
+5. 書き換えた `render.yaml` をコミットする（教材では作業用のブランチ `work-01`）。**自分の GitHub への push は第4回**（ホスト名・データベース名・ユーザー名は秘密ではない。パスワードが無ければつながらない）
 
 ### 3つのブランチの使い分け
 | ブランチ | 使う場面 | つなぐもの |
 |---|---|---|
-| `main`（本番） | 公開したアプリ | Render のアプリだけ |
+| `production`（本番。既定のブランチ） | 公開したアプリ | Render のアプリだけ |
 | `dev`（開発） | 自分の PC で `prod` プロファイルを試すとき | 自分の PC |
 | `test`（テスト） | `ReservationRepositoryTest` を PostgreSQL で動かすとき（第20回） | 自分の PC のテスト |
 
+`dev`・`test` を作るときは、Auto-delete の既定が After 1 day（翌日に消える）なので **Never** を選ぶ（2026-10-17 の画面で確認）。
 無料プランの上限（ブランチ数・容量・計算時間）は変わることがあるので、Neon の公式ページで確かめてください。
 
 ### 確認手順
 1. `.\mvnw.cmd test` が緑（テスト125件）
 2. `ProfileTest` の「prodでは接続先を環境変数から組み立て…」を読み、5つの値から `jdbc:postgresql://…?sslmode=require` が組み立てられることを確かめる
-3. （任意）自分の PC から開発ブランチにつなぐ: `DB_HOST` などを**開発ブランチの値**で環境変数に設定し、`SPRING_PROFILES_ACTIVE=prod` で起動 → 起動ログに `HikariPool-1 - Start completed.`。**未検証**（制作時は Neon に接続していない）
+3. （任意）自分の PC から開発ブランチにつなぐ: `DB_HOST` などを**開発ブランチの値**で環境変数に設定し、`SPRING_PROFILES_ACTIVE=prod` で起動 → 起動ログに `HikariPool-1 - Start completed.`。**手元から Neon につなぐことは未検証**（公開先〔Render〕から `?sslmode=require` で本番ブランチにつながることは、2026-10-20 の実機検証で確認済み）
 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST` | `render.yaml` を書き換えずに公開した | 手順3〜4 |
-| `password authentication failed` | パスワードが違う／ほかのブランチのパスワード | Neon の画面で、つなぐブランチのパスワードを確かめる |
-| `connection is insecure`／SSL に関するエラー | `DB_PARAMS` が無い | `?sslmode=require` |
-| 最初の接続に数秒かかる | Neon の無料プランは、しばらく使わないと休止し、次の接続で起きる | 待つ（第6回で扱う） |
+| `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST` | `render.yaml` を書き換えずに公開した（実機検証で確認。一度公開できたサービスでは、失敗しても前の版が動き続けるので気づきにくい） | 手順3〜5 |
+| `password authentication failed for user '…'` | パスワードが違う／入れていない／ほかのブランチのパスワード | Neon の画面で、つなぐブランチのパスワードを確かめる |
+| `connection is insecure`／SSL に関するエラー（未検証。制作時に起こしていない） | `DB_PARAMS` が無い | `?sslmode=require` |
+| 最初の応答に時間がかかる | Neon の無料プランは、接続が切れて約5分で休止し、次の接続で起きる。制作時は Render と Neon の両方が止まった状態から、最初の応答まで約83秒 | 1分半ほど待つ（第6回で扱う） |
 | 本番ブランチのテーブルが消えた | `test` プロファイルの接続先（`TEST_DB_URL`）に本番の値を入れた | 入れない。Neon の画面の復元機能を使う（第10回） |
 
 ---
@@ -1227,7 +1229,7 @@ OS の環境変数と `.env` の両方に同じ名前があれば、OS の環境
 
 制作時の実測（2026-10-07、Render 無料プラン、実機検証用の小さなアプリ）: 工夫なし 108秒 → この2つで 44秒。
 
-**この版（`j4-03`）から `final-3` までの Dockerfile では、CDS の記録が公開先で使われていません**（2026-10-17 に Render の起動ログで、2026-10-21 に自分の PC の Docker で確認）。記録を1段目の JDK で作り、2段目の JRE で使っているため、Java の中身が違うと判断されて、起動時に `[warning][cds] Dynamic archive cannot be used: static archive header checksum verification failed.` と出ます（起動は止まらず、記録なしで起動する）。直し方は、記録を2段目（使うのと同じ JRE）で作ることです。`final-4` で直しました（README の最後の節）。自分の PC の Docker で CPU を 0.1 個に絞って測ると、`Started BihinApplication` が 49.9秒 → 33.5秒になりました
+**開発編 第1回の `j3-01` から `final-3` までの Dockerfile では、CDS の記録が公開先で使われていません**（命令は `j3-01` から `final-3` まで同じ。`j4-03` で足したのは説明のコメントだけ。2026-10-17 に Render の起動ログ〔`j3-01` を公開したサービス〕で、2026-10-21 に自分の PC の Docker で確認）。記録を1段目の JDK で作り、2段目の JRE で使っているため、Java の中身が違うと判断されて、起動時に `[warning][cds] Dynamic archive cannot be used: static archive header checksum verification failed.` と出ます（起動は止まらず、記録なしで起動する）。直し方は、記録を2段目（使うのと同じ JRE）で作ることです。`final-4` で直しました（README の最後の節）。自分の PC の Docker で CPU を 0.1 個に絞って測ると、`Started BihinApplication` が 49.9秒 → 33.5秒になりました
 
 ### `PORT` と待ち受け
 Render は「このポートで待ち受けてほしい」という番号を環境変数 `PORT` で渡します。`application.properties` の `server.port=${PORT:8080}` がそれを受け取ります（無ければ 8080）。Spring Boot は既定ですべてのアドレス（`0.0.0.0`）で待ち受けるので、コンテナの外から届きます。
@@ -1269,17 +1271,17 @@ Render は「このポートで待ち受けてほしい」という番号を環�
 | `DB_HOST`・`DB_PORT`・`DB_NAME`・`DB_USER`・`DB_PARAMS` | 接続先。秘密ではないのでファイルに書く（第1回で自分の値に書き換えたもの） |
 | `DB_PASSWORD` の `sync: false` | 値はファイルに書かず、Render の画面で入力する |
 
-`APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。**この回（`j4-04`）で公開した時点では、まだだれもログインできません**（初期パスワードはだれも決めていない値）。第5回で、Render の Environment に `APP_PASSWORD` を手で足して、ログインできるようにします。
+`APP_PASSWORD`（初期の利用者のパスワード）は `render.yaml` に入れていません。この回（`j4-04`）で公開した時点では、初期の利用者のパスワードは、起動のたびにアプリが自動で作った値で、その値が Logs に出ます（**Logs を録画・共有しない**）。自分で決めたパスワードにするのは第5回で、Render の Environment に `APP_PASSWORD` を手で足します。
 
 生存確認についての注意（未検証）: `/actuator/health` は DB につながるかどうかも含めて答えます。Neon は使わないと休止するので、その間の生存確認が遅れたり失敗したりして、デプロイの失敗や再起動につながる可能性があります。`/actuator/health/liveness`（アプリ自身が動いているかだけを答える）に変える方法は、**この回のタグ（`j4-04`）では使えません**。`j4-04` では、`/actuator/health/liveness` をログインなしで開くと 302（ログイン画面へ）になります（自分の PC で確認）。ログインなしで `{"status":"UP"}` が返るのは、第8回（`j4-08`）で `SecurityConfig` に `/actuator/health/**` を足してからです。Render の公式ページには、ヘルスチェックは 2xx と 3xx の応答を成功と数えるとあるので、302 でも生存確認は通る見込みですが、アプリが動いているかは確かめていないのと同じになります（Render 上では未検証）。この教材の `render.yaml` は、撮影済みの手順に合わせて `/actuator/health` のままにしています。
 
 ### 手順
-1. **`render.yaml` の `REPLACE-WITH-YOUR-…` の3か所を、自分の Neon の本番ブランチの値に書き換えて push してあること**を確かめる（第1回の手順3〜4）。書き換えずに進めると、起動の段階で失敗する
+0. 先に、開発編の間に使っていた Web Service（H2 で動いていたもの）は、混同しないよう Render の画面で停止（Suspend）か削除する（自分のリポジトリの `main` へ push すると、自動デプロイが有効な開発編のサービスにも新しい版が届くため。push での自動デプロイは 2026-10-20 に確認）
+1. **`render.yaml` の `REPLACE-WITH-YOUR-…` の3か所を、自分の Neon の本番ブランチの値に書き換えたコミットが、自分の GitHub のリポジトリの `main` に push してあること**を確かめる（書き換えとコミットは第1回の手順3〜5。自分のリポジトリへの置き方と push の手順は教材の第4回の資料）。書き換えずに進めると、起動の段階で失敗する
 2. Render の画面で New → Blueprint → 自分のリポジトリを Connect → 読み取り結果を確認
 3. `DB_PASSWORD` の入力欄に、Neon の本番ブランチのパスワードを入れる → Deploy Blueprint
-4. Build logs を読む。番号の付いた段（`[build 1/6]`〜）が Dockerfile の1段目。全部 DONE になったらビルドは終わり、続けてアプリの起動ログ（`Started BihinApplication in … seconds`）が出る
-5. 状態が Live になったら、公開 URL の `/actuator/health` を開く。応答は `{"groups":["liveness","readiness"],"status":"UP"}`（自分の PC で確認した形。`status` が `UP` ならよい）
-6. 開発編の間に使っていた Web Service（H2 で動いていたもの）は、混同しないよう Render の画面で停止（Suspend）か削除する
+4. Build logs を読む。番号の付いた段（`[build 1/6]`〜`[build 6/6]`）が Dockerfile の1段目。`[build 6/6]` まで進めばビルドは終わり、続けてアプリの起動ログ（`Started BihinApplication in … seconds`）が出る
+5. 状態が Live になったら、公開 URL の `/actuator/health` を開く。応答は `{"groups":["liveness","readiness"],"status":"UP"}`（2026-10-20 に公開先で確認。`status` が `UP` ならよい）
 
 開発編の間の Web Service をそのまま使い続けたい場合は、Blueprint を使わず、その Web Service の Environment に `render.yaml` と同じ7つの環境変数を手で足す方法もあります。この教材は Blueprint で作り直す手順で進めます。
 
@@ -1295,11 +1297,11 @@ Blueprint で作ったサービスは、接続したブランチ（`main`）に 
 ### 想定失敗と復帰
 | 症状 | 原因 | 復帰 |
 |---|---|---|
-| 起動ログに `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`、状態は Deploy failed | `render.yaml` を書き換えていない | 第1回の手順3〜4。push すれば自動デプロイでやり直される |
-| 一度は公開できたのに、その後の自動デプロイがすべて Deploy failed（ログは上と同じ `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`）。画面の状態は Live のまま | 印のままの `render.yaml`（配布リポジトリの `main` をそのまま取り込んだ、など）を push した。Blueprint の同期で、Environment の `DB_HOST` などが `render.yaml` の値（印）に戻る。失敗したデプロイは公開中の版を置き換えないので、アプリは前の版のまま動き続け、気づきにくい（制作に使った Render のサービスで実際に起きていた。2026-10-17 に確認） | `render.yaml` を自分の値に書き換えて push し直す（第1回の手順3〜4）。push のたびに、サービスの画面で最新のデプロイが Deploy failed になっていないか（状態の表示が Live でも、`Failed` の帯が出ていないか）を見る |
-| ビルドは全部 DONE、そのあと `password authentication failed` → `Exited with status 1` | `DB_PASSWORD` が違う／入力せずに適用した（その場合、変数そのものが作られない） | Environment → Edit → Add variable で `DB_PASSWORD` を足し、Save, rebuild, and deploy |
+| 起動ログに `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`、状態は Deploy failed | `render.yaml` を書き換えていない | 第1回の手順3〜5。push すれば自動デプロイでやり直される |
+| 一度は公開できたのに、その後の自動デプロイがすべて Deploy failed（ログは上と同じ `UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`）。画面の状態は Live のまま | 印のままの `render.yaml`（配布リポジトリの `main` をそのまま取り込んだ、など）を push した。Blueprint の同期で、Environment の `DB_HOST` などが `render.yaml` の値（印）に戻る。失敗したデプロイは公開中の版を置き換えないので、アプリは前の版のまま動き続け、気づきにくい（制作に使った Render のサービスで実際に起きていた。2026-10-17 に確認） | `render.yaml` を自分の値に書き換えて push し直す（第1回の手順3〜5）。push のたびに、サービスの画面で最新のデプロイが Deploy failed になっていないか（状態の表示が Live でも、`Failed` の帯が出ていないか）を見る |
+| ビルドは `[build 6/6]` まで進み、そのあと `password authentication failed` → `Exited with status 1` | `DB_PASSWORD` が違う／入力せずに適用した（その場合、変数そのものが作られない。2026-10-20 に確認） | Environment → Edit → Add variable で `DB_PASSWORD` を足し、Save, rebuild, and deploy |
 | Build failed | Dockerfile か依存の問題 | Build logs の最後に止まった段（`[build n/6]`）を見る |
-| Live だがログインできない | `APP_PASSWORD` を入れていない（初期パスワードがランダム） | 第5回 |
+| Live だが、自分で決めたパスワードでログインできない | `APP_PASSWORD` を入れていない（初期パスワードは起動のたびに自動で作られる） | 第5回 |
 
 ---
 
@@ -1335,10 +1337,10 @@ Blueprint で作ったサービスは、接続したブランチ（`main`）に 
 - [ ] 借りる → 「自分の履歴」に出る → 返す
 - [ ] 予約する → 取り消す
 - [ ] ログアウト → `sato` でログイン → 管理者用のリンクが出ない
-- [ ] Render の画面からサービスを再起動しても、借りた記録が残っている（データが Neon にある）
+- [ ] 作り直し（push・環境変数の保存）の後も、備品の登録日時や借りた記録が残っている（データが Neon にある。制作時は作り直し8回の後も初期の4件が同じ登録日時で残った。Manual Deploy の Restart service は押していない）
 - [ ] Neon の画面（Tables）に `items`・`users`・`loans`・`reservations`・`categories` がある
 
-Render・Neon で、`APP_PASSWORD` を足して公開し、`admin` と `sato` でログインして上の手順を一周することは、2026-10-21 に `final`・`final-3` で確かめました（この版 `j4-05` では、`APP_PASSWORD` が無いときの Logs の行「APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。…」まで）。
+Render・Neon で、`APP_PASSWORD` を足して公開し、`admin` と `sato` でログインして上の手順を一周することは、2026-10-21 に `final`・`final-3` で確かめました（https で開く・目印が出ない・4件・借りる「貸し出しました」・返却期限の既定は今日＋7日・自分の履歴・返す「返却しました」・予約・取り消す「予約を取り消しました」・`sato` には「利用者管理」が無く `/admin/users` は 403）。この版 `j4-05` を公開したときは、`APP_PASSWORD` が無いときの Logs の行「APP_PASSWORD が設定されていません。初期の利用者は作成・更新しません。…」（1行）まで確かめました。`APP_PASSWORD` を足して「Save, rebuild, and deploy」を押すと、そのまま作り直しが始まります（Events は「Manually triggered by you via Dashboard」。3回とも同じ）。`j4-05` そのものに値を入れてログインする操作は、Render の上では行っていません（同じ分岐を、手元の `prod` で確かめた）。
 
 ### やってはいけないこと: `ddl-auto=create`
 | 値 | 起動時にすること | 本番で |
@@ -1577,33 +1579,36 @@ Render のロールバックは、無料のまま使えることを 2026-10-20 �
 - `ddl-auto=update` が PostgreSQL に作ったテーブルには、`status` の列に「決まった値だけを許す」check 制約が付く（2026-10-20 に Neon で確認。`items` と `reservations`。ほかに制約の名前と `items.version` の NOT NULL も V1 と違う）。V1 には書いていないので、本番（制約あり）と V1 から作った DB（制約なし）で形が違う。`ReservationStatus` などに値を足すと、本番でだけ保存に失敗しうる
 - Neon へは `-pooler` の付かないホスト名でつなぐ（第1回）
 - `baseline-on-migrate=true` は、本番に1回適用できたら設定から外す。付けたままだと、まちがって別の（テーブルのある）DB につないだときにも、黙って「適用済み」にしてしまう
-- Render のロールバックは DB を戻さない（2026-10-20 に確認。`j4-10` から `j4-09` へ戻しても、`flyway_schema_history` と `users.created_at` は残り、`j4-09` はそのまま起動した）。マイグレーションを含むデプロイを戻すと、「新しい形の DB に、古いアプリ」がつながる。`validate` は列が増えただけなら通るが、列を消す・名前を変える変更では起動しなくなる
-- 本番に出す前に、Neon で本番ブランチから枝を作り、そこに自分の PC からつないで起動して確かめる。そのとき `pg_dump --schema-only` の結果を、V1 から作った DB のものと見比べる
+- Render のロールバックは DB を戻さない（2026-10-20 に確認。`j4-10` から `j4-09` へ戻しても、`flyway_schema_history` と `users.created_at` は残り、`j4-09` はそのまま起動した）。**ロールバックすると Auto-Deploy が Off に切り替わる**（確認の画面に「Auto-Deploy will be disabled for this service to prevent accidental deploys.」。Settings → Deploy → Auto-Deploy の Edit → On Commit → Save changes で戻す。戻すまでは `main` に push しても公開先は変わらない）。マイグレーションを含むデプロイを戻すと、「新しい形の DB に、古いアプリ」がつながる。`validate` は列が増えただけなら通るが、列を消す・名前を変える変更では起動しなくなる
+- 本番に出す前に、Neon で本番ブランチから新しいブランチを作り（Auto-delete は Never）、そこに自分の PC からつないで起動して確かめる。そのとき `pg_dump --schema-only` の結果を、V1 から作った DB のものと見比べる（**手元から Neon につなぐこと・`pg_dump` は未検証**）
+- baseline した DB（本番）では、**V1 を書き換えても起動は止まらない**（V1 は流していないので、検査の値〔チェックサム〕が記録に無い）。書き換えで止まるのは、そこで流した V2 から。V1 を書き換えて `Migration checksum mismatch for migration version 1` で止まるのは、V1 から流した DB（自分の PC・新しいブランチ）だけ（手元の H2 で確認）
+- 公開先（Neon）で `j4-09` までに表ができていた DB に `j4-10` を出すと、ログは `Successfully baselined schema with version: 1` → `Migrating schema "public" to version "2 - add users created at"` → `Successfully applied 1 migration`（2026-10-20 に確認）。`flyway_schema_history` は2行（1行目が `<< Flyway Baseline >>`）。すでにいた3人の `created_at` には、V2 を流した時刻が入る
 
 ### バックアップと復元
 スキーマを変える前に、戻せる状態を作ります。
 | 方法 | すること | 向いている場面 |
 |---|---|---|
-| Neon のブランチ | 本番ブランチの「今」から枝を作る。データごとコピーされる | 変更の前に取っておく／変更を試す場所にする |
+| Neon のブランチ | 本番ブランチの「今」から新しいブランチを作る（Auto-delete の既定は After 1 day なので Never を選ぶ）。データごとコピーされる | 変更の前に取っておく／変更を試す場所にする |
 | Neon の復元（過去の時点に戻す） | 画面から、ブランチを過去の時点に戻す。戻せる期間はプランによる | 変更に失敗した直後 |
 | `pg_dump` | `pg_dump "postgresql://<ユーザー名>@<ホスト名>/<データベース名>?sslmode=require" > backup.sql`（パスワードは聞かれてから入力）。SQL のファイルとして手元に残す | Neon の外にも控えを持ちたいとき |
 
-`backup.sql` には利用者のデータ（パスワードのハッシュを含む）が入ります。リポジトリに入れない・共有しない。**これらの操作は未検証**（Neon の画面の名前や無料プランで戻せる期間は、公式ページで確かめてください）。
+`backup.sql` には利用者のデータ（パスワードのハッシュを含む）が入ります。リポジトリに入れない・共有しない。**Neon の復元と `pg_dump` は未検証**（ブランチを作る画面までは 2026-10-17 に確認。無料プランで戻せる期間は、公式ページで確かめてください）。
 
 ### 確認手順
-1. 起動 → ログに `Migrating schema "PUBLIC" to version "1 - create tables"`、`"2 - add users created at"`、`Successfully applied 2 migrations`
+1. 起動 → ログに `Migrating schema "PUBLIC" to version "1 - create tables"`、`"2 - add users created at"`、`Successfully applied 2 migrations`（空の DB〔メモリの H2〕のとき。`j4-09` で表を作った DB では、`Successfully baselined schema with version: 1` の後に V2 だけが流れ、`Successfully applied 1 migration`）
 2. `admin` で「利用者管理」→「登録日」の列
 3. `.\mvnw.cmd test` が緑（テスト144件）
-4. `V2__add_users_created_at.sql` の `created_at` を3か所とも `created` に書き換えて `.\mvnw.cmd test` → `Schema validation: missing column [created_at] in table [users]` で赤になる。元に戻す
+4. `V2__add_users_created_at.sql` の `created_at` を4か所すべて（`where` の中を含む。3か所だけだと V2 そのものが `Column "CREATED_AT" not found` で失敗し、原因が変わる）`created` に書き換えて `.\mvnw.cmd test` → `Schema validation: missing column [created_at] in table [users]` で赤になる。元に戻す
 
 ### 想定失敗と復帰
 制作時に実際に起こして確かめたものだけを載せています。
 | 症状 | 原因 | 復帰 |
 |---|---|---|
 | 起動・テストが `Schema validation: missing column [created_at] in table [users]` で止まる | SQL と Entity が合っていない（SQL の列名の誤り、SQL を書かずに Entity だけ変えた） | まだどこにも適用していないファイルなら直す。適用済みなら、次の番号のファイルで直す |
-| 起動が `Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1` で止まる | 適用済みのファイルを書き換えた（コメントを1行足しただけでも起きる。ファイルに残る DB で確認） | ファイルを元に戻す。変更は次の番号で |
+| 起動が `Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version …` で止まる | 適用済みのファイルを書き換えた（コメントを1行足しただけでも起きる。ファイルに残る DB で確認）。baseline した DB では V1 は「適用済み」でも流していないので、書き換えても止まらず、V2 から止まる | ファイルを元に戻す。変更は次の番号で |
+| ファイル名を変えた（`V2_…` のように下線を1つにした）のに、テストが通ってしまう | `target` フォルダに元の名前のファイルが残っている（`clean` すると、`missing column [created_at]` で止まる。制作時に確認） | `.\mvnw.cmd clean` をしてから確かめる。名前は `V<番号>__<説明>.sql`（`_` は2つ） |
 
-起こして確かめていない注意点: ファイル名は `V<番号>__<説明>.sql`（`_` は2つ）、置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。ファイルの名前を変えた・消したときは、`target` フォルダに古いファイルが残ることがあるので `.\mvnw.cmd clean` をしてから確かめる。
+起こして確かめていない注意点: 置き場所は `src/main/resources/db/migration/`。PostgreSQL 用には `flyway-database-postgresql` が要る。H2 と PostgreSQL の片方にしか無い書き方を避ける。
 
 ---
 
@@ -1794,14 +1799,14 @@ WARN  … c.example.bihin.web.AccessLog : ログインに失敗しました（�
 7. `sato` で予約し、`tanaka` で同じ期間を予約 →「この期間はすでに予約が入っています」。端末に `HHH90010101` の行が出ない
 
 ### `final-2` でも残っているもの
-- Render・Neon・PostgreSQL・Docker での動作は未検証（上の1〜11も、確かめたのは H2 だけ）
+- （`final-2` を作った時点では）Render・Neon・PostgreSQL・Docker での動作は未検証だった（上の1〜11も、確かめたのは H2 だけ）。その後、Render と Neon での起動と一周は確かめた（次の「完成形（final-3）」の節）。Docker でのビルドは `final-4` の節
 - 一覧の検索フォームで検索し直すと、並べ替えと1ページの件数は引き継がれない（1ページ目・決めておいた並びに戻る）。`sort=nam` は 500、`status=XYZ` は 400 のまま
 - 文字コードが UTF-8 でない検索語を直接送ると 400 になり、ログに `ERROR` とスタックトレースが出る（ブラウザからは起きない）
 - API のエラーの JSON は、Spring Boot の既定の形のまま（形を決めていない）
 - 登録日時・更新日時は、動かしている機械の時刻帯で記録される（公開・運用編 第11回の「直っていないもの」）
 - 初期の3人が同じパスワード／パスワードを変える画面が無い／ログインの試行回数の制限が無い／権限の変更は、相手がログインし直すまで効かない
 - 未返却の貸出が1件であること・予約の期間が重ならないことを、DB の制約では守っていない（Service と版番号で守っている）
-- `server.forward-headers-strategy` は設定していない（効くことは自分の PC で確かめた。第17回の節。Render 上で要るかどうかが未検証のため）
+- `server.forward-headers-strategy` は設定していない（Render 上では、設定しなくても https の転送先と `Secure` になることを確かめた。第17回の節）
 - ログのレベルを Spring Security まで `DEBUG` に上げると、利用者名とセッションの番号がログに出る（教材の制作で確認。このアプリの設定では上げていない）
 - カテゴリを足す・消す画面は無い
 

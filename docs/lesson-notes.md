@@ -357,7 +357,7 @@
 
 ## 公開・運用編 第1回（j4-01）Neon の本番ブランチにつなぐ
 
-開始タグ `j3-22` → 終了タグ `j4-01`。テスト 125件。**Neon への接続は制作時には行っていない（未検証）。画面の手順は収録時に実物で確かめる。**
+開始タグ `j3-22` → 終了タグ `j4-01`。テスト 125件。Neon の本番ブランチの名前は既定の `production`（2026-10-17 の画面）。公開先（Render）から `?sslmode=require` で本番ブランチにつながることは 2026-10-20 の実機検証で確かめた。**手元の PC から Neon につなぐこと・Connect の窓の画面は未検証**（窓はパスワードが出るので撮っていない）。この回はコミットまで（自分の GitHub への push は第4回）。
 
 ### 中心になるコード
 - `render.yaml` 1〜24行: `REPLACE-WITH-YOUR-NEON-HOST` — 接続先の3か所が置き換えの印。`DB_PASSWORD` は `sync: false`
@@ -370,15 +370,15 @@
 - 見せるのは Neon の画面（本番ブランチの選択、Connect の接続文字列、SQL Editor）と、`render.yaml` の書き換え
 
 ### 確かめる操作手順
-1. Neon の Connect で本番ブランチの接続文字列を出し、5つに分ける（パスワードは画面で隠す／マスクする）
-2. SQL Editor で `select 1;`
-3. `render.yaml` の3か所を書き換え、差分（`git diff`）を見せてからコミット・push
+1. Neon の Connect で Branch を `production`、Connection pooling をオフ（既定はオン。オンだとホスト名に `-pooler` が付く）にして接続文字列を出し、5つに分ける（パスワードは控えない・画面を録画しない）
+2. SQL Editor（右上でブランチとデータベースを選ぶ）で `select 1;`
+3. `render.yaml` の3か所を書き換え、`grep "value: REPLACE" render.yaml` で何も出ないこと（`grep REPLACE-WITH` は2行目のコメントが必ず出る）と差分（`git diff --stat` が `1 file changed, 3 insertions(+), 3 deletions(-)`）を見てからコミット（push は第4回）
 
 ### わざと失敗させる操作と、出るメッセージ
 | 操作 | 出るもの |
 |---|---|
-| `render.yaml` を書き換えずに第4回の手順で公開 | 起動の段階で止まる（`UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST` の想定。未検証） |
-| `DB_PARAMS` を空にして接続 | SSL に関するエラーの想定（未検証。Neon 側の実際の文言は収録時に確認） |
+| `render.yaml` を書き換えずに第4回の手順で公開 | 起動の段階で止まる（`Caused by: java.net.UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`。公開先で 2026-10-17 に、手元の `prod` で 2026-10-21 に確認） |
+| `DB_PARAMS` を空にして接続 | SSL に関するエラーの想定（未検証。制作時に起こしていない） |
 
 ### この回の時点で残っている穴と、それを塞ぐ回
 - 返却期限に過去の日を指定すると、他人の予約があっても借りられる（「今日〜返却期限」の期間が逆転し、予約の確認をすり抜ける）→ タグ `final` で塞いだ（`borrow` に「返却期限は今日以降」の検査）
@@ -426,7 +426,7 @@
 
 ## 公開・運用編 第3回（j4-03）Dockerfile を読む
 
-開始タグ `j4-02` → 終了タグ `j4-03`。テスト 128件。**Dockerfile の命令は変えていない（コメントの追加だけ）。実機検証用アプリ（render-check）の Dockerfile と命令は同じ。**
+開始タグ `j4-02` → 終了タグ `j4-03`。テスト 128件。**Dockerfile の命令は変えていない（コメントの追加だけ）。命令は `j3-01` から `final-3` まで同じ形**（`final-4` で CDS の記録を2段目で作るように直した）。実機検証用アプリ（render-check）の Dockerfile とも命令は同じ。
 
 ### 中心になるコード
 - `Dockerfile` 1〜7行: `FROM eclipse-temurin:21-jdk AS build` — 1段目。コピーして jar を作る
@@ -452,7 +452,8 @@
 ### この回の時点で残っている穴と、それを塞ぐ回
 - 返却期限に過去の日を指定すると、他人の予約があっても借りられる（「今日〜返却期限」の期間が逆転し、予約の確認をすり抜ける）→ タグ `final` で塞いだ（`borrow` に「返却期限は今日以降」の検査）
 - Docker でのビルドは制作時に実行していない（Docker が起動していなかったため）。同じ命令を Docker なしで実行して確かめた範囲。録画前に Render か Docker で実際にビルドする
-- 実測値（108秒 → 44秒）は実機検証用の小さなアプリのもの。この配布アプリ（Security・予約・Flyway などを含む最終形）での起動時間は測っていない
+- 実測値（108秒 → 44秒）は実機検証用の小さなアプリのもの。この配布アプリを Render で動かした起動は、Neon つなぎで 54〜65 秒（`j4-04`〜`final` で測った）
+- **`j3-01`〜`final-3` の Dockerfile では、CDS の記録が公開先で使われていない**（記録を1段目の JDK で作り、2段目の JRE で使うため。Render の起動ログに `[warning][cds] Dynamic archive cannot be used: static archive header checksum verification failed.`。起動は止まらない）→ `final-4` で直した（README の第3回と最後の節）
 
 ---
 
@@ -490,13 +491,13 @@
 ### わざと失敗させる操作と、出るメッセージ
 | 操作 | 出るもの |
 |---|---|
-| `render.yaml` を書き換えずに適用 | ビルドは成功し、起動で失敗（`UnknownHostException` の想定。未検証）→ Deploy failed |
-| `DB_PASSWORD` を空のまま適用 | 変数が作られず、起動で失敗（教材の記述どおり） |
+| `render.yaml` を書き換えずに適用 | ビルドは成功し、起動で失敗（`UnknownHostException: REPLACE-WITH-YOUR-NEON-HOST`。2026-10-17 に公開先で確認）→ Deploy failed |
+| `DB_PASSWORD` を空のまま適用 | `DB_PASSWORD` の行そのものが作られず、起動で `password authentication failed for user '…'` → Deploy failed（2026-10-20 に確認） |
 | Dockerfile の `21` を `99` に | Build failed（教材 Q7 ①） |
 
 ### この回の時点で残っている穴と、それを塞ぐ回
 - 返却期限に過去の日を指定すると、他人の予約があっても借りられる（「今日〜返却期限」の期間が逆転し、予約の確認をすり抜ける）→ タグ `final` で塞いだ（`borrow` に「返却期限は今日以降」の検査）
-- この版（`j4-04`）を Render・Neon に実際に置く確認はしていない（未検証）。録画済みの回は第15回相当のコードで撮られている想定なので、ログイン画面が出る・起動ログの行が増えるなど、画面の見え方が違う
+- この版（`j4-04`）を Render・Neon に Blueprint で置き、Live になることは 2026-10-20 に確かめた（`Started BihinApplication` 約57秒・`/actuator/health` 200）。止まった後の最初の応答は 73〜83 秒（最初の1回は1分半ほど待つ）
 - 本番で `APP_PASSWORD` を入れるまで、初期の利用者のパスワードはランダムで、Render の Logs に1回出る（だれも値を決めていない状態）→ 第5回
 - 本番で `ddl-auto=update` → 第5回で注意点、第10回で切り替え
 
@@ -504,7 +505,7 @@
 
 ## 公開・運用編 第5回（j4-05）公開後の確認
 
-開始タグ `j4-04` → 終了タグ `j4-05`。テスト 132件。**Render・Neon での確認は未検証。**
+開始タグ `j4-04` → 終了タグ `j4-05`。テスト 132件。Render・Neon では、`j4-05` を merge して push → 自動デプロイ（Events「New commit via Auto-Deploy」）→ Logs の「APP_PASSWORD が設定されていません。…」の1行までを 2026-10-20 に確かめた。`APP_PASSWORD` を足して「Save, rebuild, and deploy」で作り直しが始まること（Events「Manually triggered by you via Dashboard」）と、公開先での一周は `final`・`final-3` で確かめた（2026-10-21）。`j4-05` そのものに値を入れてログインする操作は Render の上では行っていない。
 
 ### 中心になるコード
 - `src/main/java/com/example/bihin/config/DataInitializer.java` 64〜81行: `environment.matchesProfiles("prod")` — 本番で `APP_PASSWORD` が無ければ、作らない・出さない・触らない
@@ -519,14 +520,14 @@
 ### 確かめる操作手順
 1. Render の Environment に `APP_PASSWORD` を足す（**値は映さない**）→ Save, rebuild, and deploy
 2. 公開 URL で `admin` でログイン → README のチェックリストを上から
-3. Render で再起動 → 借りた記録が残っていることを見せる（開発編の H2 との違い）
+3. 作り直しの後も、借りた記録・登録日時が残っていることを見せる（開発編の H2 との違い。制作時は作り直し8回の後も初期の4件が同じ登録日時で残った。Restart service は押していない）
 4. Neon の Tables を見せる
 
 ### わざと失敗させる操作と、出るメッセージ
 | 操作 | 出るもの |
 |---|---|
-| 本番で `APP_PASSWORD` を消して再デプロイ | 起動はする。Logs に「APP_PASSWORD が設定されていません。…」。既存の利用者のパスワードは前のまま（未検証） |
-| 自分の PC で `SPRING_JPA_HIBERNATE_DDL_AUTO=create` を設定して起動（H2） | 起動のたびに作り直される様子は H2 では分かりにくい。**本番では試さない**。説明は表で行う |
+| 本番で `APP_PASSWORD` を消して再デプロイ | 起動はする。Logs に「APP_PASSWORD が設定されていません。…」。既存の利用者のパスワードは前のまま（手元の `prod`〔ファイルの H2〕で確認。Render の上では未確認） |
+| 自分の PC で `SPRING_JPA_HIBERNATE_DDL_AUTO=create` を設定して起動（ファイルの H2 `jdbc:h2:file:…`） | 起動し直すと、借りた備品が利用可能に戻り、登録日時が起動した時刻になり、自分の履歴が0件になる（手元で確認。環境変数が `application.properties` の `update` より優先される）。**本番では試さない** |
 
 ### この回の時点で残っている穴と、それを塞ぐ回
 - 返却期限に過去の日を指定すると、他人の予約があっても借りられる（「今日〜返却期限」の期間が逆転し、予約の確認をすり抜ける）→ タグ `final` で塞いだ（`borrow` に「返却期限は今日以降」の検査）
@@ -648,7 +649,7 @@
 
 ## 公開・運用編 第10回（j4-10）Flyway とバックアップ
 
-開始タグ `j4-09` → 終了タグ `j4-10`。テスト 144件。**PostgreSQL（Neon）でのマイグレーションの適用・バックアップ・復元は未検証。**
+開始タグ `j4-09` → 終了タグ `j4-10`。テスト 144件。PostgreSQL（Neon）での適用は 2026-10-20 に確かめた（`j4-09` までに表ができていた DB で、baseline → V2 だけが流れ、`flyway_schema_history` は2行。記録は render-check の `results/c2-c3-flyway.txt`）。**Neon の復元と `pg_dump` は未検証。**
 
 ### 中心になるコード
 - `src/main/resources/db/migration/V1__create_tables.sql` 17〜27行: `create table items (` — いまのテーブルを SQL に書き起こしたもの（全5テーブル。1〜46行）
@@ -669,13 +670,14 @@
 ### わざと失敗させる操作と、出るメッセージ
 | 操作 | 出るもの |
 |---|---|
-| `V2` の `created_at` を3か所とも `created` に書き換えて起動（H2 は毎回空なので、書き換えた SQL がそのまま適用される） | 起動に失敗。`Schema validation: missing column [created_at] in table [users]`（制作時に確認） |
-| ファイルに残る DB（例: 環境変数 `SPRING_DATASOURCE_URL=jdbc:h2:file:./tmpdb` で1回起動して止める）で、適用済みの `V1` の末尾にコメントを1行足して起動 | 起動に失敗。`Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1`（制作時に H2 のファイル DB で確認。メモリ DB では再現できない） |
+| `V2` の `created_at` を4か所すべて（`where` の中を含む。3か所だけだと V2 そのものが失敗する）`created` に書き換えて起動（H2 は毎回空なので、書き換えた SQL がそのまま適用される） | 起動に失敗。`Schema validation: missing column [created_at] in table [users]`（制作時に確認） |
+| ファイルに残る DB（例: 環境変数 `SPRING_DATASOURCE_URL=jdbc:h2:file:./tmpdb` で1回起動して止める）で、適用済みの `V1` の末尾にコメントを1行足して起動 | 起動に失敗。`Validate failed: Migrations have failed validation`／`Migration checksum mismatch for migration version 1`（制作時に H2 のファイル DB で確認。メモリ DB では再現できない）。**baseline した DB（本番と同じ立場）では、V1 を書き換えても止まらない**（V1 は流していないので検査の値が記録に無い）。書き換えで止まるのは V2 から（`Migration checksum mismatch for migration version 2`） |
+| ロールバック（Render の Deploys → Rollback）で `j4-10` から `j4-09` へ戻す | DB は戻らない（`flyway_schema_history` と `users.created_at` は残り、`j4-09` はそのまま起動）。Settings → Deploy の Auto-Deploy が **Off** に切り替わる（On Commit に戻す）。2026-10-20 に確認 |
 | `application.properties` の `ddl-auto` を `update` に戻す | 動くが、SQL に書いていない列を Hibernate が勝手に足すようになる（Flyway の記録と実物がずれる） |
 
 ### この回の時点で残っている穴と、それを塞ぐ回
 - 返却期限に過去の日を指定すると、他人の予約があっても借りられる（「今日〜返却期限」の期間が逆転し、予約の確認をすり抜ける）→ タグ `final` で塞いだ（`borrow` に「返却期限は今日以降」の検査）
-- V1 は「`ddl-auto=update` が PostgreSQL に作っていたはずの形」を手で書き起こしたもの。実際に Neon にあるテーブルと型が一致するかは未検証（`validate` で止まる可能性がある箇所: 日時の列の精度、`version` の NULL 可否）。本番に出す前に Neon の枝で必ず試す
+- V1 は「`ddl-auto=update` が PostgreSQL に作っていたはずの形」を手で書き起こしたもの。2026-10-20 に Neon で比べた結果: 型・長さ・索引の数は同じ。違うのは、制約の名前（Hibernate の `uk…`・`fk…` と PostgreSQL の既定の名前）、`items.status`・`reservations.status` の CHECK 制約（Hibernate が作った本番の表にだけある）、`items.version` の NOT NULL（本番の表だけ）、列の並び。Hibernate が作り baseline した本番の DB（`j4-10`）は `validate` を通って起動した（V1 から作った DB は SQL Editor で V1・V2 を流して比べただけで、アプリはつないでいない）。本番に出す前に Neon のブランチで試す（手元から Neon につなぐ手順は未検証）
 - 第21回で足した `items.version` は、既存の行では空（NULL）のまま。V1 でも NULL を許している。既存の行に 0 を入れる SQL（`update items set version = 0 where version is null`）は、マイグレーションに入れていない（H2 では不要で、PostgreSQL で未検証のため）。必要なら V3 として足す
 - 「未返却の貸出は備品ごとに1件」「同じ備品の予約は重ならない」は DB の制約にしていない（アプリと楽観ロックで守っている）
 - マイグレーションの巻き戻し（down）は扱わない。戻すときは、次の番号で打ち消す SQL を書くか、バックアップから復元する
@@ -754,12 +756,13 @@
 - `docs/design.md` を最終形に合わせた
 
 ### 最終状態で残っている穴（塞いでいないもの）
-- Render・Neon・PostgreSQL・Docker での動作は未検証
-- ログイン画面へのリダイレクトが絶対 URL（`http://…`）。Render では http 経由の1往復・Cookie に Secure が付かない見込み（未確認）。`server.forward-headers-strategy` は設定していない（効くことは 2026-10-14 に自分の PC で確かめた: `framework` は `Location` だけ https、`native` は `Location` が https になり Cookie に `Secure` も付く。Render 上で指定なしのときにどうなるかが未検証）
-- Render の生存確認は DB 込みの `/actuator/health`（Neon の休止で失敗しうる。未検証）。`/actuator/health/liveness` をログインなしで開けるのは `j4-08` から（`j4-04` では 302 でログイン画面へ。README 第4回）
-- `render.yaml` に `APP_PASSWORD` は無い。`j4-04` の時点ではだれもログインできず、第5回で Environment に手で足す
-- Flyway の baseline は「V1 と本番の形が同じ」と仮定しているだけで、確かめていない（README 第10回）
-- 登録日時・更新日時は機械の時刻帯で記録される（Render では9時間ずれて表示）
+（`final` を作った時点の一覧。その後の実機検証〔2026-10-17・20・21〕で分かったことを括弧で足した）
+- Render・Neon・PostgreSQL・Docker での動作は未検証（その後、Render と Neon での起動・一周・Flyway の移行は `final`〜`final-3` で確かめた。Docker でのビルドは `final-4` の節）
+- ログイン画面へのリダイレクトが絶対 URL（`http://…`）。Render では http 経由の1往復・Cookie に Secure が付かない見込み（未確認）。`server.forward-headers-strategy` は設定していない（効くことは 2026-10-14 に自分の PC で確かめた: `framework` は `Location` だけ https、`native` は `Location` が https になり Cookie に `Secure` も付く。→ その後、Render 上では指定なしのままで `Location` が `https://…/login`、Cookie に `Secure` が付くことを確かめた〔2026-10-17〕。設定は要らない）
+- Render の生存確認は DB 込みの `/actuator/health`（Neon の休止で失敗しうる。未検証。→ 実機検証では、Render と Neon の両方が止まった状態からの最初の応答は 83 秒で 200、Events に失敗や再起動の行は出なかった）。`/actuator/health/liveness` をログインなしで開けるのは `j4-08` から（`j4-04` では 302 でログイン画面へ。README 第4回）
+- `render.yaml` に `APP_PASSWORD` は無い。`j4-04` の時点では、初期の利用者のパスワードは起動のたびに自動で作られ、その値が Logs に出る（自分で決めた値ではない）。第5回で Environment に手で足す
+- Flyway の baseline は「V1 と本番の形が同じ」と仮定しているだけで、確かめていない（README 第10回。→ 2026-10-20 に Neon で比べた: 型・長さ・索引の数は同じ、制約の名前・CHECK・`items.version` の NOT NULL・列の並びが違う。第10回の節）
+- 登録日時・更新日時は機械の時刻帯で記録される（Render では9時間ずれて表示。→ `final-3` で日本時間で記録するように直した）
 - 初期の3人が同じパスワード／パスワード変更の画面なし／試行回数の制限なし／権限の変更は再ログインまで効かない
 - 編集画面は他人の変更を上書きしうる／未返却の貸出と予約の重なりを DB の制約では守っていない
 
