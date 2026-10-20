@@ -14,6 +14,7 @@ Java 21 / Spring Boot 4.1 / Thymeleaf で作ります。開発編の各回の終
 | `final` | 最終回（`j4-11`）の後に見つかった穴（返却期限に過去の日）を塞いだ完成形 |
 | `final-2` | 教材の制作で見つかった残りの穴を塞いだ完成形。`final` との違いは、このファイルの「完成形（final-2）」の節 |
 | `final-3` | 公開先（Render）で動かして見つかった、登録日時・更新日時の時刻帯のずれを直した完成形。`final-2` との違いは、このファイルの最後の「完成形（final-3）」の節 |
+| `final-4` | Dockerfile で、起動を速くするクラスの記録（CDS）が公開先で使われていなかったのを直した完成形。`final-3` との違いは、このファイルの最後の「完成形（final-4）」の節 |
 
 ## 起動
 
@@ -39,9 +40,9 @@ Mac / Linux で `./mvnw: Permission denied` と出るときは、`chmod +x mvnw`
 ```
 git checkout j3-03      ← 第3回の終了状態（＝第4回の開始状態）
 git checkout j3-16a     ← 第16回（前編）の終了状態（＝第16回（後編）の開始状態）
-git checkout final-3    ← 完成形
+git checkout final-4    ← 完成形
 git checkout main       ← 最新
-git fetch --tags        ← 途中のタグ（j3-16a など）や final-3 が見つからないとき（先に複製していた場合）
+git fetch --tags        ← 途中のタグ（j3-16a など）や final-4 が見つからないとき（先に複製していた場合）
 ```
 
 自分で手を入れたあとに別の回へ移るときは、先に `git stash` か別ブランチへのコミットで退避してください。
@@ -70,7 +71,7 @@ git fetch --tags        ← 途中のタグ（j3-16a など）や final-3 が見
 - 各回の節の冒頭に、前編・後編の範囲と、途中のタグの時点でまだ無いものを書いています
 
 タグ `j4-11-start` は、公開・運用編 第11回の演習用に**意図的に不具合を入れた版**です（直した版が `j4-11`）。
-タグ **`final`** は、最終回（`j4-11`）の後に見つかった穴を塞いだ完成形です。タグ **`final-2`** は、そのあと教材の制作で見つかった残りの穴を塞いだ完成形です。タグ **`final-3`** は、公開先（Render）で実際に動かして見つかった時刻帯のずれを直した完成形です（内容はこのファイルの最後の3つの節。各回のタグと `final`・`final-2` は動かしていません）。`main` の最新は `final-3` と同じか、それより新しい状態です。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
+タグ **`final`** は、最終回（`j4-11`）の後に見つかった穴を塞いだ完成形です。タグ **`final-2`** は、そのあと教材の制作で見つかった残りの穴を塞いだ完成形です。タグ **`final-3`** は、公開先（Render）で実際に動かして見つかった時刻帯のずれを直した完成形、タグ **`final-4`** は、Dockerfile のクラスの記録（CDS）が使われていなかったのを直した完成形です（内容はこのファイルの最後の4つの節。各回のタグと `final`〜`final-3` は動かしていません）。`main` の最新は `final-4` と同じか、それより新しい状態です。各回の開始タグ・終了タグの一覧は `docs/lesson-notes.md` の冒頭にあります。
 
 ## 公開用のファイル（第1回から同梱）
 
@@ -1226,6 +1227,8 @@ OS の環境変数と `.env` の両方に同じ名前があれば、OS の環境
 
 制作時の実測（2026-10-07、Render 無料プラン、実機検証用の小さなアプリ）: 工夫なし 108秒 → この2つで 44秒。
 
+**この版（`j4-03`）から `final-3` までの Dockerfile では、CDS の記録が公開先で使われていません**（2026-10-17 に Render の起動ログで、2026-10-21 に自分の PC の Docker で確認）。記録を1段目の JDK で作り、2段目の JRE で使っているため、Java の中身が違うと判断されて、起動時に `[warning][cds] Dynamic archive cannot be used: static archive header checksum verification failed.` と出ます（起動は止まらず、記録なしで起動する）。直し方は、記録を2段目（使うのと同じ JRE）で作ることです。`final-4` で直しました（README の最後の節）。自分の PC の Docker で CPU を 0.1 個に絞って測ると、`Started BihinApplication` が 49.9秒 → 33.5秒になりました
+
 ### `PORT` と待ち受け
 Render は「このポートで待ち受けてほしい」という番号を環境変数 `PORT` で渡します。`application.properties` の `server.port=${PORT:8080}` がそれを受け取ります（無ければ 8080）。Spring Boot は既定ですべてのアドレス（`0.0.0.0`）で待ち受けるので、コンテナの外から届きます。
 
@@ -1834,3 +1837,22 @@ WARN  … c.example.bihin.web.AccessLog : ログインに失敗しました（�
 - `server.forward-headers-strategy` は設定していない（Render 上では、設定しなくてもログイン画面への転送先が `https://` の絶対 URL になり、Cookie に `Secure` が付くことを確かめた。2026-10-17。要らない）
 - ログのレベルを Spring Security まで `DEBUG` に上げると、利用者名とセッションの番号がログに出る（教材の制作で確認。このアプリの設定では上げていない）
 - カテゴリを足す・消す画面は無い
+
+## 完成形（final-4）Dockerfile のクラスの記録（CDS）を直した状態
+
+タグ `final-4` は、`final-3` の Dockerfile だけを直した完成形です。`final`〜`final-3` と各回のタグは動かしていません。
+
+### `final-3` から変えた箇所
+
+| # | `final-3` で起きること | `final-4` | 変えたファイル |
+|---|---|---|---|
+| 1 | 公開先の起動ログに `[warning][cds] Dynamic archive cannot be used: static archive header checksum verification failed.` と出て、起動を速くするためのクラスの記録（`app.jsa`）が使われない。記録を1段目（JDK のイメージ）で作り、2段目（JRE のイメージ）で使っているので、Java の中身が違うと判断される（2026-10-17 に Render、2026-10-21 に自分の PC の Docker で確認） | 記録を2段目で、使うのと同じ JRE で作る。警告は出ない | `Dockerfile` |
+
+テストは 180件のまま（Dockerfile はテストの対象外）。
+
+### 確認手順
+1. 自分の PC に Docker があれば: `docker build -t bihin .` → `docker run --rm -e PORT=8080 -e APP_PASSWORD=<自分で決めた値> --cpus=0.1 -p 8080:8080 bihin`。起動ログの先頭近くに `[warning][cds]` の行が出ないこと。制作時（2026-10-21・Windows 11・Docker 29.6）は `Started BihinApplication` が `final-3` で 49.9秒、`final-4` で 33.5秒（CPU を 0.1 個に絞った測り方。Render の時間とは違う）
+2. 公開先では、起動ログを `cds` で絞って何も出ないこと（**Render 上では未検証**。検証用のサービスは片付けたあとに見つかったため）
+
+### 気をつけること
+- 2段目の `RUN` でアプリを一度起動するので、イメージを作る時間は少し延びる。この起動はプロファイルの指定なし＝組み込みの H2 で、本番の DB にはつながない（`final-3` までと同じ）
