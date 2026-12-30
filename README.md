@@ -1,7 +1,9 @@
-# 備品モデル（Java実践編 Java 編 第16〜18回の段階別コード）
+# 備品モデル（「Java基礎編」第16〜18回の段階別コード）
 
 備品（プロジェクター・カメラ・工具など）の貸出を、Java だけで表す小さなプロジェクトです。
-Java 21 と Maven で作ります。画面もデータベースもありません。Java 編 第16〜18回の各回の終了状態を、git のタグで残しています。
+Java 21 と Maven で作ります。画面もデータベースもありません。Java基礎編 第16〜18回の各回の終了状態を、git のタグで残しています。
+
+教材の動画と、タグに切り替えたときの `README.md` では、講座を前の名前で呼んでいます。「準備編」は環境構築、「Java 編」は Java基礎編、「開発編」はアプリ開発のことです。回の番号は同じです。
 
 **タグに切り替えたときの `README.md` は、そのタグを作った時点のままです（あとで分かった直しは入っていません）。この README（ブランチ `j2-model` の最新。切り替えたままなら `git show origin/j2-model:README.md`）と食い違うときは、教材（資料・動画）が正です。**
 教材では、第16回・第17回・第18回を前編・後編に分けています。前編の終わりが、末尾に `a` の付くタグ（`j2-16a`・`j2-17a`・`j2-18a`）です。後から足したタグなので、見つからないとき（タグが足される前に複製したとき）は `git fetch --tags` を実行してください。
@@ -17,7 +19,7 @@ Java 21 と Maven で作ります。画面もデータベースもありませ�
 
 ## 必要なもの
 
-- JDK 21（準備編 第3回で入れたもの）
+- JDK 21（環境構築 第3回で入れたもの）
 - Maven は入れなくて構いません。同梱の `mvnw`（Maven ラッパー）が、初回に Maven 本体をダウンロードします
 
 ## コマンド
@@ -149,13 +151,13 @@ target/                          Maven が作るフォルダ（.class と jar）
 | `src/test/java/…/domain/UserTest.java` | 利用者のテスト1件 |
 | `src/test/java/…/service/LoanServiceTest.java` | 「借りる」のテスト3件。例外を `assertThrows` で確かめる |
 
-- JUnit の版は 6.0.3 です。開発編（Spring Boot 4.1）が使う版に合わせています。`@Test`・`assertEquals`・`assertThrows` の書き方は JUnit 5 と同じです
+- JUnit の版は 6.0.3 です。アプリ開発（Spring Boot 4.1）が使う版に合わせています。`@Test`・`assertEquals`・`assertThrows` の書き方は JUnit 5 と同じです
 - テストのコードは `src/test/java` に、確かめる相手と同じパッケージで置きます（`domain/Item.java` のテストは `src/test/java/com/example/bihin/domain/ItemTest.java`）
 
 ### テストの書き方の決まり（このプロジェクトの方針）
 
 - クラスの名前は「確かめる相手 + `Test`」（`ItemTest`）。Maven は、名前が `Test` で終わるクラスをテストとして探します
-- メソッドの名前は、日本語で「何をしたら、どうなるか」を書く（`貸出中の備品は借りられない`）。失敗したときに、この名前がそのまま表示されます。開発編の配布コードも同じ方針です
+- メソッドの名前は、日本語で「何をしたら、どうなるか」を書く（`貸出中の備品は借りられない`）。失敗したときに、この名前がそのまま表示されます。アプリ開発の配布コードも同じ方針です
 - 中身は、準備 → 実行 → 検証 の3段に分け、空行で区切る
 - `assertEquals(期待する値, 実際の値)` の順で書く。逆にしても合否は同じですが、失敗したときの表示（`expected`／`but was`）が逆になります
 
@@ -223,7 +225,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 教材では、第18回を前編（`j2-17` → `j2-18a`）と後編（`j2-18a` → `j2-18`）の2回に分けています。`j2-18a` は、`j2-17` に `domain` の変更（`Item`・`User` の ID、`Loan`・`ReservationStatus`・`Reservation`）と、テスト `ReservationTest`（3件）を足した状態です。テストは11件（第17回は8件、後編の終わりは31件）。`repository`・`service`・`Main.java` は第17回のままなので、`java -jar` の表示は第17回と同じ5行です。前編で自分で書くのは `Reservation.java` と `ReservationTest.java`、後編の中心は `LoanService.java` です。タグ `j2-18a` が見つからないとき（タグが足される前に複製したとき）は、`git fetch --tags` を実行します。タグ `j2-17`・`j2-18a` の時点の README には、この第18回の節がありません（先頭の README は `git show origin/j2-model:README.md` で読めます）。
 
-貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありません。業務のルールと、主なクラス・メソッドの名前、例外のメッセージは、開発編のアプリに合わせてあります。Java だけで作るために変えたところもあります（この回の最後の「開発編へのつながり」に、違いの表があります）。
+貸出と予約のルールを、Java だけで組み立てます。画面もデータベースもありません。業務のルールと、主なクラス・メソッドの名前、例外のメッセージは、アプリ開発のアプリに合わせてあります。Java だけで作るために変えたところもあります（この回の最後の「アプリ開発へのつながり」に、違いの表があります）。
 
 ### この回で変えた箇所
 
@@ -260,7 +262,7 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | 3. 同じ備品の予約中の予約どうしは、期間が重ならない | `ReservationService.reserve`、`Reservation.overlaps` | `ReservationServiceTest` の「ルール3」の5件、`ReservationTest` の3件 |
 | 4. 返却は借りた本人か管理者だけ。返却済みの貸出は、もう一度返却できない | `LoanService.giveBack` の2つの `if` | `LoanServiceTest` の「ルール4」の4件 |
 
-「2人が同時に同じ備品を借りようとしたとき」のルールは、ここでは扱いません（開発編 第21回）。
+「2人が同時に同じ備品を借りようとしたとき」のルールは、ここでは扱いません（アプリ開発 第21回）。
 
 期間は、開始日も終了日も含めます。前の予約の終了日と、次の予約の開始日が同じ日なら、重なりです（第14回と同じ決め方）。
 
@@ -320,14 +322,14 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | `LoanServiceTest.二重に返却はできない:158 Expected …LoanAlreadyReturnedException to be thrown, but nothing was thrown.` | `giveBack` で、返却済みかどうかを確かめていない | `if (loan.isReturned())` を戻す |
 | テストで `NullPointerException: Cannot invoke "com.example.bihin.domain.Item.getId()" because "this.item" is null` | `setUp` に `@BeforeEach` が付いていないので、準備が動かず、`item` が空（null）のまま | `@BeforeEach` を付ける |
 | `java -jar` で `Exception in thread "main" java.util.NoSuchElementException: No value present`／`at …ReservationService.reserve(ReservationService.java:32)`。一覧の ID が `null 三脚…` になっている | 備品を `items.save(…)` で保存していない。ID が付かず、置き場所から探しても見つからない | `new Item(…)` を `items.save(…)` で包む |
-| `java -jar` の7行目が `ほかの人の予約（2026/10/10?2026/10/12）…` と、`〜` が `?` になる。テストの失敗の表示でも同じ | 日本語の Windows では、Java は出力を Windows の文字コード（MS932）にする。`〜` は、その文字コードに無い字なので `?` に置き換わる。ほかの日本語は正しく出る。プログラムの中の文字は正しく、表示だけの問題 | `java "-Dstdout.encoding=UTF-8" -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（`-D…` は引用符で囲む。PowerShell は、囲まないと `.` の所で引数を切ってしまう）（UTF-8 を表示できる端末で）。メッセージの字は開発編と同じなので、変えない |
+| `java -jar` の7行目が `ほかの人の予約（2026/10/10?2026/10/12）…` と、`〜` が `?` になる。テストの失敗の表示でも同じ | 日本語の Windows では、Java は出力を Windows の文字コード（MS932）にする。`〜` は、その文字コードに無い字なので `?` に置き換わる。ほかの日本語は正しく出る。プログラムの中の文字は正しく、表示だけの問題 | `java "-Dstdout.encoding=UTF-8" -jar target/bihin-model-0.0.1-SNAPSHOT.jar` と、出力の文字コードを指定する（`-D…` は引用符で囲む。PowerShell は、囲まないと `.` の所で引数を切ってしまう）（UTF-8 を表示できる端末で）。メッセージの字はアプリ開発と同じなので、変えない |
 | 動画と自分のコードが違う | 手入力や AI の出力のずれ | `git checkout j2-18` で、この回の終了状態に戻せる |
 
-### 開発編へのつながり
+### アプリ開発へのつながり
 
-開発編では、このモデルを Spring Boot のアプリの中へ写していきます。業務のルールと例外のメッセージは変わりません。変わるのは、まわりの仕組みと、一部のメソッドの名前や形です（下の「名前や形が、開発編と違うところ」）。
+アプリ開発では、このモデルを Spring Boot のアプリの中へ写していきます。業務のルールと例外のメッセージは変わりません。変わるのは、まわりの仕組みと、一部のメソッドの名前や形です（下の「名前や形が、アプリ開発と違うところ」）。
 
-| ここ（Java 編 第18回） | 開発編 |
+| ここ（Java基礎編 第18回） | アプリ開発 |
 |---|---|
 | 置き場所はメモリ上の `Map`／`List`。プログラムを終えると消える | データベースに保存する（第8回から） |
 | 今日の日付は、メソッドの引数で受け取る | 「今日」を教えてくれる部品（`Clock`）を、サービスが持つ（第2回・第15回） |
@@ -336,11 +338,11 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 | 備品は名前・カテゴリ・購入価格・状態 | 管理番号（`PJ-001` など）と備考を持つ。カテゴリは別のクラスになる（第14回） |
 | 結果は `Main` の表示とテストで確かめる | 画面から操作する（貸出と返却は第15回、予約は第16回） |
 
-#### 名前や形が、開発編と違うところ
+#### 名前や形が、アプリ開発と違うところ
 
-ルールとメッセージは同じですが、次の点は開発編と形が違います。開発編の列は、配布コードのタグで確かめたものです。
+ルールとメッセージは同じですが、次の点はアプリ開発と形が違います。アプリ開発の列は、配布コードのタグで確かめたものです。
 
-| 項目 | ここ（Java 編 第18回） | 開発編 |
+| 項目 | ここ（Java基礎編 第18回） | アプリ開発 |
 |---|---|---|
 | 借りる | `borrow(itemId, userId, dueDate, today)` | `borrow(itemId, userId, dueDate)`。今日は `Clock` から取る（第15回） |
 | 返す | `giveBack(loanId, actor, today)`。`actor` は `User` | 第15回は `giveBack(loanId)`。第18回で `giveBack(loanId, actor)` になり、`actor` は `AppUser` |
@@ -354,4 +356,4 @@ org.opentest4j.AssertionFailedError: expected: <三脚（撮影機材）8000 円
 
 `borrow` は、備品の状態を「貸出中」に変えた後で、利用者を探します。存在しない利用者の ID を渡すと、`NoSuchElementException` で止まり、**備品だけが「貸出中」のまま残ります**（制作時に確かめました: 例外 `No value present` の後、備品の状態は `ON_LOAN`）。Java だけのモデルでは、途中で失敗しても、それまでに変えたものは巻き戻りません。
 
-開発編の `borrow` も、同じ順番で書かれています。違うのは、`LoanService` に `@Transactional` が付いていることです（第15回）。途中で例外が起きると、その処理の中でデータベースに加えた変更が、まとめて取り消されます。「途中で失敗したら、全部なかったことにする」仕組みを、開発編で手に入れます。
+アプリ開発の `borrow` も、同じ順番で書かれています。違うのは、`LoanService` に `@Transactional` が付いていることです（第15回）。途中で例外が起きると、その処理の中でデータベースに加えた変更が、まとめて取り消されます。「途中で失敗したら、全部なかったことにする」仕組みを、アプリ開発で手に入れます。
