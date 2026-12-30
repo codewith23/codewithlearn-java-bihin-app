@@ -1,5 +1,5 @@
 # Render（無料）の Web サービス。データベースは Neon（無料）なので、ここでは定義しない。
-# REPLACE-WITH-YOUR-... の3か所は、自分の Neon の本番ブランチの値に書き換えてから push する（README の公開・運用編 第1回・第4回）。
+# REPLACE-WITH-YOUR-... の3か所は、自分の Neon の本番ブランチの値に書き換えてから push する（README の公開・運用 第1回・第4回）。
 services:
   - type: web
     name: bihin-app-sample

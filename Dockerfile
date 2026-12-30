@@ -3,7 +3,7 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 # リポジトリの中身をコピーする（.dockerignore に書いたものは除く）
 COPY . .
-# Maven で jar を作る。テストはここでは走らせない（GitHub 側で走らせる。公開・運用編 第9回）
+# Maven で jar を作る。テストはここでは走らせない（GitHub 側で走らせる。公開・運用 第9回）
 RUN chmod +x mvnw && ./mvnw -q -DskipTests package
 # jar を展開する（起動を速くするための形。クラスの一覧の記録は2段目で行う）
 RUN java -Djarmode=tools -jar target/*.jar extract --destination out

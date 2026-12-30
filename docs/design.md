@@ -33,7 +33,7 @@
 |---|---|---|---|
 | `items` | `Item` | `id`, `name`, `asset_code`（管理番号・一意）, `category_id`, `status`（`AVAILABLE`／`ON_LOAN`／`RETIRED`）, `note`, `created_at`, `updated_at`, `version` | `category_id` は第14回、`updated_at` は第12回、`version` は第21回。貸出や予約の記録がある備品は削除できない（第19回） |
 | `categories` | `Category` | `id`, `name`（一意） | 第14回 |
-| `users` | `AppUser` | `id`, `username`（一意）, `password_hash`, `display_name`, `role`（`USER`／`ADMIN`）, `created_at` | 第14回で作る。`password_hash` は第17回、`created_at` は公開・運用編 第10回（マイグレーション V2） |
+| `users` | `AppUser` | `id`, `username`（一意）, `password_hash`, `display_name`, `role`（`USER`／`ADMIN`）, `created_at` | 第14回で作る。`password_hash` は第17回、`created_at` は公開・運用 第10回（マイグレーション V2） |
 | `loans` | `Loan` | `id`, `item_id`, `user_id`, `loaned_at`, `due_date`, `returned_at`（null＝貸出中） | 第15回。延滞は「`due_date` が今日より前 かつ `returned_at` が null」で計算（状態として持たない） |
 | `reservations` | `Reservation` | `id`, `item_id`, `user_id`, `start_date`, `end_date`, `status`（`ACTIVE`／`FULFILLED`／`CANCELLED`）, `created_at` | 第16回 |
 
