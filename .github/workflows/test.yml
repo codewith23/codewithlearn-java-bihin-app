@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # リポジトリの中身を取り出す
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Java 21 を用意する（依存ライブラリは次回のために覚えておく）
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
