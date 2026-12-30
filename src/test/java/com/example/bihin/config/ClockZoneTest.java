@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.TimeZone;
 
 import com.example.bihin.domain.Loan;
 
@@ -36,7 +37,16 @@ class ClockZoneTest {
 
 	@Test
 	void 動かす機械の時刻帯が変わってもアプリの時刻帯は変わらない() {
-		assertThat(appClock.getZone().getId()).isEqualTo("Asia/Tokyo");
+		TimeZone original = TimeZone.getDefault();
+		try {
+			// 動かす機械の時刻帯を日本以外に変えてから、アプリの時計を作る
+			TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+
+			assertThat(new ClockConfig().clock().getZone().getId()).isEqualTo("Asia/Tokyo");
+		} finally {
+			// ほかのテストに影響しないように、元の時刻帯に戻す
+			TimeZone.setDefault(original);
+		}
 	}
 
 }
