@@ -1,24 +1,24 @@
-# 原稿用メモ（Java 編 第16〜18回の中心コード・操作・出力）
+# 原稿用メモ（Java基礎編 第16〜18回の中心コード・操作・出力）
 
 動画のコード画面と資料を作る人のためのメモです。受講者向けの説明は `README.md` にあります。
 
 - 行番号は**その回のタグの時点**のものです（例: 第17回の行番号は `git checkout j2-17` した状態）
 - 各項目は「ファイル　開始行〜終了行: その範囲にある目印の文字列 — 何を見せるか」の順に書いています
-- 字下げは半角空白4つです（Java 編の付録と同じ。開発編の配布コードはタブ）
+- 字下げは半角空白4つです（Java基礎編の付録と同じ。アプリ開発の配布コードはタブ）
 - 出力とエラーの文は、制作時に実際に出したものです（Windows 11・JDK 21.0.11・Maven 3.9.16・日本語環境）。コンパイルエラーの文は、英語の環境では英語になります
 - ファイルのパスは環境で変わります。メモでは `…/src/main/java/…` と略しています
-- このブランチ（`j2-model`）は、開発編の配布リポジトリの中の、履歴がつながっていない別ブランチです。`main`（開発編）とは別物で、マージしません
+- このブランチ（`j2-model`）は、アプリ開発の配布リポジトリの中の、履歴がつながっていない別ブランチです。`main`（アプリ開発）とは別物で、マージしません
 
 ## タグの一覧と、各回の開始タグ・終了タグ
 
 | 回 | 題 | 開始タグ | 終了タグ |
 |---|---|---|---|
-| Java 編 第16回（前編） | Maven とプロジェクト構成 — プロジェクトの形を作る | （なし。何も無いフォルダから） | `j2-16a`（テスト0件） |
-| Java 編 第16回（後編） | Maven とプロジェクト構成 — jar を作って実行する | `j2-16a` | `j2-16`（テスト0件） |
-| Java 編 第17回（前編） | JUnit で確かめる — 依存を足して、最初のテストを書く | `j2-16` | `j2-17a`（テスト5件） |
-| Java 編 第17回（後編） | JUnit で確かめる — 例外を確かめ、失敗の表示を読む | `j2-17a` | `j2-17`（テスト8件） |
-| Java 編 第18回（前編） | 備品モデル — 予約と、期間の重なり | `j2-17` | `j2-18a`（テスト11件） |
-| Java 編 第18回（後編） | 備品モデル — 業務ルールを Service で守る | `j2-18a` | `j2-18`（テスト31件） |
+| Java基礎編 第16回（前編） | Maven とプロジェクト構成 — プロジェクトの形を作る | （なし。何も無いフォルダから） | `j2-16a`（テスト0件） |
+| Java基礎編 第16回（後編） | Maven とプロジェクト構成 — jar を作って実行する | `j2-16a` | `j2-16`（テスト0件） |
+| Java基礎編 第17回（前編） | JUnit で確かめる — 依存を足して、最初のテストを書く | `j2-16` | `j2-17a`（テスト5件） |
+| Java基礎編 第17回（後編） | JUnit で確かめる — 例外を確かめ、失敗の表示を読む | `j2-17a` | `j2-17`（テスト8件） |
+| Java基礎編 第18回（前編） | 備品モデル — 予約と、期間の重なり | `j2-17` | `j2-18a`（テスト11件） |
+| Java基礎編 第18回（後編） | 備品モデル — 業務ルールを Service で守る | `j2-18a` | `j2-18`（テスト31件） |
 
 すべてのタグで `./mvnw -q test`（`j2-16` は `./mvnw -q package`、`j2-16a` は `./mvnw -q compile`）が通ります。件数は、2026-10-14 に各タグで実際に実行して確かめたものです（`j2-17a` は 2026-10-15）。
 教材では、第16回・第17回・第18回を前編・後編に分けています。中間のタグ `j2-16a`・`j2-17a`・`j2-18a` は後から足したもので、その時点の `README.md`・`docs/lesson-notes.md` は、それぞれ `j2-16`・`j2-17`・`j2-17` と同じ内容です（前後編の説明は、ブランチ `j2-model` の先頭にだけあります）。古い複製では `git fetch --tags`。
@@ -41,7 +41,7 @@
 - `src/main/java/com/example/bihin/Main.java` 10〜21行: `List.of(` — 備品4件を作って表示。第13回の `List.of`
 - `src/main/java/com/example/bihin/Main.java` 23〜29行: `return switch (status) {` — 第13回の switch 式。文言は第6回の `textOf` と同じ（利用可能・貸出中・廃棄済み）
 
-`pom.xml` に `<dependencies>` はまだありません（第17回で JUnit を足すときに初めて書く）。プラグインの版（compiler 3.15.0・surefire 3.5.6・jar 3.5.1）は、開発編（Spring Boot 4.1.1）が使っている版に合わせています。
+`pom.xml` に `<dependencies>` はまだありません（第17回で JUnit を足すときに初めて書く）。プラグインの版（compiler 3.15.0・surefire 3.5.6・jar 3.5.1）は、アプリ開発（Spring Boot 4.1.1）が使っている版に合わせています。
 
 ### 第6回の付録から変えた点（クラスの中身は同じ）
 - 1クラス1ファイルにし、`com.example.bihin.domain` パッケージに置いた（`Main` だけ `com.example.bihin`）
@@ -146,13 +146,13 @@ Error: Unable to access jarfile target/bihin-model-0.0.1-SNAPSHOT.jar
 - `src/test/java/com/example/bihin/service/LoanServiceTest.java` 15〜25行: `void 利用可能な備品を借りると貸出中になる()` — 状態が変わることを確かめる。3段のコメントつき
 - `src/test/java/com/example/bihin/service/LoanServiceTest.java` 27〜36行: `assertThrows(` — 例外の型を確かめ、戻り値の例外からメッセージも確かめる。ラムダ式（第10回）で「あとで実行する処理」を渡している
 - `src/main/java/com/example/bihin/service/LoanService.java` 9〜15行: `public void borrow(Item item)` — 確かめられる側。第9回の付録の `static void borrow(Item item)` と同じ中身
-- `src/main/java/com/example/bihin/service/ItemNotAvailableException.java` 全体 — 第9回の付録と同じ（`public` を付けただけ）。メッセージ2種は開発編 `j3-15` と同じ文
+- `src/main/java/com/example/bihin/service/ItemNotAvailableException.java` 全体 — 第9回の付録と同じ（`public` を付けただけ）。メッセージ2種はアプリ開発 `j3-15` と同じ文
 
 3段のコメント（`// 準備`・`// 実行`・`// 検証`）を付けているのは、`ItemTest` の1件目と `LoanServiceTest` の1件目だけです。ほかは空行で区切っています。
 
 ### 設計書に無いが、この回で足したもの（理由）
 - `LoanService.borrow(Item)`・`ItemNotAvailableException`・`Item.setStatus`: `assertThrows` で確かめる「自分のコードが投げる例外」が、第6回の形の `Item` には無いため。第9回で受講者が書いたものをそのまま持ってきた。**`borrow` の引数は第18回で変わる**（`borrow(Long itemId, Long userId, LocalDate dueDate)`）ので、`LoanServiceTest` は第18回で書き直しになる。`ItemTest`・`UserTest` は第18回でもそのまま通る
-- JUnit は 6.0.3（設計書は「JUnit 5」）。開発編が Spring Boot 4.1.1 経由で使っている版。この回で使う `@Test`・`assertEquals`・`assertTrue`・`assertFalse`・`assertThrows` は、パッケージ名（`org.junit.jupiter.api`）も書き方も JUnit 5 と同じ。原稿では「JUnit」または「JUnit（Jupiter）」と呼ぶのが安全
+- JUnit は 6.0.3（設計書は「JUnit 5」）。アプリ開発が Spring Boot 4.1.1 経由で使っている版。この回で使う `@Test`・`assertEquals`・`assertTrue`・`assertFalse`・`assertThrows` は、パッケージ名（`org.junit.jupiter.api`）も書き方も JUnit 5 と同じ。原稿では「JUnit」または「JUnit（Jupiter）」と呼ぶのが安全
 
 ### 確かめる操作と出力
 1. `.\mvnw.cmd test`
@@ -281,11 +281,11 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 - `src/main/java/com/example/bihin/service/ReservationService.java` 28〜43行: `public Reservation reserve(Long itemId, Long userId,` — ルール3。日付を確かめる → 備品を確かめる → 重なりを確かめる → 保存
 - `src/main/java/com/example/bihin/repository/ReservationRepository.java` 25〜34行: `findActiveOverlapping(` — Stream（第11回）の `filter` を3つ。その備品の／予約中の／期間が重なる。`sorted` とメソッド参照（第10回）、`toList()`（第13回）
 - `src/main/java/com/example/bihin/repository/ItemRepository.java` 12〜31行: `private Map<Long, Item> store` — 第12回の `ItemRepository` の続き。`save` が ID を付ける（16〜23行）、`findById` は `Optional`（25〜31行）
-- `src/main/java/com/example/bihin/domain/Loan.java` 23〜31行: `isReturned()`・`isOverdue(LocalDate today)` — 延滞は状態として持たない。開発編 `j3-15` の `Loan` と同じ
+- `src/main/java/com/example/bihin/domain/Loan.java` 23〜31行: `isReturned()`・`isOverdue(LocalDate today)` — 延滞は状態として持たない。アプリ開発 `j3-15` の `Loan` と同じ
 - `src/main/java/com/example/bihin/service/ItemReservedException.java` 14〜21行: `messageFor` — 日付を `yyyy/MM/dd` にしてメッセージを作る（第14回の `DateTimeFormatter`）
 - `src/test/java/com/example/bihin/service/LoanServiceTest.java` 29〜50行: `static final LocalDate TODAY`・置き場所とサービスの組み立て・`@BeforeEach void setUp()` — テストの準備
 - `src/test/java/com/example/bihin/service/LoanServiceTest.java` 97〜108行: `void 他人の予約と重なる期間は借りられない()` — 例外の型・メッセージ・「状態が変わっていないこと」の3つを確かめる
-- `src/main/java/com/example/bihin/Main.java` 24〜32行: 置き場所とサービスを `new` で組み立てる（開発編 第2回の「new しない」の前ふりに使える）。46〜83行: 予約 → 断られる貸出 → 貸出 → 断られる返却 → 返却
+- `src/main/java/com/example/bihin/Main.java` 24〜32行: 置き場所とサービスを `new` で組み立てる（アプリ開発 第2回の「new しない」の前ふりに使える）。46〜83行: 予約 → 断られる貸出 → 貸出 → 断られる返却 → 返却
 
 ### 業務ルールとテストの対応
 | ルール（設計書 §5-5） | コード | テスト |
@@ -294,7 +294,7 @@ org.opentest4j.AssertionFailedError: Expected com.example.bihin.service.ItemNotA
 | 2 他人の予約との重なり／自分の予約は `FULFILLED` | `LoanService.java` 44〜57行 | `LoanServiceTest` 97〜138行（4件） |
 | 3 予約どうしの重なり | `ReservationService.java` 36〜40行、`Reservation.java` 23〜32行 | `ReservationServiceTest` 56〜114行（5件）、`ReservationTest`（3件） |
 | 4 返却は本人か管理者・二重返却不可 | `LoanService.java` 73〜79行 | `LoanServiceTest` 142〜186行（4件） |
-| 5 同時更新 | 扱わない（開発編 第21回） | ― |
+| 5 同時更新 | 扱わない（アプリ開発 第21回） | ― |
 
 ほかに、予約そのものが受け付けられない場合（終了日が開始日より前・開始日が過去・廃棄済みの備品）を `ReservationServiceTest` 118〜157行で、延滞の判定を `LoanTest` で確かめています。
 
@@ -431,17 +431,17 @@ Exception in thread "main" java.util.NoSuchElementException: No value present
 - `Main`: 一覧の各行の先頭に ID を出すようにし、予約 → 貸出 → 返却の流れを足した
 
 ### 設計書に無いが、この回で決めたこと（理由）
-- **「今日」は引数で受け取る**（`Clock` ではなく）。第14回の原稿が「今日は引数で受け取る」「`Clock` は開発編の第2回で」と言っているため。開発編の `borrow(Long itemId, Long userId, LocalDate dueDate)` とは、最後の引数 `today` の分だけ形が違う
-- **`ReservationService`・置き場所4クラス・例外を足した**（設計書の列挙は `Item`・`ItemStatus`・`Loan`・`Reservation`・`LoanService`）。ルール3（予約どうしの重なり）には「予約する」操作が要り、開発編はそれを `ReservationService.reserve` に置いているため。置き場所は、第12回の `ItemRepository`（`Map<Long, Item>`）の形を引き継いだ
+- **「今日」は引数で受け取る**（`Clock` ではなく）。第14回の原稿が「今日は引数で受け取る」「`Clock` はアプリ開発の第2回で」と言っているため。アプリ開発の `borrow(Long itemId, Long userId, LocalDate dueDate)` とは、最後の引数 `today` の分だけ形が違う
+- **`ReservationService`・置き場所4クラス・例外を足した**（設計書の列挙は `Item`・`ItemStatus`・`Loan`・`Reservation`・`LoanService`）。ルール3（予約どうしの重なり）には「予約する」操作が要り、アプリ開発はそれを `ReservationService.reserve` に置いているため。置き場所は、第12回の `ItemRepository`（`Map<Long, Item>`）の形を引き継いだ
 - **利用者は `User`／`AdminUser` のまま**（AUTHORING §10）。管理者かどうかは `canManageItems()` で判定する
 - **返却を断る例外は `ReturnNotAllowedException`**（自作）。メッセージ「自分が借りた備品だけ返却できます」
 - **予約の取消（`cancel`）と「期間が過ぎた予約」は作っていない**。`CANCELLED` は、テストの中で `setStatus` で直接入れている。開始日・終了日が空（null）のときの確認も無い（画面のフォームの話なので）
 - **`ItemStatus`・`ReservationStatus` に日本語のラベルを持たせていない**（第6回の形のまま）。日本語にするのは `Main.textOf` の switch 式
 
-### 開発編の配布コードと同じところ・違うところ
+### アプリ開発の配布コードと同じところ・違うところ
 表は、タグ `j3-15` と見比べた結果です。`j3-16`〜`j3-22` との違いは、表の下にまとめています（どちらも `git show <タグ>:<ファイル>` で照合）。
 
-| 項目 | ここ（`j2-18`） | 開発編 `j3-15` |
+| 項目 | ここ（`j2-18`） | アプリ開発 `j3-15` |
 |---|---|---|
 | パッケージ | `domain`・`repository`・`service` | 同じ（ほかに `web`・`config`） |
 | `ItemNotAvailableException`・`LoanAlreadyReturnedException` | クラス名・コンストラクタの引数・メッセージが同じ | ― |
@@ -449,7 +449,7 @@ Exception in thread "main" java.util.NoSuchElementException: No value present
 | `LoanService.borrow` | `borrow(Long itemId, Long userId, LocalDate dueDate, LocalDate today)`。予約の確認あり | `borrow(Long itemId, Long userId, LocalDate dueDate)`。今日は `Clock` から。予約の確認はまだ無い |
 | `LoanService.giveBack` | `giveBack(Long loanId, User actor, LocalDate today)`。本人か管理者かを確かめる | `giveBack(Long loanId)`。だれが返すかは確かめない |
 | `DEFAULT_LOAN_DAYS`・`defaultDueDate` | `defaultDueDate(LocalDate today)` | `defaultDueDate()` |
-| `Item` | `Item(name, category, price, status)`（Java 編の形）。`category` は文字列 | `Item(name, assetCode, category)`。購入価格は無い。`Category` はクラス |
+| `Item` | `Item(name, category, price, status)`（Java基礎編の形）。`category` は文字列 | `Item(name, assetCode, category)`。購入価格は無い。`Category` はクラス |
 | `ItemStatus` | 値だけ | `label()` つき（利用可能・貸出中・廃棄） |
 | 利用者 | `User`・`AdminUser`、`canManageItems()` | `AppUser(username, displayName, role)` |
 | テスト | JUnit の `assertEquals`・`assertThrows` | AssertJ の `assertThat`・`assertThatThrownBy`。テストの名前（日本語）と確かめる値は、重なる分は同じ |
@@ -459,25 +459,25 @@ Exception in thread "main" java.util.NoSuchElementException: No value present
 
 - `j3-16` `LoanService.borrow`: 引数は `(Long itemId, Long userId, LocalDate dueDate)`。中身の順番は、ここと同じ（状態の確認 → 期限 → `findActiveOverlapping` → 他人の予約なら `ItemReservedException` → `ON_LOAN` → 自分の予約を `FULFILLED` → 利用者を取得 → 保存）。違いは、今日を `LocalDate.now(clock)` で取ることだけ
 - `j3-16` `LoanService.giveBack`: 「貸出中のときだけ利用可能に戻す」ガードが入る。ここには無い（下の「残っている穴」）
-- `j3-16` `Reservation`: コンストラクタ `(item, user, startDate, endDate)`・`overlaps(from, to)`・`isActive()`・getter・`setStatus` は同じ名前。`overlaps` の中身は1つの式（`!startDate.isAfter(to) && !from.isAfter(endDate)`）で、ここは第14回の形（`if` 2つ）。結果は同じ。開発編には `isExpired(today)` と `createdAt` もある（ここには無い）
-- `j3-16` `ReservationStatus`: 値は同じ3つ。開発編は `label()` つき（予約中・貸出済み・取消）
-- `j3-16` `ReservationService`: `reserve(Long itemId, Long userId, LocalDate start, LocalDate end)`。確かめる順番とメッセージは同じ。開発編にだけあるもの: 日付が空のときの「開始日と終了日を入力してください」、`cancel`・`activeOf`・`reservationsOf`
-- `j3-16` `ReservationRepository.findActiveOverlapping(itemId, from, to)`: 同じ名前・同じ引数。開発編は JPQL で、開始日の順
+- `j3-16` `Reservation`: コンストラクタ `(item, user, startDate, endDate)`・`overlaps(from, to)`・`isActive()`・getter・`setStatus` は同じ名前。`overlaps` の中身は1つの式（`!startDate.isAfter(to) && !from.isAfter(endDate)`）で、ここは第14回の形（`if` 2つ）。結果は同じ。アプリ開発には `isExpired(today)` と `createdAt` もある（ここには無い）
+- `j3-16` `ReservationStatus`: 値は同じ3つ。アプリ開発は `label()` つき（予約中・貸出済み・取消）
+- `j3-16` `ReservationService`: `reserve(Long itemId, Long userId, LocalDate start, LocalDate end)`。確かめる順番とメッセージは同じ。アプリ開発にだけあるもの: 日付が空のときの「開始日と終了日を入力してください」、`cancel`・`activeOf`・`reservationsOf`
+- `j3-16` `ReservationRepository.findActiveOverlapping(itemId, from, to)`: 同じ名前・同じ引数。アプリ開発は JPQL で、開始日の順
 - 例外3つ（`ItemReservedException`・`ReservationOverlapException`・`InvalidReservationException`）: クラス名・コンストラクタの引数・メッセージが同じ
-- `j3-18` `LoanService.giveBack(Long loanId, AppUser actor)`: 本人か管理者か（`actor.isAdmin()`）を確かめ、だめなら Spring Security の `AccessDeniedException("自分が借りた備品だけ返却できます")`。**ここの `ReturnNotAllowedException` は開発編には無い**（メッセージだけ同じ）。`AppUser.isAdmin()` は `"ADMIN".equals(role)`
+- `j3-18` `LoanService.giveBack(Long loanId, AppUser actor)`: 本人か管理者か（`actor.isAdmin()`）を確かめ、だめなら Spring Security の `AccessDeniedException("自分が借りた備品だけ返却できます")`。**ここの `ReturnNotAllowedException` はアプリ開発には無い**（メッセージだけ同じ）。`AppUser.isAdmin()` は `"ADMIN".equals(role)`
 - `j3-22`: `borrow`・`giveBack` は `j3-18` と同じ
 
-README の第18回の冒頭は「開発編のアプリに合わせてある。変えたところもある」とし、違いは「開発編へのつながり」の2つ目の表に置いています。
+README の第18回の冒頭は「アプリ開発のアプリに合わせてある。変えたところもある」とし、違いは「アプリ開発へのつながり」の2つ目の表に置いています。
 
 ### 残っている穴（この回の時点）
-- 返却すると、備品の状態を確かめずに「利用可能」に戻す（`LoanService.java` 82行）。貸出中に `setStatus(RETIRED)` された備品も、返却で利用可能に戻る。開発編 `j3-15` と同じ穴で、開発編 第16回で塞ぐ約束（AUTHORING §12）
+- 返却すると、備品の状態を確かめずに「利用可能」に戻す（`LoanService.java` 82行）。貸出中に `setStatus(RETIRED)` された備品も、返却で利用可能に戻る。アプリ開発 `j3-15` と同じ穴で、アプリ開発 第16回で塞ぐ約束（AUTHORING §12）
 - `Main` にはテストが無い（上の「わざと失敗させる」7）
-- **途中で失敗しても巻き戻らない**: `borrow` は、状態を `ON_LOAN` に変えた（53行）後で利用者を探す（58行）。存在しない利用者の ID（99）で呼ぶと `java.util.NoSuchElementException: No value present` になり、備品は `ON_LOAN` のまま残る（仮のテストで実際に起こして確認。テストはコミットしていない）。開発編 `j3-15`〜`j3-22` の `borrow` も同じ順番だが、`LoanService` に `@Transactional` が付いている（`j3-15` の21行目）ので、例外でデータベースの変更が取り消される。**教材では、この違いを開発編 第15回への橋渡しに使う**（Java だけのモデルでは巻き戻らない → `@Transactional` が巻き戻す）。コードは直していない
-- **今日より前の返却期限を受け付ける**: `borrow` に 10/04（今日は 10/07）を渡すと、そのまま貸出が作られ、借りた時点で `isOverdue(today)` が `true` になる（実際に起こして確認）。開発編 `j3-22` の `borrow` にも、この確認は無い
-- 同時に2人が借りる場合は考えていない（ルール5。開発編 第21回）
+- **途中で失敗しても巻き戻らない**: `borrow` は、状態を `ON_LOAN` に変えた（53行）後で利用者を探す（58行）。存在しない利用者の ID（99）で呼ぶと `java.util.NoSuchElementException: No value present` になり、備品は `ON_LOAN` のまま残る（仮のテストで実際に起こして確認。テストはコミットしていない）。アプリ開発 `j3-15`〜`j3-22` の `borrow` も同じ順番だが、`LoanService` に `@Transactional` が付いている（`j3-15` の21行目）ので、例外でデータベースの変更が取り消される。**教材では、この違いをアプリ開発 第15回への橋渡しに使う**（Java だけのモデルでは巻き戻らない → `@Transactional` が巻き戻す）。コードは直していない
+- **今日より前の返却期限を受け付ける**: `borrow` に 10/04（今日は 10/07）を渡すと、そのまま貸出が作られ、借りた時点で `isOverdue(today)` が `true` になる（実際に起こして確認）。アプリ開発 `j3-22` の `borrow` にも、この確認は無い
+- 同時に2人が借りる場合は考えていない（ルール5。アプリ開発 第21回）
 
 ### 確かめていないこと・注意
 - 実際の端末の画面での日本語の表示、Mac / Linux、VS Code からの実行は、第16回・第17回と同じく確かめていない
-- **`〜`（U+301C）が `?` になる**: `-Dstdout.encoding` を付けずに `java -jar` を実行し、出力を MS932 として読むと、7行目は `佐藤さん：ほかの人の予約（2026/10/10?2026/10/12）と重なるため借りられません` だった（ほかの字は正しい）。Maven の失敗の表示（`but was: <ほかの人の予約（2026/10/10?2026/10/12）…>`）でも同じ。`-Dstdout.encoding=UTF-8` を付けると `〜` が出る。上の「確かめる操作と出力」の11行は、この指定を付けたときのもの。**録画では `"-Dstdout.encoding=UTF-8"`（PowerShell では引用符で囲む）を付けるか、7行目が `?` になる前提で作る**。字は開発編（`j3-16` の `ItemReservedException`）と同じなので変えていない
-- 開発編の `@Transactional` による巻き戻りそのものは、今回は実行して確かめていない（注釈が付いていることを `git show` で確認しただけ）。原稿で言い切る前に、開発編の側で一度起こして確かめる
+- **`〜`（U+301C）が `?` になる**: `-Dstdout.encoding` を付けずに `java -jar` を実行し、出力を MS932 として読むと、7行目は `佐藤さん：ほかの人の予約（2026/10/10?2026/10/12）と重なるため借りられません` だった（ほかの字は正しい）。Maven の失敗の表示（`but was: <ほかの人の予約（2026/10/10?2026/10/12）…>`）でも同じ。`-Dstdout.encoding=UTF-8` を付けると `〜` が出る。上の「確かめる操作と出力」の11行は、この指定を付けたときのもの。**録画では `"-Dstdout.encoding=UTF-8"`（PowerShell では引用符で囲む）を付けるか、7行目が `?` になる前提で作る**。字はアプリ開発（`j3-16` の `ItemReservedException`）と同じなので変えていない
+- アプリ開発の `@Transactional` による巻き戻りそのものは、今回は実行して確かめていない（注釈が付いていることを `git show` で確認しただけ）。原稿で言い切る前に、アプリ開発の側で一度起こして確かめる
 - 動画のコード画面の1行の幅（44〜46セル）に収まらない行がある（`Main.java` の `items.save(new Item(…))`、テストの長い行など）。抜粋のために整形が要るときは、動作を変えない整形を配布コード側に入れてタグを打ち直す
